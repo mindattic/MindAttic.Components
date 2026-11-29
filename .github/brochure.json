@@ -1,0 +1,73 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "kind": "framework",
+  "tagline": "One design system for the web, the desktop and the game.",
+  "summary": "MindAttic.Components is the shared design system behind every MindAttic site, desktop app and game: plain CSS and JS web components served from jsDelivr, a WCAG-minded WPF theme and control library, and a Unity UI package, all speaking the same palette.",
+  "pitchTitle": "Change it once, see it everywhere",
+  "pitch": [
+    "Change a button, a font or a theme in one place, and every MindAttic site and app picks it up on its next build. That is the whole promise of MindAttic.Components, and it holds across three very different toolchains.",
+    "For the web it is 33 self-contained CSS, HTML and JS components and 16 animated palette themes, from fonts and buttons to the animated Cyberspace backdrop and the Hyperspace n-dimensional shape library. Sites load them from jsDelivr at an immutable whole-number tag, or receive them spliced between marker comments, so hand-made pages stay hand-made and need no build step. A component only replaces part of a page once a parity test proves it renders identically.",
+    "For Windows desktop apps it is `MindAttic.Components.Wpf`: merge one `Theme.xaml` and every control gets the same dark chrome, focus outlines, scroll bars and tooltips, with a light theme, a live high-contrast swap and a palette checked against WCAG 2.2 AA contrast. On top come real controls: modals, toasts, pickers, tab strips, line charts, callout tooltips, collapsible panels and MVVM helpers.",
+    "For games it is `com.mindattic.components.unity`: themed uGUI and TextMesh Pro menus and controls for Unity 6 with keyboard and gamepad navigation, built from code or prefabs, using the very same token names as the web themes."
+  ],
+  "audience": [
+    { "title": "Static-site authors", "text": "Share fonts, buttons, effects and themes across hand-written pages without adding a build step." },
+    { "title": "WPF developers", "text": "Get an accessible dark and light theme and a full set of styled controls by merging one resource dictionary." },
+    { "title": "Unity developers", "text": "Build menus, lobbies, dialogs and HUDs from code with gamepad navigation and no third-party assets." },
+    { "title": "Teams keeping a brand consistent", "text": "One palette and one set of token names across the web, the desktop and the game." }
+  ],
+  "features": [
+    { "title": "33 web components", "text": "Fonts, buttons, toolbars, menus, modals, lightboxes, tags, progress bars, a sun and moon theme toggle, auth visuals, the Cyberspace backdrop and the Hyperspace shape library." },
+    { "title": "16 animated themes", "text": "Whole-page palette themes with Canvas effects, plus the Cyberspace theme. Components read shared tokens like `--bg`, `--accent` and `--text`, so switching theme re-skins everything." },
+    { "title": "No-build delivery", "text": "jsDelivr serves the `web/` folder at whole-number tags that never move. `build-sites` splices components between marker comments and touches nothing else; a rerun writes identical bytes." },
+    { "title": "Proven parity, checked assets", "text": "A parity test shows a rebuilt page is indistinguishable from the original, and a manifest lists every served file with its size and SHA-256 for a byte-exact CDN check on release." },
+    { "title": "An accessible WPF theme", "text": "One `Theme.xaml` styles buttons, text boxes, sliders, progress bars, menus, scroll bars and tooltips to WCAG 2.2 AA, with live light and dark switching and a Windows high-contrast swap." },
+    { "title": "A real WPF control set", "text": "`MaModal`, `MaMessageBox`, `MaToast`, `MaPicker`, `MaTabControl`, `MaLineChart`, `MaSpinner`, `MaCallout` tooltips, collapsible and drag-reorderable `MaPanel` groups, and an `AddressBar` for WebView2." },
+    { "title": "MVVM and layout helpers", "text": "`ObservableObject`, `RelayCommand`, `CollectionSync`, 80 to 200% `ZoomLevel`, plus body scroll areas, row and tile lists and cards, so a dashboard page can be built from library pieces only." },
+    { "title": "Unity UI package", "text": "`MenuStack` and `MenuScreen`, buttons, toggles, text fields, selects, sliders, modals with focus traps, toasts, tooltips, a join-code display and roster lists, with keyboard and gamepad navigation." },
+    { "title": "One palette everywhere", "text": "`MindAttic.Components.Tokens` holds the palette and its WCAG contrast checks; tests hold the WPF themes to it key for key, and Unity's `ThemeTokens` parse the web theme CSS directly." }
+  ],
+  "stepsTitle": "How a change reaches every surface",
+  "steps": [
+    { "title": "Change a component", "text": "Edit a web component, a theme, a WPF style or a Unity control in this one repo." },
+    { "title": "Prove it", "text": "Parity, package and unit tests check the result renders and contrasts as it should." },
+    { "title": "Release it", "text": "Tag the web package for jsDelivr, or pack the WPF package to the NuGet feed." },
+    { "title": "Every consumer follows", "text": "Sites pin the new tag on their next deploy; apps pick up the package on their next build." }
+  ],
+  "quickstart": {
+    "title": "Build a site, or theme a WPF app",
+    "text": "Node 22 for the web build; the .NET 10 SDK on Windows for the WPF package.",
+    "lang": "powershell",
+    "code": "git clone https://github.com/mindattic/MindAttic.Components\ncd MindAttic.Components\nnode web/build/build-sites.mjs mindattic.com\n\n# In a WPF app's App.xaml:\n# <ResourceDictionary Source=\"pack://application:,,,/MindAttic.Components.Wpf;component/Theme.xaml\" />"
+  },
+  "screenshots": [
+    { "src": "docs/web/images/cyberspace-backdrop.png", "caption": "The Cyberspace backdrop component as it renders on mindattic.com", "alt": "Dim circuit-board panels, terminal readouts and a file browser over a dark grid" },
+    { "src": "docs/web/images/cyberspace-harness.png", "caption": "The Cyberspace demo harness: fire any effect or one of 24 artifact variants", "alt": "A list of effect buttons beside a dark canvas showing a warning popup and a memo window" },
+    { "src": "docs/web/images/hyperspace-reader.png", "caption": "The Hyperspace Reader scanning a tesseract", "alt": "A sci-fi readout panel with a rotating wireframe tesseract and measurement rows" },
+    { "src": "docs/web/images/sacred-geometry-gallery.png", "caption": "SacredGeometry: a gallery of 1,024 animated shapes", "alt": "A grid of green wireframe polyhedra, prisms, spirals and curves, each labelled" },
+    { "src": "docs/unity/images/gallery-confirm-dark.png", "caption": "Unity package: a confirm dialog over a menu in the dark theme", "alt": "A modal confirm dialog with two buttons over a dark menu" },
+    { "src": "docs/unity/images/gallery-buttons-light.png", "caption": "Unity package: button variants in the light theme", "alt": "Primary, secondary, danger and ghost buttons on a light background" },
+    { "src": "docs/unity/images/gallery-inputs-light.png", "caption": "Unity package: text field, select, sliders and toggles in the light theme", "alt": "A settings card with a name field, a region dropdown, volume and sensitivity sliders and two toggles" }
+  ],
+  "stack": ["HTML", "CSS", "JavaScript", "jsDelivr", "C#", ".NET 10", "WPF", "Unity 6"],
+  "ecosystem": {
+    "text": [
+      "MindAttic.Components is the look of the whole family. The four MindAttic.Web sites, MindAttic.Psst's legal pages and Tutor are built from its web package; MindAttic.Orchestrator, the MindAttic.Tickets desktop app, MindAttic.Launcher, the MindAttic.Vault desktop app and the MechWarrior 5 Save Editor take their WPF controls from it; and Unity.Multiplayer and Unity.Cursory build their menus with its Unity package.",
+      "Web releases go out through MindAttic.Deploy's linked deploy, which tags this repo, pins every site to the tag and checks the CDN byte for byte before uploading."
+    ],
+    "related": [
+      { "name": "MindAttic.Web", "text": "The four sites built from the web package" },
+      { "name": "MindAttic.Orchestrator", "text": "A WPF app built on the control library" },
+      { "name": "MindAttic.Tickets", "text": "Its desktop app uses the WPF package" },
+      { "name": "Unity.Multiplayer", "text": "Its front end uses the Unity package" },
+      { "name": "MindAttic.Deploy", "text": "Releases the web package" }
+    ]
+  },
+  "status": {
+    "stage": "In use",
+    "headline": "Live on the web, in six desktop apps and in Unity games",
+    "text": "The web package powers every MindAttic site, the WPF package is at version 50 and used across the desktop apps, and the Unity package has its first consumers. The current milestone makes `MaButton` the one property-configurable button, with every legacy button style a pixel-perfect preset, removes the last local styles from the consumer apps, and gates the nuget.org publish on green NUnit tests in CI.",
+    "milestone": "One library, one button: every WPF control from MindAttic.Components."
+  },
+  "callToAction": "Build on the MindAttic look"
+}
