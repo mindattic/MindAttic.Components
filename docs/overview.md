@@ -515,7 +515,7 @@ docs/unity/                              The Unity package's guide and screensho
 
 ## Roadmap
 
-- Planned, not built: `MindAttic.Components.Blazor.*`, one small package per theme, component or plugin, mirroring MindAttic.Ideas's granularity (e.g. `MindAttic.Components.Blazor.Theme.Cyberspace`), so Ideas' own projects become thin wrappers over them. No Blazor project exists in `dotnet/src/` yet.
+**Scope:** [SPEC.md](SPEC.md) is the complete product: every epic, feature and story, built or still to come, mirrored one to one in the ticket tree. [RELEASE.md](RELEASE.md) is the current finish line (MS-10, One library, one button). MS-111 (web package verified) and MS-112 (Unity package 1.1) follow it and finish the product. Blazor packages, which an earlier roadmap planned, are on the spec's "Never in the product" list because nothing consumes them.
 
 ## Documentation
 

@@ -46,6 +46,8 @@ M.COMP-T200, M.COMP-T201; menus M.COMP-T59, M.COMP-T191; NUnit M.COMP-T198; CI M
 M.COMP-T259.
 
 ## 5. Out of scope (not before this milestone)
+The complete product, including what comes after this milestone (MS-111 web package verified, MS-112 Unity package
+1.1), is in [SPEC.md](SPEC.md). The items below are permanent rejections, kept in its §2.2 "Never in the product".
 - JS (`MindAttic.Components.Js`) and Blazor parity components for every WPF control — no consumer asked; the
   Blazor package does not exist.
 - Design-system "brainstorm" components with no consumer (radio, toggle switch, accordion, breadcrumb,
@@ -73,3 +75,6 @@ M.COMP-T259.
 - Triage: 72 open → done 4, duplicate 1, wont-do 56 (incl. the two container stories M.COMP-T118 and
   M.COMP-T129), kept 11, new tasks 5. SIDEBAR's CS-T10 (exhaustive bughunt) closed wont-do as a duplicate of
   M.COMP-T212.
+- 2026-11-30 — MAT-T360 consolidation: 27 open → done 0, superseded 0, wont-do 0, kept 27 (M.COMP-T198 widened to
+  Tokens.Tests, M.COMP-T259 retargeted to docs/overview.md); spec: built 45, active 16, next milestones 6 stories
+  (MS-111, MS-112).
