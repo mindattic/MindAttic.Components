@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+In `docs/ECOSYSTEM.md` this is a **platform** repo: it owns the **UI controls** concern, one configurable control per kind for WPF, the web and Unity, so no product draws its own.
+
 MindAttic.Components is MindAttic's one shared UI kit, built for the people who make MindAttic's sites, desktop apps
 and games (in practice the owner and the agents working for them). It has four parts: a framework-neutral token
 palette (`MindAttic.Components.Tokens`), the WPF package every desktop app takes its controls from
@@ -162,13 +164,13 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
   (M.ORCH-T797) can switch to.
 - **S6.3.2 Checked dropdown items** — M.COMP-T191 — MS-10. A checkable row shows a check glyph.
 
-### E7. Release hygiene — M.COMP-T246 — MS-10
-#### F7.1 NUnit tests — M.COMP-T252 — MS-10
-- **S7.1.1 NUnit conversion** — M.COMP-T198 — MS-10. Wpf.Tests and Tokens.Tests run on NUnit 4.
-#### F7.2 CI and publish gate — M.COMP-T253 — MS-10
+### E7. Every release proven — M.COMP-T246 — MS-10
+#### F7.1 Controls proven by tests — M.COMP-T252 — MS-10
+- **S7.1.1 Test projects on NUnit** — M.COMP-T198 — MS-10. Wpf.Tests and Tokens.Tests run on NUnit 4.
+#### F7.2 Only green builds publish — M.COMP-T253 — MS-10
 - **S7.2.1 CI workflow** — M.COMP-T203 — MS-10. A Windows workflow runs on every push to main.
 - **S7.2.2 Publish gate** — M.COMP-T204 — MS-10. `publish-wpf.ps1` refuses a commit whose CI run isn't green.
-#### F7.3 Docs current — M.COMP-T254 — MS-10
+#### F7.3 Docs match the package — M.COMP-T254 — MS-10
 - **S7.3.1 Overview current state** — M.COMP-T259 — MS-10. `docs/overview.md` names 50.x, NUnit, the CI gate and
   the one-button rule.
 
@@ -208,6 +210,8 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
   Unity. They run only when the owner asks.
 
 ## 6. Interfaces and dependencies
+**Platform it relies on (docs/ECOSYSTEM.md):** MindAttic.Agency (standard, docs and brochure pipeline), MindAttic.Tickets (the plan). Consumers: every WPF app, MindAttic.Web and the Unity games.
+
 - **Consumers (WPF):** MindAttic.Orchestrator, MindAttic.Tickets (Tickets Desktop), MindAttic.Launcher,
   MindAttic.Vault (Vault Desktop), Mods.MechWarrior5.SaveEditor and MindAttic.Media.Capture. They reference the
   package from `C:\LocalNuGet` or nuget.org, and each moves to a new major on its own schedule.
@@ -228,3 +232,4 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the overview, both bibles, the release charter, the code and 142 closed tickets. Built work recorded as epics E1–E4. Two planned milestones (MS-111 web, MS-112 Unity) finish the product. Blazor packages are moved to Never: the overview's old roadmap listed them with no consumer, so this is the owner's call to reverse. | MAT-T371 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 5 renamed, 1 bucket reworded as an outcome (M.COMP-T246, its three features are one outcome: a proven release), 8 requires added, 0 platform re-points | MAT-T466 |

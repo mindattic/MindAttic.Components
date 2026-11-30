@@ -266,15 +266,15 @@ _Nothing recorded yet._
 | M.COMP-T243 | 2026-11-27 | chore | closed | Portfolio reset (MAT-T324): release charter (docs/RELEASE.md, one milestone), bible, and triage of every open ticket into epic>feature>task for: MindAttic.Components, MindAttic.Components.SIDEBAR | 6596325 |
 | M.COMP-T244 | 2026-11-27 | feature | open | Every legacy Button/ToggleButton style in Theme.xaml becomes a pixel-perfect MaButton preset, so MaButton is the one button with no one-off templates | — |
 | M.COMP-T245 | 2026-11-27 | feature | open | The library gains every control and style Tickets Desktop and the Orchestrator still keep locally (combo, chip, lists, grid, menus) | — |
-| M.COMP-T246 | 2026-11-27 | feature | open | NUnit tests, CI on every push gating the nuget.org publish, and a README that matches the package | — |
+| M.COMP-T246 | 2026-11-27 | feature | open | Every release of the component library is tested, built by CI, refused when red, and documented exactly as shipped | — |
 | M.COMP-T247 | 2026-11-27 | feature | open | Reference renders of every legacy button style in each state, plus a comparison test, so conversions are proven pixel-perfect | — |
 | M.COMP-T248 | 2026-11-27 | feature | open | Legacy button styles re-based on the MaButton control as property presets, each matching its baseline | — |
 | M.COMP-T249 | 2026-11-27 | feature | open | Themed ComboBox (MaCombo) and chip styles so consumers drop their local Combo/Chip styles | — |
 | M.COMP-T250 | 2026-11-27 | feature | open | Virtualizing list, drag-reorder MaRowList and GridView header/row styles | — |
 | M.COMP-T251 | 2026-11-27 | feature | open | A real themed ContextMenu control and dropdown items that show their checked state | — |
-| M.COMP-T252 | 2026-11-27 | feature | open | Wpf.Tests converted from xUnit to NUnit 4 per the golden rule | — |
-| M.COMP-T253 | 2026-11-27 | feature | open | GitHub Actions windows workflow on push to main; publish-wpf.ps1 refuses a red commit | — |
-| M.COMP-T254 | 2026-11-27 | feature | open | README current state and control tables match the shipped package | — |
+| M.COMP-T252 | 2026-11-27 | feature | open | Every control has automated NUnit coverage that runs on every build | — |
+| M.COMP-T253 | 2026-11-27 | feature | open | A release is published only from a commit whose CI build and tests are green | — |
+| M.COMP-T254 | 2026-11-27 | feature | open | The overview and control tables describe exactly what the shipped package contains | — |
 | M.COMP-T255 | 2026-11-27 | chore | open | Rasterize MaToolButton, MaTextButton, MaButton (style), MaPrimaryButton, MaTileButton, MaStatCard, MaSmallStat, MaPillChoice, MaPillToggle and MaPinToggle in rest, hover, pressed, checked, disabled and focus states (light and dark) into committed reference PNGs, plus a NUnit-ready comparison helper that diffs a render against its baseline | — |
 | M.COMP-T256 | 2026-11-27 | feature | open | MaToolButton, MaTextButton, the MaButton style and MaPrimaryButton become Styles that set MaButton control properties (no ControlTemplate of their own); each renders pixel-identical to its baseline; README button table updated | — |
 | M.COMP-T257 | 2026-11-27 | feature | open | MaTileButton, MaStatCard and MaSmallStat become MaButton presets matching their baselines (MaStatCard height handled by M.COMP-T119) | — |
