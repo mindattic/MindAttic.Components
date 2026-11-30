@@ -198,6 +198,10 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
   tagged 1.1.0 with a changelog, a current `docs/unity/COMPONENTS.md` and gallery shots. The owner signs off in one
   game menu.
 
+### Added by MAT-T477 (owner stories and cross-repo links)
+- **F M.COMP-T289 Unity controls a game can theme** (epic M.COMP-T269, MS-112)
+  - S M.COMP-T290 Games theme the shared controls: GridGame.Unity's GG-T1986 requires it; the Unity 1.1.0 polish (M.COMP-T273) waits for it. Given a game's token set, when it uses the package's buttons, lists, dialogs and HUD, then they render in the game's colours, type and spacing with no per-game control code.
+
 ## 5. Non-functional requirements
 - **Platforms:** WPF on .NET 10 (`net10.0-windows`); web with no build step for consumers (plain CSS/JS from
   jsDelivr); Unity 6 with uGUI and TextMesh Pro.
@@ -233,3 +237,4 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 |---|---|---|
 | 2026-11-30 | Specification written from the overview, both bibles, the release charter, the code and 142 closed tickets. Built work recorded as epics E1–E4. Two planned milestones (MS-111 web, MS-112 Unity) finish the product. Blazor packages are moved to Never: the overview's old roadmap listed them with no consumer, so this is the owner's call to reverse. | MAT-T371 |
 | 2026-11-30 | MAT-T462 source-to-sea pass: 5 renamed, 1 bucket reworded as an outcome (M.COMP-T246, its three features are one outcome: a proven release), 8 requires added, 0 platform re-points | MAT-T466 |
+| 2026-11-30 | MAT-T477 owner story for GridGame.Unity | MAT-T477 |
