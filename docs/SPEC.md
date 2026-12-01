@@ -236,5 +236,5 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the overview, both bibles, the release charter, the code and 142 closed tickets. Built work recorded as epics E1–E4. Two planned milestones (MS-111 web, MS-112 Unity) finish the product. Blazor packages are moved to Never: the overview's old roadmap listed them with no consumer, so this is the owner's call to reverse. | MAT-T371 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 5 renamed, 1 bucket reworded as an outcome (M.COMP-T246, its three features are one outcome: a proven release), 8 requires added, 0 platform re-points | MAT-T466 |
+| 2026-11-30 | MAT-T462 single-source pass: 5 renamed, 1 bucket reworded as an outcome (M.COMP-T246, its three features are one outcome: a proven release), 8 requires added, 0 platform re-points | MAT-T466 |
 | 2026-11-30 | MAT-T477 owner story for GridGame.Unity | MAT-T477 |
