@@ -129,6 +129,7 @@ M.COMP-T219.
   marker blocks, and `tests/parity` proves the result identical.
 - **S3.2.2 Newest tag by default** — M.COMP-T3 — built.
 #### F3.3 CaptureDemo names Media.Capture — M.COMP-T230 — built (epic kept as filed).
+- **S3.4.1 Web package for desktop apps** — M.COMP-T291 — proposed (owner): a WebView2 app's `wwwroot` takes the themes and controls offline, pinned; found by ProcessLogger's build-up (PL-T71, R14).
 
 ### E4. Unity UI package — M.COMP-T287 — built
 #### F4.1 Menus, controls and HUD — M.COMP-T288 — built
