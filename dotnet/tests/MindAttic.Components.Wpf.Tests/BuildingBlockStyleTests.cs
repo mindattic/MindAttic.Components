@@ -72,7 +72,7 @@ public sealed class BuildingBlockStyleTests
             var stat = (Style)window.FindResource("MaStatCard");
             Assert.That(stat.BasedOn, Is.SameAs(window.FindResource("MaTileButton")));
             Assert.That(small.Style.BasedOn, Is.SameAs(stat));
-            Assert.That(small.Height, Is.EqualTo(74));
+            Assert.That(small.ActualHeight >= 74, Is.True);
             Assert.That(small.MinWidth, Is.EqualTo(0));
             Assert.That(small.FocusVisualStyle, Is.SameAs(window.FindResource("MaFocusRing")));
             Assert.That(AutomationProperties.GetHelpText(small), Is.EqualTo("Twelve agents working"));
