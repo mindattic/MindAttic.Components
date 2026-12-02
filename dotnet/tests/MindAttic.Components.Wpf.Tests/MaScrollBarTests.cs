@@ -5,29 +5,29 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T37: the implicit dark ScrollBar and ScrollViewer styles.</summary>
 public sealed class MaScrollBarTests
 {
-    [Fact]
+    [Test]
     public void A_vertical_scroll_bar_is_a_slim_thumb_on_chrome() => Sta(window =>
     {
         var viewer = Tall(window);
         var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
 
-        Assert.Equal(Visibility.Visible, bar.Visibility);
-        Assert.Equal(window.FindResource("MaChrome"), bar.Background);
-        Assert.Equal(10, bar.ActualWidth);
+        Assert.That(bar.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(bar.Background, Is.EqualTo(window.FindResource("MaChrome")));
+        Assert.That(bar.ActualWidth, Is.EqualTo(10));
         var thumb = bar.Track.Thumb;
-        Assert.NotNull(thumb);
-        Assert.Equal(window.FindResource("MaControlBorder"), ThumbBorder(thumb).Background);
-        Assert.Null(FindChild<RepeatButton>(bar, b => b.Command == ScrollBar.LineUpCommand)); // no arrow buttons
+        Assert.That(thumb, Is.Not.Null);
+        Assert.That(ThumbBorder(thumb).Background, Is.EqualTo(window.FindResource("MaControlBorder")));
+        Assert.That(FindChild<RepeatButton>(bar, b => b.Command == ScrollBar.LineUpCommand), Is.Null); // no arrow buttons
     });
 
-    [Fact]
+    [Test]
     public void A_horizontal_scroll_bar_is_slim_too() => Sta(window =>
     {
         var viewer = new ScrollViewer
@@ -40,13 +40,13 @@ public sealed class MaScrollBarTests
         Pump();
         var bar = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
 
-        Assert.Equal(Visibility.Visible, bar.Visibility);
-        Assert.Equal(10, bar.ActualHeight);
-        Assert.True(bar.ActualWidth > 100);
-        Assert.Equal(window.FindResource("MaControlBorder"), ThumbBorder(bar.Track.Thumb).Background);
+        Assert.That(bar.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(bar.ActualHeight, Is.EqualTo(10));
+        Assert.That(bar.ActualWidth > 100, Is.True);
+        Assert.That(ThumbBorder(bar.Track.Thumb).Background, Is.EqualTo(window.FindResource("MaControlBorder")));
     });
 
-    [Fact]
+    [Test]
     public void The_thumb_lightens_on_hover_and_while_dragged() => Sta(window =>
     {
         var viewer = Tall(window);
@@ -59,11 +59,11 @@ public sealed class MaScrollBarTests
             .Where(s => s.TargetName == "Bd" &&s.Property == Border.BackgroundProperty)
             .Select(s => s.Value is DynamicResourceExtension d ? window.FindResource(d.ResourceKey) : s.Value).SingleOrDefault();
 
-        Assert.Equal(window.FindResource("MaMuted"), Setter(UIElement.IsMouseOverProperty));
-        Assert.Equal(window.FindResource("MaText"), Setter(Thumb.IsDraggingProperty));
+        Assert.That(Setter(UIElement.IsMouseOverProperty), Is.EqualTo(window.FindResource("MaMuted")));
+        Assert.That(Setter(Thumb.IsDraggingProperty), Is.EqualTo(window.FindResource("MaText")));
     });
 
-    [Fact]
+    [Test]
     public void The_corner_where_the_bars_meet_is_chrome() => Sta(window =>
     {
         var viewer = new ScrollViewer
@@ -76,24 +76,24 @@ public sealed class MaScrollBarTests
         Host(window).Children.Add(viewer);
         Pump();
         var corner = (Rectangle)viewer.Template.FindName("Corner", viewer);
-        Assert.Equal(window.FindResource("MaChrome"), corner.Fill);
+        Assert.That(corner.Fill, Is.EqualTo(window.FindResource("MaChrome")));
     });
 
-    [Fact]
+    [Test]
     public void Scrolls_and_follows_the_offset() => Sta(window =>
     {
         var viewer = Tall(window);
         var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
         viewer.ScrollToVerticalOffset(500);
         Pump();
-        Assert.Equal(500, bar.Value, 1);
+        Assert.That(bar.Value, Is.EqualTo(500).Within(1e-1));
         bar.Value = 0;
         ScrollBar.PageDownCommand.Execute(null, bar);
         Pump();
-        Assert.True(viewer.VerticalOffset > 0);
+        Assert.That(viewer.VerticalOffset > 0, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void Templated_controls_scroll_bars_are_themed_too() => Sta(window =>
     {
         // A multi-line text box (as MaTextArea is) and a list box: their scroll bars live inside
@@ -112,14 +112,14 @@ public sealed class MaScrollBarTests
         foreach (var control in new Control[] { text, list })
         {
             var bar = FindChild<ScrollBar>(control, b => b.Orientation == Orientation.Vertical);
-            Assert.NotNull(bar);
-            Assert.Equal(window.FindResource("MaChrome"), bar!.Background);
-            Assert.Equal(10, bar.ActualWidth);
-            Assert.Equal(window.FindResource("MaControlBorder"), ThumbBorder(bar.Track.Thumb).Background);
+            Assert.That(bar, Is.Not.Null);
+            Assert.That(bar!.Background, Is.EqualTo(window.FindResource("MaChrome")));
+            Assert.That(bar.ActualWidth, Is.EqualTo(10));
+            Assert.That(ThumbBorder(bar.Track.Thumb).Background, Is.EqualTo(window.FindResource("MaControlBorder")));
         }
     });
 
-    [Fact]
+    [Test]
     public void MaTextArea_shares_the_thumb_over_its_own_surface() => Sta(window =>
     {
         var area = new TextBox
@@ -131,10 +131,10 @@ public sealed class MaScrollBarTests
         Pump();
 
         var bar = FindChild<ScrollBar>(area, b => b.Orientation == Orientation.Vertical && b.IsVisible);
-        Assert.NotNull(bar);
-        Assert.Equal(10, bar!.ActualWidth);
-        Assert.Equal(Brushes.Transparent, bar.Background); // the box's MaSurface shows through
-        Assert.Equal(window.FindResource("MaControlBorder"), ThumbBorder(bar.Track.Thumb).Background);
+        Assert.That(bar, Is.Not.Null);
+        Assert.That(bar!.ActualWidth, Is.EqualTo(10));
+        Assert.That(bar.Background, Is.EqualTo(Brushes.Transparent)); // the box's MaSurface shows through
+        Assert.That(ThumbBorder(bar.Track.Thumb).Background, Is.EqualTo(window.FindResource("MaControlBorder")));
     });
 
     // ---- harness ----

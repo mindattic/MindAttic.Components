@@ -6,14 +6,14 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T17: DropdownMenu after its popup closes on its own (Esc).</summary>
 public sealed class DropdownMenuTests
 {
-    [Fact]
+    [Test]
     public void After_the_menu_closes_on_its_own_the_next_trigger_click_reopens_it() => Sta(() =>
     {
         var trigger = new Button { Content = "Menu" };
@@ -30,7 +30,7 @@ public sealed class DropdownMenuTests
             trigger.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, trigger));
             Pump();
             var menu = Menu(dropdown)!;
-            Assert.True(menu.IsOpen);
+            Assert.That(menu.IsOpen, Is.True);
 
             // The ContextMenu closes itself (what Esc does), not through DropdownMenu. Its popup
             // finishes closing on a timer, so wait for Closed.
@@ -38,8 +38,8 @@ public sealed class DropdownMenuTests
             menu.IsOpen = false;
             var until = DateTime.UtcNow.AddSeconds(3);
             while (closed == 0 && DateTime.UtcNow < until) { Pump(); Thread.Sleep(20); }
-            Assert.Equal(1, closed);
-            Assert.Null(Menu(dropdown));
+            Assert.That(closed, Is.EqualTo(1));
+            Assert.That(Menu(dropdown), Is.Null);
 
             // A real click on the trigger must not be swallowed as a "close the open menu" click.
             var down = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
@@ -48,7 +48,7 @@ public sealed class DropdownMenuTests
                 Source = trigger,
             };
             trigger.RaiseEvent(down);
-            Assert.False(down.Handled);
+            Assert.That(down.Handled, Is.False);
         }
         finally
         {
@@ -56,7 +56,7 @@ public sealed class DropdownMenuTests
         }
     });
 
-    [Fact]
+    [Test]
     public void A_dropdown_row_with_items_is_a_branch_whose_items_open_beside_it() => Sta(() =>
     {
         // M.COMP-T189: nested MaDropdownMenuItems make a tree menu; a leaf keeps no chevron and no popup.
@@ -77,15 +77,15 @@ public sealed class DropdownMenuTests
             menu.IsOpen = true;
             Pump();
 
-            Assert.Equal(MenuItemRole.SubmenuHeader, branch.Role);
-            Assert.Equal(Visibility.Visible, ((FrameworkElement)branch.Template.FindName("Chevron", branch)).Visibility);
-            Assert.Equal(Visibility.Collapsed, ((FrameworkElement)leaf.Template.FindName("Chevron", leaf)).Visibility);
+            Assert.That(branch.Role, Is.EqualTo(MenuItemRole.SubmenuHeader));
+            Assert.That(((FrameworkElement)branch.Template.FindName("Chevron", branch)).Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(((FrameworkElement)leaf.Template.FindName("Chevron", leaf)).Visibility, Is.EqualTo(Visibility.Collapsed));
 
             var popup = (Popup)branch.Template.FindName("PART_Popup", branch);
             branch.IsSubmenuOpen = true;
             Pump();
-            Assert.True(popup.IsOpen);
-            Assert.True(child.IsVisible, "the branch's own item shows in its popup");
+            Assert.That(popup.IsOpen, Is.True);
+            Assert.That(child.IsVisible, Is.True, "the branch's own item shows in its popup");
             menu.IsOpen = false;
         }
         finally

@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -19,17 +19,17 @@ public sealed class MaButtonTests
     private static readonly SolidColorBrush CheckedFg = Frozen(Colors.Black);
     private static readonly SolidColorBrush Accent = Frozen(Colors.Red);
 
-    [Fact]
+    [Test]
     public void Resting_state_uses_the_plain_brushes() => StaHost.Run(h =>
     {
         var b = h.Show(Make());
-        Assert.Same(Bg, b.EffectiveBackground);
-        Assert.Same(Fg, b.EffectiveForeground);
-        Assert.Same(Fg, b.Foreground);
-        Assert.Equal(1.0, b.Opacity);
+        Assert.That(b.EffectiveBackground, Is.SameAs(Bg));
+        Assert.That(b.EffectiveForeground, Is.SameAs(Fg));
+        Assert.That(b.Foreground, Is.SameAs(Fg));
+        Assert.That(b.Opacity, Is.EqualTo(1.0));
     });
 
-    [Fact]
+    [Test]
     public void A_plain_button_clicks_and_runs_its_command_but_never_checks() => StaHost.Run(h =>
     {
         object? ran = null;
@@ -42,59 +42,58 @@ public sealed class MaButtonTests
         Click(b, h);
         Click(b, h);
 
-        Assert.Equal(2, clicks);
-        Assert.Equal("hello", ran);
-        Assert.NotEqual(true, b.IsChecked);
+        Assert.That(clicks, Is.EqualTo(2));
+        Assert.That(ran, Is.EqualTo("hello"));
+        Assert.That(b.IsChecked, Is.Not.EqualTo(true));
     });
 
-    [Fact]
+    [Test]
     public void A_toggle_checks_and_unchecks_and_wears_the_checked_brushes() => StaHost.Run(h =>
     {
         var b = h.Show(Make(toggle: true));
         Click(b, h);
-        Assert.True(b.IsChecked);
-        Assert.Same(CheckedBg, b.EffectiveBackground);
-        Assert.Same(CheckedFg, b.EffectiveForeground);
-        Assert.Same(CheckedFg, b.Foreground);
+        Assert.That(b.IsChecked, Is.True);
+        Assert.That(b.EffectiveBackground, Is.SameAs(CheckedBg));
+        Assert.That(b.EffectiveForeground, Is.SameAs(CheckedFg));
+        Assert.That(b.Foreground, Is.SameAs(CheckedFg));
 
         Click(b, h);
-        Assert.False(b.IsChecked);
-        Assert.Same(Bg, b.EffectiveBackground);
-        Assert.Same(Fg, b.Foreground);
+        Assert.That(b.IsChecked, Is.False);
+        Assert.That(b.EffectiveBackground, Is.SameAs(Bg));
+        Assert.That(b.Foreground, Is.SameAs(Fg));
     });
 
-    [Fact]
+    [Test]
     public void Content_text_inherits_the_state_colour() => StaHost.Run(h =>
     {
         var text = new TextBlock { Text = "MECHS" };
         var b = h.Show(Make(toggle: true));
         b.Content = text;
         h.Pump();
-        Assert.Equal(Fg, text.Foreground);
+        Assert.That(text.Foreground, Is.EqualTo(Fg));
         b.IsChecked = true;
         h.Pump();
-        Assert.Equal(CheckedFg, text.Foreground);
+        Assert.That(text.Foreground, Is.EqualTo(CheckedFg));
     });
 
-    [Fact]
+    [Test]
     public void Disabled_fades_to_DisabledOpacity_and_back() => StaHost.Run(h =>
     {
         var b = h.Show(Make());
         b.DisabledOpacity = 0.38;
         b.IsEnabled = false;
         h.Pump();
-        Assert.Equal(0.38, b.Opacity);
+        Assert.That(b.Opacity, Is.EqualTo(0.38));
         b.IsEnabled = true;
         h.Pump();
-        Assert.Equal(1.0, b.Opacity);
+        Assert.That(b.Opacity, Is.EqualTo(1.0));
     });
 
-    [Theory]
-    [InlineData(MaAccentWhen.Always, false, true)]
-    [InlineData(MaAccentWhen.Always, true, true)]
-    [InlineData(MaAccentWhen.Checked, false, false)]
-    [InlineData(MaAccentWhen.Checked, true, true)]
-    [InlineData(MaAccentWhen.Never, true, false)]
+    [TestCase(MaAccentWhen.Always, false, true)]
+    [TestCase(MaAccentWhen.Always, true, true)]
+    [TestCase(MaAccentWhen.Checked, false, false)]
+    [TestCase(MaAccentWhen.Checked, true, true)]
+    [TestCase(MaAccentWhen.Never, true, false)]
     public void The_accent_follows_AccentWhen(MaAccentWhen when, bool isChecked, bool shows) => StaHost.Run(h =>
     {
         var b = h.Show(Make(toggle: true));
@@ -103,26 +102,26 @@ public sealed class MaButtonTests
         b.AccentWhen = when;
         b.IsChecked = isChecked;
         h.Pump();
-        Assert.Equal(shows ? Accent : null, b.EffectiveAccent);
+        Assert.That(b.EffectiveAccent, Is.EqualTo(shows ? Accent : null));
     });
 
-    [Fact]
+    [Test]
     public void A_group_keeps_exactly_one_checked_and_a_click_on_the_checked_one_keeps_it() => StaHost.Run(h =>
     {
         var a = h.Show(Make(group: "Tabs"));
         var b = h.Show(Make(group: "Tabs"));
         Click(a, h);
-        Assert.True(a.IsChecked);
+        Assert.That(a.IsChecked, Is.True);
 
         Click(b, h);
-        Assert.True(b.IsChecked);
-        Assert.False(a.IsChecked);
+        Assert.That(b.IsChecked, Is.True);
+        Assert.That(a.IsChecked, Is.False);
 
         Click(b, h);
-        Assert.True(b.IsChecked);
+        Assert.That(b.IsChecked, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void A_group_is_scoped_to_its_own_window() => StaHost.Run(h =>
     {
         var here = h.Show(Make(group: "Game"));
@@ -136,8 +135,8 @@ public sealed class MaButtonTests
             there.IsChecked = true;
             here.IsChecked = true;
             h.Pump();
-            Assert.True(here.IsChecked);
-            Assert.True(there.IsChecked);
+            Assert.That(here.IsChecked, Is.True);
+            Assert.That(there.IsChecked, Is.True);
         }
         finally
         {
@@ -145,7 +144,7 @@ public sealed class MaButtonTests
         }
     });
 
-    [Fact]
+    [Test]
     public void A_group_in_a_tree_not_yet_shown_leaves_shown_windows_alone() => StaHost.Run(h =>
     {
         var shown = h.Show(Make(group: "Nav"));
@@ -159,12 +158,12 @@ public sealed class MaButtonTests
         a.IsChecked = true;
         b.IsChecked = true;
 
-        Assert.True(shown.IsChecked);
-        Assert.False(a.IsChecked);
-        Assert.True(b.IsChecked);
+        Assert.That(shown.IsChecked, Is.True);
+        Assert.That(a.IsChecked, Is.False);
+        Assert.That(b.IsChecked, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void Groups_on_different_ui_threads_never_touch_each_other()
     {
         MaButton? first = null;
@@ -179,13 +178,13 @@ public sealed class MaButtonTests
         {
             var second = h.Show(Make(group: "Shared"));
             second.IsChecked = true;
-            Assert.True(second.IsChecked);
+            Assert.That(second.IsChecked, Is.True);
         });
 
         GC.KeepAlive(first);
     }
 
-    [Fact]
+    [Test]
     public void IsDefault_and_IsCancel_register_Enter_and_Escape_like_a_stock_Button() => StaHost.Run(h =>
     {
         // Pressing the keys needs an activated window with keyboard focus, which test windows never are
@@ -195,31 +194,30 @@ public sealed class MaButtonTests
         var ok = h.Show(Make());
         var source = PresentationSource.FromVisual(h.Window);
         var cancel = h.Show(Make());
-        Assert.False(AccessKeyManager.IsKeyRegistered(source, Enter));
-        Assert.False(AccessKeyManager.IsKeyRegistered(source, Escape));
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Enter), Is.False);
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Escape), Is.False);
 
         ok.IsDefault = true;
         cancel.IsCancel = true;
-        Assert.True(AccessKeyManager.IsKeyRegistered(source, Enter));
-        Assert.True(AccessKeyManager.IsKeyRegistered(source, Escape));
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Enter), Is.True);
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Escape), Is.True);
 
         ok.IsDefault = false;
         cancel.IsCancel = false;
-        Assert.False(AccessKeyManager.IsKeyRegistered(source, Enter));
-        Assert.False(AccessKeyManager.IsKeyRegistered(source, Escape));
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Enter), Is.False);
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Escape), Is.False);
 
         var stock = h.Show(new Button { IsDefault = true });
-        Assert.True(AccessKeyManager.IsKeyRegistered(source, Enter), "the stock Button registers the same way");
+        Assert.That(AccessKeyManager.IsKeyRegistered(source, Enter), Is.True, "the stock Button registers the same way");
         stock.IsDefault = false;
     });
 
-    [Theory]
-    [InlineData(MaShape.Rectangle)]
-    [InlineData(MaShape.Rounded)]
-    [InlineData(MaShape.Pill)]
-    [InlineData(MaShape.Chamfer)]
-    [InlineData(MaShape.Trapezoid)]
-    [InlineData(MaShape.Parallelogram)]
+    [TestCase(MaShape.Rectangle)]
+    [TestCase(MaShape.Rounded)]
+    [TestCase(MaShape.Pill)]
+    [TestCase(MaShape.Chamfer)]
+    [TestCase(MaShape.Trapezoid)]
+    [TestCase(MaShape.Parallelogram)]
     public void Every_shape_fills_its_middle(MaShape shape) => StaHost.Run(h =>
     {
         var b = h.Show(Make());
@@ -228,12 +226,11 @@ public sealed class MaButtonTests
         b.Height = 36;
         h.Pump();
         var pixels = Render(b, 120, 36);
-        Assert.Equal(Bg.Color, pixels[18 * 120 + 60]);
+        Assert.That(pixels[18 * 120 + 60], Is.EqualTo(Bg.Color));
     });
 
-    [Theory]
-    [InlineData(MaShape.Chamfer)]
-    [InlineData(MaShape.Pill)]
+    [TestCase(MaShape.Chamfer)]
+    [TestCase(MaShape.Pill)]
     public void Cut_and_round_shapes_leave_the_corner_empty(MaShape shape) => StaHost.Run(h =>
     {
         var b = h.Show(Make());
@@ -243,23 +240,23 @@ public sealed class MaButtonTests
         b.Height = 36;
         h.Pump();
         var pixels = Render(b, 120, 36);
-        Assert.Equal(0, pixels[0].A);
+        Assert.That(pixels[0].A, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void Plain_buttons_are_buttons_to_automation_and_toggles_also_toggle() => StaHost.Run(h =>
     {
         var plain = UIElementAutomationPeer.CreatePeerForElement(h.Show(Make()));
         var toggle = UIElementAutomationPeer.CreatePeerForElement(h.Show(Make(toggle: true)));
         var tab = UIElementAutomationPeer.CreatePeerForElement(h.Show(Make(group: "Peers")));
-        Assert.NotNull(plain.GetPattern(PatternInterface.Invoke));
-        Assert.Null(plain.GetPattern(PatternInterface.Toggle));
-        Assert.NotNull(toggle.GetPattern(PatternInterface.Toggle));
-        Assert.NotNull(tab.GetPattern(PatternInterface.Toggle));
-        Assert.Equal(AutomationControlType.Button, plain.GetAutomationControlType());
+        Assert.That(plain.GetPattern(PatternInterface.Invoke), Is.Not.Null);
+        Assert.That(plain.GetPattern(PatternInterface.Toggle), Is.Null);
+        Assert.That(toggle.GetPattern(PatternInterface.Toggle), Is.Not.Null);
+        Assert.That(tab.GetPattern(PatternInterface.Toggle), Is.Not.Null);
+        Assert.That(plain.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Button));
     });
 
-    [Fact]
+    [Test]
     public void Shape_None_draws_nothing_but_still_takes_clicks() => StaHost.Run(h =>
     {
         var b = h.Show(Make());
@@ -268,11 +265,11 @@ public sealed class MaButtonTests
         b.Height = 36;
         h.Pump();
         var pixels = Render(b, 120, 36);
-        Assert.All(pixels, p => Assert.Equal(0, p.A));
-        Assert.Same(b, HitTest(h, b, new Point(60, 18)));
+        foreach (var p in pixels) Assert.That(p.A, Is.EqualTo(0));
+        Assert.That(HitTest(h, b, new Point(60, 18)), Is.SameAs(b));
     });
 
-    [Fact]
+    [Test]
     public void The_shape_border_draws_its_accent_on_the_chosen_edge() => StaHost.Run(h =>
     {
         var border = h.Show(new MaShapeBorder
@@ -282,11 +279,11 @@ public sealed class MaButtonTests
         });
         h.Pump();
         var pixels = Render(border, 100, 30);
-        Assert.Equal(Accent.Color, pixels[15 * 100 + 1]);
-        Assert.Equal(Bg.Color, pixels[15 * 100 + 50]);
+        Assert.That(pixels[15 * 100 + 1], Is.EqualTo(Accent.Color));
+        Assert.That(pixels[15 * 100 + 50], Is.EqualTo(Bg.Color));
     });
 
-    [Fact]
+    [Test]
     public void MaModal_works_without_Theme_xaml_and_is_skinned_by_properties() => StaHost.Run(h =>
     {
         var root = new Grid();
@@ -304,12 +301,12 @@ public sealed class MaButtonTests
             var part = (Border)modal.Template.FindName(MaModal.PartBackdrop, modal);
             var card = (Border)modal.Template.FindName(MaModal.PartCard, modal);
             var close = (MaButton)modal.Template.FindName(MaModal.PartCloseButton, modal);
-            Assert.Same(backdrop, part.Background);
-            Assert.Equal(new CornerRadius(0), card.CornerRadius);
+            Assert.That(part.Background, Is.SameAs(backdrop));
+            Assert.That(card.CornerRadius, Is.EqualTo(new CornerRadius(0)));
 
             ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(close).GetPattern(PatternInterface.Invoke)!).Invoke();
             h.Pump();
-            Assert.False(modal.IsOpen);
+            Assert.That(modal.IsOpen, Is.False);
         }
         finally
         {
@@ -317,7 +314,7 @@ public sealed class MaButtonTests
         }
     });
 
-    [Fact]
+    [Test]
     public void MaModal_close_glyph_survives_an_apps_implicit_MaButton_style() => StaHost.Run(h =>
     {
         // M.COMP-T181: an app-wide MaButton style's padding used to squeeze the 32px close button's glyph to nothing.
@@ -339,10 +336,10 @@ public sealed class MaButtonTests
             modal.ApplyTemplate();
             var close = (MaButton)modal.Template.FindName(MaModal.PartCloseButton, modal);
             var glyph = StaHost.Descendants<System.Windows.Shapes.Path>(close).Single();
-            Assert.Equal(32, close.ActualWidth);
-            Assert.InRange(glyph.ActualWidth, 9.5, 12.0);
-            Assert.InRange(glyph.ActualHeight, 9.5, 12.0);
-            Assert.Equal(Fg, glyph.Stroke);
+            Assert.That(close.ActualWidth, Is.EqualTo(32));
+            Assert.That(glyph.ActualWidth, Is.InRange(9.5, 12.0));
+            Assert.That(glyph.ActualHeight, Is.InRange(9.5, 12.0));
+            Assert.That(glyph.Stroke, Is.EqualTo(Fg));
         }
         finally
         {

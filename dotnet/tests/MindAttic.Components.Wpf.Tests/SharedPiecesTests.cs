@@ -11,7 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
 using MindAttic.Components.Wpf.Mvvm;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -28,7 +28,7 @@ public sealed class SharedPiecesTests
         public string Greeting => $"Hi {Name}";
     }
 
-    [Fact]
+    [Test]
     public void Set_raises_property_changed_only_when_the_value_changes()
     {
         var person = new Person();
@@ -38,32 +38,32 @@ public sealed class SharedPiecesTests
         person.Name = "Ada";
         person.Name = "Ada";
 
-        Assert.Equal(["Name", "Greeting"], raised);
+        Assert.That(raised, Is.EqualTo(["Name", "Greeting"]));
     }
 
-    [Fact]
+    [Test]
     public void A_relay_command_runs_its_delegate_and_asks_its_predicate()
     {
         var ran = 0;
         var allowed = false;
         var command = new RelayCommand(() => ran++, () => allowed);
-        Assert.False(command.CanExecute(null));
+        Assert.That(command.CanExecute(null), Is.False);
         allowed = true;
-        Assert.True(command.CanExecute(null));
+        Assert.That(command.CanExecute(null), Is.True);
         command.Execute(null);
 
         object? seen = null;
         var withParameter = new RelayCommand(p => seen = p);
-        Assert.True(withParameter.CanExecute("x"));
+        Assert.That(withParameter.CanExecute("x"), Is.True);
         withParameter.Execute("x");
 
-        Assert.Equal(1, ran);
-        Assert.Equal("x", seen);
+        Assert.That(ran, Is.EqualTo(1));
+        Assert.That(seen, Is.EqualTo("x"));
     }
 
     private sealed class Row(string key) { public string Key { get; } = key; public int Value { get; set; } }
 
-    [Fact]
+    [Test]
     public void Reorder_moves_the_same_instances_rather_than_re_adding_them()
     {
         Row a = new("a"), b = new("b"), c = new("c"), d = new("d");
@@ -73,12 +73,12 @@ public sealed class SharedPiecesTests
 
         target.ReorderTo([c, a, d]);
 
-        Assert.Equal([c, a, d], target);
-        Assert.DoesNotContain("Reset", actions);
-        Assert.Contains("Move", actions);
+        Assert.That(target, Is.EqualTo([c, a, d]));
+        Assert.That(actions, Does.Not.Contain("Reset"));
+        Assert.That(actions, Does.Contain("Move"));
     }
 
-    [Fact]
+    [Test]
     public void Sync_by_key_reuses_surviving_rows_creates_new_ones_drops_the_rest_and_keeps_a_repeated_key_once()
     {
         Row a = new("a"), b = new("b");
@@ -87,39 +87,39 @@ public sealed class SharedPiecesTests
         target.SyncBy([("c", 3), ("a", 1), ("c", 9)], s => s.Item1, r => r.Key,
             s => new Row(s.Item1) { Value = s.Item2 }, (r, s) => r.Value = s.Item2);
 
-        Assert.Equal(["c", "a"], target.Select(r => r.Key));
-        Assert.Same(a, target[1]);
-        Assert.Equal(1, a.Value);
-        Assert.Equal(3, target[0].Value);
+        Assert.That(target.Select(r => r.Key), Is.EqualTo(["c", "a"]));
+        Assert.That(target[1], Is.SameAs(a));
+        Assert.That(a.Value, Is.EqualTo(1));
+        Assert.That(target[0].Value, Is.EqualTo(3));
     }
 
     // ---- zoom ----
 
-    [Fact]
+    [Test]
     public void Zoom_steps_by_ten_percent_clamps_to_80_to_200_and_reports_only_when_zoomed()
     {
         var saved = new List<double>();
         var zoom = new ZoomLevel(1.3, saved.Add);
-        Assert.Equal(1.3, zoom.Scale);
-        Assert.Equal("130%", zoom.Text);
+        Assert.That(zoom.Scale, Is.EqualTo(1.3));
+        Assert.That(zoom.Text, Is.EqualTo("130%"));
 
         zoom.ResetCommand.Execute(null);
-        Assert.Equal("", zoom.Text);
+        Assert.That(zoom.Text, Is.EqualTo(""));
         for (var i = 0; i < 20; i++) zoom.InCommand.Execute(null);
-        Assert.Equal(ZoomLevel.Max, zoom.Scale);
+        Assert.That(zoom.Scale, Is.EqualTo(ZoomLevel.Max));
         for (var i = 0; i < 20; i++) zoom.OutCommand.Execute(null);
-        Assert.Equal(ZoomLevel.Min, zoom.Scale);
+        Assert.That(zoom.Scale, Is.EqualTo(ZoomLevel.Min));
         zoom.InCommand.Execute(null);
-        Assert.Equal(0.9, zoom.Scale); // rounded, no floating-point drift
+        Assert.That(zoom.Scale, Is.EqualTo(0.9)); // rounded, no floating-point drift
 
-        Assert.Equal(1.0, saved[0]); // the initial level isn't a change
-        Assert.Equal(0.9, saved[^1]);
-        Assert.Equal(saved.Count, saved.Zip(saved.Skip(1)).Count(p => p.First != p.Second) + 1); // only real changes
-        Assert.Equal(1, new ZoomLevel(double.NaN).Scale);
-        Assert.Equal(ZoomLevel.Max, new ZoomLevel(5).Scale);
+        Assert.That(saved[0], Is.EqualTo(1.0)); // the initial level isn't a change
+        Assert.That(saved[^1], Is.EqualTo(0.9));
+        Assert.That(saved.Zip(saved.Skip(1)).Count(p => p.First != p.Second) + 1, Is.EqualTo(saved.Count)); // only real changes
+        Assert.That(new ZoomLevel(double.NaN).Scale, Is.EqualTo(1));
+        Assert.That(new ZoomLevel(5).Scale, Is.EqualTo(ZoomLevel.Max));
     }
 
-    [Fact]
+    [Test]
     public void Attach_scales_the_content_and_binds_the_zoom_keys_to_the_window() => Sta(() =>
     {
         var content = new Border { Width = 100, Height = 50 };
@@ -131,37 +131,38 @@ public sealed class SharedPiecesTests
             zoom.Scale = 1.5;
             Pump();
 
-            var transform = Assert.IsType<ScaleTransform>(content.LayoutTransform);
-            Assert.Equal(1.5, transform.ScaleX);
-            Assert.Equal(1.5, transform.ScaleY);
+            var transform = (ScaleTransform)content.LayoutTransform;
+            Assert.That(transform, Is.TypeOf<ScaleTransform>());
+            Assert.That(transform.ScaleX, Is.EqualTo(1.5));
+            Assert.That(transform.ScaleY, Is.EqualTo(1.5));
             var keys = window.InputBindings.OfType<KeyBinding>().ToList();
-            Assert.Equal(6, keys.Count);
-            Assert.All(keys, k => Assert.Equal(ModifierKeys.Control, k.Modifiers));
-            Assert.Equal([Key.OemPlus, Key.Add], keys.Where(k => k.Command == zoom.InCommand).Select(k => k.Key));
-            Assert.Equal([Key.OemMinus, Key.Subtract], keys.Where(k => k.Command == zoom.OutCommand).Select(k => k.Key));
-            Assert.Equal([Key.D0, Key.NumPad0], keys.Where(k => k.Command == zoom.ResetCommand).Select(k => k.Key));
+            Assert.That(keys.Count, Is.EqualTo(6));
+            foreach (var k in keys) Assert.That(k.Modifiers, Is.EqualTo(ModifierKeys.Control));
+            Assert.That(keys.Where(k => k.Command == zoom.InCommand).Select(k => k.Key), Is.EqualTo([Key.OemPlus, Key.Add]));
+            Assert.That(keys.Where(k => k.Command == zoom.OutCommand).Select(k => k.Key), Is.EqualTo([Key.OemMinus, Key.Subtract]));
+            Assert.That(keys.Where(k => k.Command == zoom.ResetCommand).Select(k => k.Key), Is.EqualTo([Key.D0, Key.NumPad0]));
         }
         finally { window.Close(); }
     });
 
     // ---- tooltips ----
 
-    [Fact]
+    [Test]
     public void Tooltips_stay_open_until_dismissed_once_kept_open() => Sta(() =>
     {
         MaToolTips.KeepOpen();
         MaToolTips.KeepOpen(); // a second call is harmless
 
-        Assert.Equal(int.MaxValue, ToolTipService.GetShowDuration(new Button()));
-        Assert.Equal(int.MaxValue, ToolTipService.GetShowDuration(new TextBlock()));
+        Assert.That(ToolTipService.GetShowDuration(new Button()), Is.EqualTo(int.MaxValue));
+        Assert.That(ToolTipService.GetShowDuration(new TextBlock()), Is.EqualTo(int.MaxValue));
         var own = new Button();
         ToolTipService.SetShowDuration(own, 3000);
-        Assert.Equal(3000, ToolTipService.GetShowDuration(own));
+        Assert.That(ToolTipService.GetShowDuration(own), Is.EqualTo(3000));
     });
 
     // ---- WCAG AA palette ----
 
-    [Fact]
+    [Test]
     public void A_text_fields_outline_is_3_to_1_and_red_text_is_4_5_to_1_on_every_surface() => Sta(() =>
     {
         var box = new TextBox();
@@ -172,17 +173,17 @@ public sealed class SharedPiecesTests
             OffScreenWindow.Show(window);
             Pump();
 
-            Assert.Same(window.FindResource("MaFieldBorder"), box.BorderBrush);
+            Assert.That(box.BorderBrush, Is.SameAs(window.FindResource("MaFieldBorder")));
             foreach (var surface in new[] { "MaChrome", "MaSurface" })
             {
-                Assert.True(Contrast(window, "MaFieldBorder", surface) >= 3, $"MaFieldBorder on {surface}");
-                Assert.True(Contrast(window, "MaRec", surface) >= 4.5, $"MaRec on {surface}");
+                Assert.That(Contrast(window, "MaFieldBorder", surface) >= 3, Is.True, $"MaFieldBorder on {surface}");
+                Assert.That(Contrast(window, "MaRec", surface) >= 4.5, Is.True, $"MaRec on {surface}");
             }
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void Every_style_references_the_palette_dynamically_so_an_app_or_high_contrast_can_re_key_it()
     {
         var root = AppContext.BaseDirectory;
@@ -191,15 +192,15 @@ public sealed class SharedPiecesTests
         var theme = File.ReadAllText(Path.Combine(root, "dotnet", "src", "MindAttic.Components.Wpf", "Theme.xaml"));
         var brushes = Regex.Matches(theme, @"<SolidColorBrush x:Key=""(\w+)""").Select(m => m.Groups[1].Value).ToList();
 
-        Assert.Contains("MaFieldBorder", brushes);
-        Assert.Contains("MaOnAccent", brushes);
-        Assert.DoesNotContain(brushes, b => theme.Contains("{StaticResource " + b + "}"));
-        Assert.Empty(MaHighContrast.Keys.Except(brushes));
+        Assert.That(brushes, Does.Contain("MaFieldBorder"));
+        Assert.That(brushes, Does.Contain("MaOnAccent"));
+        Assert.That(brushes.Any(b => theme.Contains("{StaticResource " + b + "}")), Is.False);
+        Assert.That(MaHighContrast.Keys.Except(brushes), Is.Empty);
     }
 
     // ---- high contrast ----
 
-    [Fact]
+    [Test]
     public void High_contrast_swaps_the_system_colours_into_library_controls_live_and_puts_the_app_overrides_back() => Sta(() =>
     {
         var box = new TextBox();
@@ -217,31 +218,31 @@ public sealed class SharedPiecesTests
 
             MaHighContrast.Apply(window.Resources, on: true, foregrounds: ["AppState"]);
             Pump();
-            Assert.Same(SystemColors.WindowTextBrush, box.BorderBrush);
-            Assert.Same(SystemColors.HighlightBrush, Pill(toggle).Background);
-            Assert.Same(SystemColors.HighlightTextBrush, toggle.Foreground);
-            Assert.Same(SystemColors.WindowTextBrush, window.Resources["AppState"]);
-            Assert.Same(SystemColors.WindowTextBrush, window.Resources["MaRec"]);
+            Assert.That(box.BorderBrush, Is.SameAs(SystemColors.WindowTextBrush));
+            Assert.That(Pill(toggle).Background, Is.SameAs(SystemColors.HighlightBrush));
+            Assert.That(toggle.Foreground, Is.SameAs(SystemColors.HighlightTextBrush));
+            Assert.That(window.Resources["AppState"], Is.SameAs(SystemColors.WindowTextBrush));
+            Assert.That(window.Resources["MaRec"], Is.SameAs(SystemColors.WindowTextBrush));
 
             MaHighContrast.Apply(window.Resources, on: false, foregrounds: ["AppState"]);
             Pump();
-            Assert.Same(themeBorder, box.BorderBrush);
-            Assert.Same(window.FindResource("MaAccent"), Pill(toggle).Background);
-            Assert.Same(appRed, window.Resources["MaRec"]);
-            Assert.DoesNotContain("AppState", window.Resources.Keys.Cast<object>());
-            Assert.DoesNotContain("MaText", window.Resources.Keys.Cast<object>()); // the theme's own is back in charge
+            Assert.That(box.BorderBrush, Is.SameAs(themeBorder));
+            Assert.That(Pill(toggle).Background, Is.SameAs(window.FindResource("MaAccent")));
+            Assert.That(window.Resources["MaRec"], Is.SameAs(appRed));
+            Assert.That(window.Resources.Keys.Cast<object>(), Does.Not.Contain("AppState"));
+            Assert.That(window.Resources.Keys.Cast<object>(), Does.Not.Contain("MaText")); // the theme's own is back in charge
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void Forced_high_contrast_applies_without_following_the_system() => Sta(() =>
     {
         var window = OffScreenWindow.Create();
         try
         {
             using (MaHighContrast.Track(window.Resources, window.Dispatcher, force: true))
-                Assert.Same(SystemColors.WindowBrush, window.Resources["MaChrome"]);
+                Assert.That(window.Resources["MaChrome"], Is.SameAs(SystemColors.WindowBrush));
         }
         finally { window.Close(); }
     });

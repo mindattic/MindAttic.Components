@@ -8,7 +8,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
 using MindAttic.Components.Wpf.Mvvm;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -42,7 +42,7 @@ public sealed class MaPickerTests
         return picker;
     }
 
-    [Fact]
+    [Test]
     public void The_closed_box_shows_the_chosen_persons_name_status_light_and_trailing_text() => Sta(h =>
     {
         var people = People();
@@ -51,31 +51,31 @@ public sealed class MaPickerTests
         var trailing = Part<TextBlock>(picker, MaPicker.PartSelectedTrailing);
         var placeholder = Part<TextBlock>(picker, MaPicker.PartPlaceholder);
 
-        Assert.Equal(Visibility.Visible, placeholder.Visibility);
-        Assert.Equal("Unassigned", placeholder.Text);
-        Assert.Same(h.Window.FindResource("MaMuted"), placeholder.Foreground);
-        Assert.Equal(Visibility.Collapsed, light.Visibility);
-        Assert.Equal(Visibility.Collapsed, trailing.Visibility);
+        Assert.That(placeholder.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(placeholder.Text, Is.EqualTo("Unassigned"));
+        Assert.That(placeholder.Foreground, Is.SameAs(h.Window.FindResource("MaMuted")));
+        Assert.That(light.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(trailing.Visibility, Is.EqualTo(Visibility.Collapsed));
 
         picker.SelectedItem = people[0];
         h.Pump();
-        Assert.Equal(Visibility.Collapsed, placeholder.Visibility);
-        Assert.Equal(MaStatus.Good, picker.SelectedStatus);
-        Assert.Equal(Visibility.Visible, light.Visibility);
-        Assert.Equal(MaStatus.Good, light.Status);
-        Assert.Equal("23% left", trailing.Text);
-        Assert.Equal(Visibility.Visible, trailing.Visibility);
-        Assert.Same(h.Window.FindResource("MaMuted"), trailing.Foreground);
-        Assert.Contains("Ryan", Texts(picker));
+        Assert.That(placeholder.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(picker.SelectedStatus, Is.EqualTo(MaStatus.Good));
+        Assert.That(light.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(light.Status, Is.EqualTo(MaStatus.Good));
+        Assert.That(trailing.Text, Is.EqualTo("23% left"));
+        Assert.That(trailing.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(trailing.Foreground, Is.SameAs(h.Window.FindResource("MaMuted")));
+        Assert.That(Texts(picker), Does.Contain("Ryan"));
 
         picker.SelectedItem = people[2]; // no status, no trailing
         h.Pump();
-        Assert.Null(picker.SelectedStatus);
-        Assert.Equal(Visibility.Collapsed, light.Visibility);
-        Assert.Equal(Visibility.Collapsed, trailing.Visibility);
+        Assert.That(picker.SelectedStatus, Is.Null);
+        Assert.That(light.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(trailing.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void The_chosen_persons_changes_show_live_and_join_the_pickers_item_status() => Sta(h =>
     {
         var people = People();
@@ -85,27 +85,27 @@ public sealed class MaPickerTests
         h.Pump();
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(picker);
-        Assert.Equal(AutomationControlType.ComboBox, peer.GetAutomationControlType());
-        Assert.Equal("Assigned to", peer.GetName());
-        Assert.NotNull(peer.GetPattern(PatternInterface.ExpandCollapse));
-        Assert.NotNull(peer.GetPattern(PatternInterface.Selection));
-        Assert.Equal("Signed in, 23% left", peer.GetItemStatus());
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.ComboBox));
+        Assert.That(peer.GetName(), Is.EqualTo("Assigned to"));
+        Assert.That(peer.GetPattern(PatternInterface.ExpandCollapse), Is.Not.Null);
+        Assert.That(peer.GetPattern(PatternInterface.Selection), Is.Not.Null);
+        Assert.That(peer.GetItemStatus(), Is.EqualTo("Signed in, 23% left"));
 
         people[0].Left = "4% left";
         h.Pump();
-        Assert.Equal("4% left", picker.SelectedTrailing);
-        Assert.Equal("4% left", Part<TextBlock>(picker, MaPicker.PartSelectedTrailing).Text);
+        Assert.That(picker.SelectedTrailing, Is.EqualTo("4% left"));
+        Assert.That(Part<TextBlock>(picker, MaPicker.PartSelectedTrailing).Text, Is.EqualTo("4% left"));
 
         picker.SelectedItem = null;
         h.Pump();
-        Assert.Equal(DependencyProperty.UnsetValue, picker.ReadLocalValue(AutomationProperties.ItemStatusProperty));
+        Assert.That(picker.ReadLocalValue(AutomationProperties.ItemStatusProperty), Is.EqualTo(DependencyProperty.UnsetValue));
 
         AutomationProperties.SetItemStatus(picker, "host's own");
         picker.SelectedItem = people[1];
-        Assert.Equal("host's own", AutomationProperties.GetItemStatus(picker));
+        Assert.That(AutomationProperties.GetItemStatus(picker), Is.EqualTo("host's own"));
     });
 
-    [Fact]
+    [Test]
     public void Up_Down_Home_and_End_change_the_choice_while_it_stays_closed() => Sta(h =>
     {
         var people = People();
@@ -114,25 +114,25 @@ public sealed class MaPickerTests
         // No keyboard-focus assertions: they need Win32 focus a never-activated off-screen window can't reliably get
         // (M.COMP-T126); Press raises the key on the picker itself when nothing has keyboard focus.
         h.Pump();
-        Assert.True(picker.IsTabStop);
-        var focusRing = Assert.Single(picker.Template.Triggers.OfType<Trigger>(), t => t.Property == UIElement.IsKeyboardFocusWithinProperty);
-        Assert.Equal(true, focusRing.Value);
-        Assert.Contains(focusRing.Setters.OfType<Setter>(), x =>
-            x.TargetName == "Toggle" && x.Property == Control.BorderThicknessProperty && Equals(x.Value, new Thickness(2)));
+        Assert.That(picker.IsTabStop, Is.True);
+        var focusRing = picker.Template.Triggers.OfType<Trigger>().Single(t => t.Property == UIElement.IsKeyboardFocusWithinProperty);
+        Assert.That(focusRing.Value, Is.EqualTo(true));
+        Assert.That(focusRing.Setters.OfType<Setter>().Any(x =>
+            x.TargetName == "Toggle" && x.Property == Control.BorderThicknessProperty && Equals(x.Value, new Thickness(2))), Is.True);
 
         Press(h, picker, Key.Down);
-        Assert.Same(people[1], picker.SelectedItem);
-        Assert.Equal(MaStatus.Bad, picker.SelectedStatus);
+        Assert.That(picker.SelectedItem, Is.SameAs(people[1]));
+        Assert.That(picker.SelectedStatus, Is.EqualTo(MaStatus.Bad));
         Press(h, picker, Key.End);
-        Assert.Same(people[2], picker.SelectedItem);
+        Assert.That(picker.SelectedItem, Is.SameAs(people[2]));
         Press(h, picker, Key.Home);
-        Assert.Same(people[0], picker.SelectedItem);
+        Assert.That(picker.SelectedItem, Is.SameAs(people[0]));
         Press(h, picker, Key.Up);
-        Assert.Same(people[0], picker.SelectedItem);
-        Assert.False(picker.IsDropDownOpen);
+        Assert.That(picker.SelectedItem, Is.SameAs(people[0]));
+        Assert.That(picker.IsDropDownOpen, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_data_options_container_takes_its_status_trailing_and_name_from_the_member_paths() => Sta(h =>
     {
         var people = People();
@@ -142,48 +142,49 @@ public sealed class MaPickerTests
             TrailingMemberPath = nameof(Person.Left),
         };
         h.Show(picker);
-        var item = Assert.IsType<MaPickerItem>(picker.Container());
+        var item = (MaPickerItem)picker.Container();
+        Assert.That(item, Is.TypeOf<MaPickerItem>());
         item.DataContext = people[1];
         picker.Prepare(item, people[1]);
         h.Show(item);
 
-        Assert.Equal(MaStatus.Bad, item.Status);
-        Assert.Equal("week 97%", item.Trailing);
-        Assert.Equal("Ada", AutomationProperties.GetName(item));
-        Assert.Equal("Bad, week 97%", AutomationProperties.GetItemStatus(item));
-        Assert.Equal(Visibility.Visible, Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Visibility);
-        Assert.Same(h.Window.FindResource("MaBad"), Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Foreground);
-        Assert.Equal("week 97%", Part<TextBlock>(item, MaPickerItem.PartTrailing).Text);
+        Assert.That(item.Status, Is.EqualTo(MaStatus.Bad));
+        Assert.That(item.Trailing, Is.EqualTo("week 97%"));
+        Assert.That(AutomationProperties.GetName(item), Is.EqualTo("Ada"));
+        Assert.That(AutomationProperties.GetItemStatus(item), Is.EqualTo("Bad, week 97%"));
+        Assert.That(Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Foreground, Is.SameAs(h.Window.FindResource("MaBad")));
+        Assert.That(Part<TextBlock>(item, MaPickerItem.PartTrailing).Text, Is.EqualTo("week 97%"));
 
         people[1].Health = MaStatus.Good;
-        Assert.Equal(MaStatus.Good, item.Status);
-        Assert.False(picker.IsOwnContainer(people[0]));
-        Assert.True(picker.IsOwnContainer(new MaPickerItem()));
+        Assert.That(item.Status, Is.EqualTo(MaStatus.Good));
+        Assert.That(picker.IsOwnContainer(people[0]), Is.False);
+        Assert.That(picker.IsOwnContainer(new MaPickerItem()), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void An_option_marks_highlight_focus_and_choice_without_colour_alone() => Sta(h =>
     {
         var item = new MaPickerItem { Content = "Ryan" };
         h.Show(item);
         var bar = Part<Border>(item, MaPickerItem.PartSelectedBar);
-        Assert.Same(h.Window.FindResource("MaText"), item.Foreground);
-        Assert.Equal(Visibility.Hidden, bar.Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<TextBlock>(item, MaPickerItem.PartTrailing).Visibility);
+        Assert.That(item.Foreground, Is.SameAs(h.Window.FindResource("MaText")));
+        Assert.That(bar.Visibility, Is.EqualTo(Visibility.Hidden));
+        Assert.That(Part<MaStatusLight>(item, MaPickerItem.PartStatusLight).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<TextBlock>(item, MaPickerItem.PartTrailing).Visibility, Is.EqualTo(Visibility.Collapsed));
 
         item.IsSelected = true;
         h.Pump();
-        Assert.Equal(Visibility.Visible, bar.Visibility);
-        Assert.Same(h.Window.FindResource("MaAccent"), bar.Background);
-        Assert.Equal(FontWeights.SemiBold, item.FontWeight);
+        Assert.That(bar.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(bar.Background, Is.SameAs(h.Window.FindResource("MaAccent")));
+        Assert.That(item.FontWeight, Is.EqualTo(FontWeights.SemiBold));
 
-        Assert.True(item.Focus());
+        Assert.That(item.Focus(), Is.True);
         h.Pump();
-        Assert.Same(h.Window.FindResource("MaFocus"), Part<Border>(item, "Bd").BorderBrush);
+        Assert.That(Part<Border>(item, "Bd").BorderBrush, Is.SameAs(h.Window.FindResource("MaFocus")));
     });
 
-    [Fact]
+    [Test]
     public void Direct_MaPickerItems_carry_their_own_status_and_trailing_into_the_closed_box() => Sta(h =>
     {
         var ryan = new MaPickerItem { Content = "Ryan", Status = MaStatus.Warning, StatusLabel = "Low", Trailing = "8% left" };
@@ -192,43 +193,43 @@ public sealed class MaPickerTests
         picker.SelectedIndex = 0;
         h.Pump();
 
-        Assert.Equal(MaStatus.Warning, picker.SelectedStatus);
-        Assert.Equal("Low", picker.SelectedStatusLabel);
-        Assert.Equal("8% left", picker.SelectedTrailing);
-        Assert.Equal("Low", Part<MaStatusLight>(picker, MaPicker.PartSelectedStatusLight).Description);
-        Assert.Contains("Ryan", Texts(picker));
+        Assert.That(picker.SelectedStatus, Is.EqualTo(MaStatus.Warning));
+        Assert.That(picker.SelectedStatusLabel, Is.EqualTo("Low"));
+        Assert.That(picker.SelectedTrailing, Is.EqualTo("8% left"));
+        Assert.That(Part<MaStatusLight>(picker, MaPicker.PartSelectedStatusLight).Description, Is.EqualTo("Low"));
+        Assert.That(Texts(picker), Does.Contain("Ryan"));
 
         ryan.Trailing = "2% left";
-        Assert.Equal("2% left", picker.SelectedTrailing);
+        Assert.That(picker.SelectedTrailing, Is.EqualTo("2% left"));
         picker.SelectedIndex = 1;
         h.Pump();
-        Assert.Null(picker.SelectedStatus);
-        Assert.Null(picker.SelectedTrailing);
+        Assert.That(picker.SelectedStatus, Is.Null);
+        Assert.That(picker.SelectedTrailing, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void A_status_word_from_a_view_model_counts_as_a_status()
     {
-        Assert.Equal(MaStatus.Warning, MaPicker.ToStatus("warning"));
-        Assert.Equal(MaStatus.Other, MaPicker.ToStatus(MaStatus.Other));
-        Assert.Null(MaPicker.ToStatus("sideways"));
-        Assert.Null(MaPicker.ToStatus(null));
+        Assert.That(MaPicker.ToStatus("warning"), Is.EqualTo(MaStatus.Warning));
+        Assert.That(MaPicker.ToStatus(MaStatus.Other), Is.EqualTo(MaStatus.Other));
+        Assert.That(MaPicker.ToStatus("sideways"), Is.Null);
+        Assert.That(MaPicker.ToStatus(null), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void The_picker_is_themed_and_follows_high_contrast_live() => Sta(h =>
     {
         var picker = Picker(h, People());
         var toggle = Part<Control>(picker, "Toggle");
-        Assert.Same(h.Window.FindResource("MaSurface"), toggle.Background);
-        Assert.Same(h.Window.FindResource("MaFieldBorder"), toggle.BorderBrush);
-        Assert.Same(h.Window.FindResource("MaText"), picker.Foreground);
-        Assert.True(picker.ActualHeight >= 32);
+        Assert.That(toggle.Background, Is.SameAs(h.Window.FindResource("MaSurface")));
+        Assert.That(toggle.BorderBrush, Is.SameAs(h.Window.FindResource("MaFieldBorder")));
+        Assert.That(picker.Foreground, Is.SameAs(h.Window.FindResource("MaText")));
+        Assert.That(picker.ActualHeight >= 32, Is.True);
 
         MaHighContrast.Apply(h.Window.Resources, on: true);
         h.Pump();
-        Assert.Equal(SystemColors.WindowBrush.Color, ((SolidColorBrush)toggle.Background).Color);
-        Assert.Equal(SystemColors.WindowTextBrush.Color, ((SolidColorBrush)picker.Foreground).Color);
+        Assert.That(((SolidColorBrush)toggle.Background).Color, Is.EqualTo(SystemColors.WindowBrush.Color));
+        Assert.That(((SolidColorBrush)picker.Foreground).Color, Is.EqualTo(SystemColors.WindowTextBrush.Color));
         MaHighContrast.Apply(h.Window.Resources, on: false);
     });
 

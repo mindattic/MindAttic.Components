@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -18,45 +18,45 @@ public sealed class MaCheckTests
 
     private static T Part<T>(CheckBox box, string name) where T : class => (T)box.Template.FindName(name, box);
 
-    [Fact]
+    [Test]
     public void Unchecked_is_an_outlined_surface_box_with_no_mark() => StaHost.Run(h =>
     {
         var box = Check(h, "Dark theme");
         var square = Part<Border>(box, "PART_Box");
 
-        Assert.Same(h.Window.FindResource("MaSurface"), square.Background);
-        Assert.Same(h.Window.FindResource("MaFieldBorder"), square.BorderBrush);
-        Assert.Equal(Visibility.Collapsed, Part<TextBlock>(box, "PART_Glyph").Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<Rectangle>(box, "PART_Dash").Visibility);
-        Assert.Same(h.Window.FindResource("MaText"), box.Foreground);
-        Assert.Equal(18d, square.ActualWidth);
+        Assert.That(square.Background, Is.SameAs(h.Window.FindResource("MaSurface")));
+        Assert.That(square.BorderBrush, Is.SameAs(h.Window.FindResource("MaFieldBorder")));
+        Assert.That(Part<TextBlock>(box, "PART_Glyph").Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<Rectangle>(box, "PART_Dash").Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(box.Foreground, Is.SameAs(h.Window.FindResource("MaText")));
+        Assert.That(square.ActualWidth, Is.EqualTo(18d));
     });
 
-    [Fact]
+    [Test]
     public void Checked_fills_with_the_accent_and_shows_the_icon_font_check_mark() => StaHost.Run(h =>
     {
         var box = Check(h, "Dark theme", true);
         var square = Part<Border>(box, "PART_Box");
         var glyph = Part<TextBlock>(box, "PART_Glyph");
 
-        Assert.Same(h.Window.FindResource("MaAccent"), square.Background);
-        Assert.Equal(Visibility.Visible, glyph.Visibility);
-        Assert.Equal("", glyph.Text);
-        Assert.Equal("Segoe Fluent Icons, Segoe MDL2 Assets", glyph.FontFamily.Source);
-        Assert.Same(h.Window.FindResource("MaOnAccent"), glyph.Foreground);
+        Assert.That(square.Background, Is.SameAs(h.Window.FindResource("MaAccent")));
+        Assert.That(glyph.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(glyph.Text, Is.EqualTo(""));
+        Assert.That(glyph.FontFamily.Source, Is.EqualTo("Segoe Fluent Icons, Segoe MDL2 Assets"));
+        Assert.That(glyph.Foreground, Is.SameAs(h.Window.FindResource("MaOnAccent")));
     });
 
-    [Fact]
+    [Test]
     public void Indeterminate_shows_a_bar_instead_of_the_mark() => StaHost.Run(h =>
     {
         var box = Check(h, "Some", null);
         box.IsThreeState = true;
         h.Pump();
-        Assert.Equal(Visibility.Visible, Part<Rectangle>(box, "PART_Dash").Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<TextBlock>(box, "PART_Glyph").Visibility);
+        Assert.That(Part<Rectangle>(box, "PART_Dash").Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part<TextBlock>(box, "PART_Glyph").Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Toggling_through_automation_checks_and_unchecks_it() => StaHost.Run(h =>
     {
         var box = Check(h, "Enabled");
@@ -65,25 +65,25 @@ public sealed class MaCheckTests
 
         toggle.Toggle();
         h.Pump();
-        Assert.True(box.IsChecked);
-        Assert.Equal(Visibility.Visible, Part<TextBlock>(box, "PART_Glyph").Visibility);
-        Assert.Equal("Enabled", peer.GetName());
+        Assert.That(box.IsChecked, Is.True);
+        Assert.That(Part<TextBlock>(box, "PART_Glyph").Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(peer.GetName(), Is.EqualTo("Enabled"));
 
         toggle.Toggle();
         h.Pump();
-        Assert.False(box.IsChecked);
+        Assert.That(box.IsChecked, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void Keyboard_focus_outlines_the_box_in_MaFocus() => StaHost.Run(h =>
     {
         var box = Check(h, "Enabled");
-        Assert.True(box.Focus());
+        Assert.That(box.Focus(), Is.True);
         h.Pump();
-        Assert.Same(h.Window.FindResource("MaFocus"), Part<Border>(box, "PART_Box").BorderBrush);
+        Assert.That(Part<Border>(box, "PART_Box").BorderBrush, Is.SameAs(h.Window.FindResource("MaFocus")));
     });
 
-    [Fact]
+    [Test]
     public void Switching_theme_recolours_it_live() => StaHost.Run(h =>
     {
         var box = Check(h, "Enabled", true);
@@ -92,22 +92,22 @@ public sealed class MaCheckTests
 
         box.IsChecked = false;
         h.Pump();
-        Assert.Equal(darkSurface, ((SolidColorBrush)square.Background).Color);
+        Assert.That(((SolidColorBrush)square.Background).Color, Is.EqualTo(darkSurface));
 
         MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
         h.Pump();
         var lightSurface = ((SolidColorBrush)h.Window.FindResource("MaSurface")).Color;
-        Assert.NotEqual(darkSurface, lightSurface);
-        Assert.Equal(lightSurface, ((SolidColorBrush)square.Background).Color);
-        Assert.Equal(((SolidColorBrush)h.Window.FindResource("MaText")).Color, ((SolidColorBrush)box.Foreground).Color);
+        Assert.That(lightSurface, Is.Not.EqualTo(darkSurface));
+        Assert.That(((SolidColorBrush)square.Background).Color, Is.EqualTo(lightSurface));
+        Assert.That(((SolidColorBrush)box.Foreground).Color, Is.EqualTo(((SolidColorBrush)h.Window.FindResource("MaText")).Color));
     });
 
-    [Fact]
+    [Test]
     public void Disabled_is_dimmed() => StaHost.Run(h =>
     {
         var box = Check(h, "Enabled");
         box.IsEnabled = false;
         h.Pump();
-        Assert.Equal(0.5, box.Opacity);
+        Assert.That(box.Opacity, Is.EqualTo(0.5));
     });
 }

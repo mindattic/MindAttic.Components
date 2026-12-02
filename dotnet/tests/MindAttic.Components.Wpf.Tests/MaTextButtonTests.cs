@@ -3,30 +3,30 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T36: MaTextButton honours HorizontalContentAlignment / VerticalContentAlignment.</summary>
 public sealed class MaTextButtonTests
 {
-    [Fact]
+    [Test]
     public void Content_is_centred_by_default() => Sta(() =>
     {
         var (window, button) = Show(null);
         try
         {
             var presenter = Presenter(button);
-            Assert.Equal(HorizontalAlignment.Center, button.HorizontalContentAlignment);
-            Assert.Equal(VerticalAlignment.Center, button.VerticalContentAlignment);
-            Assert.Equal(HorizontalAlignment.Center, presenter.HorizontalAlignment);
-            Assert.Equal(VerticalAlignment.Center, presenter.VerticalAlignment);
-            Assert.True(LeftOffset(button, presenter) > 50); // sits in the middle of a 400px-wide button
+            Assert.That(button.HorizontalContentAlignment, Is.EqualTo(HorizontalAlignment.Center));
+            Assert.That(button.VerticalContentAlignment, Is.EqualTo(VerticalAlignment.Center));
+            Assert.That(presenter.HorizontalAlignment, Is.EqualTo(HorizontalAlignment.Center));
+            Assert.That(presenter.VerticalAlignment, Is.EqualTo(VerticalAlignment.Center));
+            Assert.That(LeftOffset(button, presenter) > 50, Is.True); // sits in the middle of a 400px-wide button
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void A_fill_width_button_can_left_align_its_content() => Sta(() =>
     {
         var (window, button) = Show(b =>
@@ -37,10 +37,10 @@ public sealed class MaTextButtonTests
         try
         {
             var presenter = Presenter(button);
-            Assert.Equal(HorizontalAlignment.Left, presenter.HorizontalAlignment);
-            Assert.Equal(VerticalAlignment.Top, presenter.VerticalAlignment);
+            Assert.That(presenter.HorizontalAlignment, Is.EqualTo(HorizontalAlignment.Left));
+            Assert.That(presenter.VerticalAlignment, Is.EqualTo(VerticalAlignment.Top));
             // Flush against the left padding (14px) plus the 1px focus border, not centred.
-            Assert.InRange(LeftOffset(button, presenter), 0, 20);
+            Assert.That(LeftOffset(button, presenter), Is.InRange(0, 20));
         }
         finally { window.Close(); }
     });

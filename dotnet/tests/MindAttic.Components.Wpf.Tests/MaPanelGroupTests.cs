@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -18,10 +18,9 @@ public sealed class MaPanelGroupTests
 
     private static double TopIn(UIElement relativeTo, UIElement element) => element.TranslatePoint(new Point(0, 0), relativeTo).Y;
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
     public void Auto_panels_take_their_desired_height_and_the_fill_panel_the_rest(int fillIndex) => StaHost.Run(h =>
     {
         var panels = new[] { Panel("A", 20), Panel("B", 30), Panel("C", 40) };
@@ -35,21 +34,21 @@ public sealed class MaPanelGroupTests
         for (var i = 0; i < panels.Length; i++)
         {
             if (i == fillIndex) continue;
-            Assert.Equal(panels[i].DesiredSize.Height, panels[i].ActualHeight, 3);
+            Assert.That(panels[i].ActualHeight, Is.EqualTo(panels[i].DesiredSize.Height).Within(1e-3));
             autoTotal += panels[i].ActualHeight;
         }
-        Assert.Equal(300 - autoTotal, panels[fillIndex].ActualHeight, 3);
+        Assert.That(panels[fillIndex].ActualHeight, Is.EqualTo(300 - autoTotal).Within(1e-3));
 
         var y = 0.0;
         foreach (var p in panels)
         {
-            Assert.Equal(y, TopIn(group, p), 3);
+            Assert.That(TopIn(group, p), Is.EqualTo(y).Within(1e-3));
             y += p.ActualHeight;
         }
-        Assert.Equal(300, y, 3);
+        Assert.That(y, Is.EqualTo(300).Within(1e-3));
     });
 
-    [Fact]
+    [Test]
     public void Without_a_fill_panel_every_panel_takes_its_desired_height() => StaHost.Run(h =>
     {
         var a = Panel("A", 20);
@@ -57,22 +56,22 @@ public sealed class MaPanelGroupTests
         var group = h.Show(new MaPanelGroup { Items = { a, b } });
         h.Pump();
 
-        Assert.Equal(a.DesiredSize.Height, a.ActualHeight, 3);
-        Assert.Equal(b.DesiredSize.Height, b.ActualHeight, 3);
-        Assert.Equal(a.ActualHeight + b.ActualHeight, group.ActualHeight, 3);
+        Assert.That(a.ActualHeight, Is.EqualTo(a.DesiredSize.Height).Within(1e-3));
+        Assert.That(b.ActualHeight, Is.EqualTo(b.DesiredSize.Height).Within(1e-3));
+        Assert.That(group.ActualHeight, Is.EqualTo(a.ActualHeight + b.ActualHeight).Within(1e-3));
     });
 
-    [Fact]
+    [Test]
     public void FillsRemainingSpace_outside_a_group_has_no_effect() => StaHost.Run(h =>
     {
         var panel = Panel("A", 20);
         MaPanelGroup.SetFillsRemainingSpace(panel, true);
         h.Show(panel);
 
-        Assert.Equal(panel.DesiredSize.Height, panel.ActualHeight, 3);
+        Assert.That(panel.ActualHeight, Is.EqualTo(panel.DesiredSize.Height).Within(1e-3));
     });
 
-    [Fact]
+    [Test]
     public void A_nested_group_lays_out_inside_its_parent_panel() => StaHost.Run(h =>
     {
         var innerAuto = Panel("Idle", 20);
@@ -86,26 +85,28 @@ public sealed class MaPanelGroupTests
         h.Show(outer);
         h.Pump();
 
-        Assert.Equal(300 - top.ActualHeight, host.ActualHeight, 3);
-        Assert.True(innerAuto.IsNested);
-        Assert.Equal(innerAuto.DesiredSize.Height, innerAuto.ActualHeight, 3);
-        Assert.Equal(inner.ActualHeight - innerAuto.ActualHeight, innerFill.ActualHeight, 3);
-        Assert.True(innerFill.ActualHeight > innerFill.DesiredSize.Height);
-        Assert.True(TopIn(outer, inner) >= TopIn(outer, host));
-        Assert.True(TopIn(outer, inner) + inner.ActualHeight <= TopIn(outer, host) + host.ActualHeight + 0.001);
+        Assert.That(host.ActualHeight, Is.EqualTo(300 - top.ActualHeight).Within(1e-3));
+        Assert.That(innerAuto.IsNested, Is.True);
+        Assert.That(innerAuto.ActualHeight, Is.EqualTo(innerAuto.DesiredSize.Height).Within(1e-3));
+        Assert.That(innerFill.ActualHeight, Is.EqualTo(inner.ActualHeight - innerAuto.ActualHeight).Within(1e-3));
+        Assert.That(innerFill.ActualHeight > innerFill.DesiredSize.Height, Is.True);
+        Assert.That(TopIn(outer, inner) >= TopIn(outer, host), Is.True);
+        Assert.That(TopIn(outer, inner) + inner.ActualHeight <= TopIn(outer, host) + host.ActualHeight + 0.001, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void View_models_in_ItemsSource_get_MaPanel_containers_in_order() => StaHost.Run(h =>
     {
         var group = h.Show(new MaPanelGroup { ItemsSource = new[] { "one", "two" } });
         h.Pump();
 
-        var first = Assert.IsType<MaPanel>(group.ItemContainerGenerator.ContainerFromIndex(0));
-        var second = Assert.IsType<MaPanel>(group.ItemContainerGenerator.ContainerFromIndex(1));
-        Assert.Equal("one", first.Content);
-        Assert.Equal("two", second.Content);
-        Assert.True(TopIn(group, first) < TopIn(group, second));
+        var first = (MaPanel)group.ItemContainerGenerator.ContainerFromIndex(0);
+        Assert.That(first, Is.TypeOf<MaPanel>());
+        var second = (MaPanel)group.ItemContainerGenerator.ContainerFromIndex(1);
+        Assert.That(second, Is.TypeOf<MaPanel>());
+        Assert.That(first.Content, Is.EqualTo("one"));
+        Assert.That(second.Content, Is.EqualTo("two"));
+        Assert.That(TopIn(group, first) < TopIn(group, second), Is.True);
     });
 
     private static MaPanel Movable(string key, bool draggable = true)
@@ -119,7 +120,7 @@ public sealed class MaPanelGroupTests
     private static string?[] Keys(MaPanelGroup group) =>
         group.Items.Cast<MaPanel>().Select(MaPanelGroup.GetPanelKey).ToArray();
 
-    [Fact]
+    [Test]
     public void MovePanel_reorders_a_draggable_panel_and_raises_OrderChanged_with_the_keys() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -129,17 +130,17 @@ public sealed class MaPanelGroupTests
         PanelOrderChangedEventArgs? args = null;
         group.OrderChanged += (_, e) => args = e;
 
-        Assert.True(group.MovePanel(a, 2));
+        Assert.That(group.MovePanel(a, 2), Is.True);
 
-        Assert.Equal(new[] { "b", "c", "a" }, Keys(group));
-        Assert.NotNull(args);
-        Assert.Same(a, args!.MovedItem);
-        Assert.Equal(0, args.OldIndex);
-        Assert.Equal(2, args.NewIndex);
-        Assert.Equal(new[] { "b", "c", "a" }, args.PanelKeys);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "b", "c", "a" }));
+        Assert.That(args, Is.Not.Null);
+        Assert.That(args!.MovedItem, Is.SameAs(a));
+        Assert.That(args.OldIndex, Is.EqualTo(0));
+        Assert.That(args.NewIndex, Is.EqualTo(2));
+        Assert.That(args.PanelKeys, Is.EqualTo(new[] { "b", "c", "a" }));
     });
 
-    [Fact]
+    [Test]
     public void Fixed_panels_keep_their_slots_and_cannot_be_moved_or_landed_on() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -150,16 +151,16 @@ public sealed class MaPanelGroupTests
         var raised = 0;
         group.OrderChanged += (_, _) => raised++;
 
-        Assert.False(group.MovePanel(pinned, 0));
-        Assert.False(group.MovePanel(a, 1));
-        Assert.Equal(0, raised);
+        Assert.That(group.MovePanel(pinned, 0), Is.False);
+        Assert.That(group.MovePanel(a, 1), Is.False);
+        Assert.That(raised, Is.EqualTo(0));
 
-        Assert.True(group.MovePanel(a, 3));
-        Assert.Equal(new[] { "c", "pinned", "d", "a" }, Keys(group));
-        Assert.Equal(1, raised);
+        Assert.That(group.MovePanel(a, 3), Is.True);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "pinned", "d", "a" }));
+        Assert.That(raised, Is.EqualTo(1));
     });
 
-    [Fact]
+    [Test]
     public void Alt_Up_and_Down_on_a_header_move_the_panel_past_fixed_slots_and_announce_it() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -169,18 +170,18 @@ public sealed class MaPanelGroupTests
         h.Pump();
         var header = (UIElement)c.Template.FindName(MaPanel.PartHeader, c);
 
-        Assert.False(group.HandleReorderKey(header, Key.Up, ModifierKeys.None));
-        Assert.False(group.HandleReorderKey(c, Key.Up, ModifierKeys.Alt));
-        Assert.True(group.HandleReorderKey(header, Key.Up, ModifierKeys.Alt));
-        Assert.Equal(new[] { "c", "pinned", "a" }, Keys(group));
-        Assert.Equal("c moved to position 1 of 3", group.LastAnnouncement);
+        Assert.That(group.HandleReorderKey(header, Key.Up, ModifierKeys.None), Is.False);
+        Assert.That(group.HandleReorderKey(c, Key.Up, ModifierKeys.Alt), Is.False);
+        Assert.That(group.HandleReorderKey(header, Key.Up, ModifierKeys.Alt), Is.True);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "pinned", "a" }));
+        Assert.That(group.LastAnnouncement, Is.EqualTo("c moved to position 1 of 3"));
 
-        Assert.False(group.HandleReorderKey(header, Key.Up, ModifierKeys.Alt));
-        Assert.True(group.HandleReorderKey(header, Key.Down, ModifierKeys.Alt));
-        Assert.Equal(new[] { "a", "pinned", "c" }, Keys(group));
+        Assert.That(group.HandleReorderKey(header, Key.Up, ModifierKeys.Alt), Is.False);
+        Assert.That(group.HandleReorderKey(header, Key.Down, ModifierKeys.Alt), Is.True);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "a", "pinned", "c" }));
     });
 
-    [Fact]
+    [Test]
     public void An_ItemsSource_list_has_its_item_moved() => StaHost.Run(h =>
     {
         var source = new ObservableCollection<string> { "one", "two", "three" };
@@ -193,14 +194,14 @@ public sealed class MaPanelGroupTests
         group.OrderChanged += (_, e) => args = e;
 
         var first = (MaPanel)group.ItemContainerGenerator.ContainerFromIndex(0);
-        Assert.True(group.MovePanel(first, 2));
+        Assert.That(group.MovePanel(first, 2), Is.True);
 
-        Assert.Equal(new[] { "two", "three", "one" }, source);
-        Assert.Equal("one", args!.MovedItem);
-        Assert.Equal(new[] { "two", "three", "one" }, args.PanelKeys);
+        Assert.That(source, Is.EqualTo(new[] { "two", "three", "one" }));
+        Assert.That(args!.MovedItem, Is.EqualTo("one"));
+        Assert.That(args.PanelKeys, Is.EqualTo(new[] { "two", "three", "one" }));
     });
 
-    [Fact]
+    [Test]
     public void A_read_only_ItemsSource_is_left_to_the_host() => StaHost.Run(h =>
     {
         var source = new[] { "one", "two" };
@@ -211,55 +212,55 @@ public sealed class MaPanelGroupTests
         PanelOrderChangedEventArgs? args = null;
         group.OrderChanged += (_, e) => args = e;
 
-        Assert.True(group.MovePanel((MaPanel)group.ItemContainerGenerator.ContainerFromIndex(1), 0));
+        Assert.That(group.MovePanel((MaPanel)group.ItemContainerGenerator.ContainerFromIndex(1), 0), Is.True);
 
-        Assert.Equal(new[] { "one", "two" }, source);
-        Assert.Equal("two", args!.MovedItem);
-        Assert.Equal(0, args.NewIndex);
+        Assert.That(source, Is.EqualTo(new[] { "one", "two" }));
+        Assert.That(args!.MovedItem, Is.EqualTo("two"));
+        Assert.That(args.NewIndex, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void A_move_updates_Order_and_a_new_group_restores_it_without_OrderChanged() => StaHost.Run(h =>
     {
         var group = h.Show(new MaPanelGroup { Items = { Movable("a"), Movable("b"), Movable("c") } });
         IList<string>? seenInHandler = null;
         group.OrderChanged += (_, _) => seenInHandler = group.Order;
 
-        Assert.True(group.MovePanel((MaPanel)group.Items[0], 2));
-        Assert.Equal(new[] { "b", "c", "a" }, group.Order);
-        Assert.Equal(new[] { "b", "c", "a" }, seenInHandler);
+        Assert.That(group.MovePanel((MaPanel)group.Items[0], 2), Is.True);
+        Assert.That(group.Order, Is.EqualTo(new[] { "b", "c", "a" }));
+        Assert.That(seenInHandler, Is.EqualTo(new[] { "b", "c", "a" }));
 
         var restored = new MaPanelGroup { Items = { Movable("a"), Movable("b"), Movable("c") } };
         var raised = 0;
         restored.OrderChanged += (_, _) => raised++;
         restored.ApplyOrder(group.Order!);
 
-        Assert.Equal(new[] { "b", "c", "a" }, Keys(restored));
-        Assert.Equal(new[] { "b", "c", "a" }, restored.Order);
-        Assert.Equal(0, raised);
+        Assert.That(Keys(restored), Is.EqualTo(new[] { "b", "c", "a" }));
+        Assert.That(restored.Order, Is.EqualTo(new[] { "b", "c", "a" }));
+        Assert.That(raised, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void Unknown_keys_are_ignored_and_unlisted_panels_keep_their_place() => StaHost.Run(h =>
     {
         var group = h.Show(new MaPanelGroup { Items = { Movable("a"), Movable("b"), Movable("new"), Movable("c") } });
 
         group.ApplyOrder(new[] { "gone", "c", "b", "a" });
 
-        Assert.Equal(new[] { "c", "b", "new", "a" }, Keys(group));
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "b", "new", "a" }));
     });
 
-    [Fact]
+    [Test]
     public void Applying_an_order_leaves_fixed_panels_in_their_slots() => StaHost.Run(h =>
     {
         var group = h.Show(new MaPanelGroup { Items = { Movable("a"), Movable("pinned", draggable: false), Movable("c") } });
 
         group.ApplyOrder(new[] { "pinned", "c", "a" });
 
-        Assert.Equal(new[] { "c", "pinned", "a" }, Keys(group));
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "pinned", "a" }));
     });
 
-    [Fact]
+    [Test]
     public void A_bound_Order_set_before_the_panels_arrive_arranges_them() => StaHost.Run(h =>
     {
         var group = new MaPanelGroup();
@@ -271,22 +272,22 @@ public sealed class MaPanelGroupTests
         foreach (var key in new[] { "a", "b", "c" }) group.Items.Add(Movable(key));
         h.Show(group);
 
-        Assert.Equal(new[] { "c", "a", "b" }, Keys(group));
-        Assert.Equal(0, raised);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "a", "b" }));
+        Assert.That(raised, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void A_user_move_writes_the_new_order_back_to_the_bound_setting() => StaHost.Run(h =>
     {
         var saved = new SavedOrder { Saved = new List<string> { "b", "a" } };
         var group = new MaPanelGroup { Items = { Movable("a"), Movable("b") } };
         group.SetBinding(MaPanelGroup.OrderProperty, new Binding("Saved") { Source = saved });
         h.Show(group);
-        Assert.Equal(new[] { "b", "a" }, Keys(group));
+        Assert.That(Keys(group), Is.EqualTo(new[] { "b", "a" }));
 
-        Assert.True(group.MovePanel((MaPanel)group.Items[1], 0));
+        Assert.That(group.MovePanel((MaPanel)group.Items[1], 0), Is.True);
 
-        Assert.Equal(new[] { "a", "b" }, saved.Saved);
+        Assert.That(saved.Saved, Is.EqualTo(new[] { "a", "b" }));
     });
 
     public sealed class SavedOrder

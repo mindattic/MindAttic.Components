@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -27,7 +27,7 @@ public sealed class MaPanelDragTests
 
     private static Point Below(UIElement group, MaPanel panel) => new(10, TopIn(group, panel) + panel.ActualHeight + 1);
 
-    [Fact]
+    [Test]
     public void A_drag_lands_past_fixed_slots_and_raises_OrderChanged_once() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -39,20 +39,20 @@ public sealed class MaPanelDragTests
         var raised = 0;
         group.OrderChanged += (_, _) => raised++;
 
-        Assert.True(a.BeginDrag(group, MidOf(group, a)));
+        Assert.That(a.BeginDrag(group, MidOf(group, a)), Is.True);
         a.UpdateDrag(MidOf(group, pinned));
-        Assert.True(a.IsDragging);
-        Assert.Equal(0, a.DropIndex);
+        Assert.That(a.IsDragging, Is.True);
+        Assert.That(a.DropIndex, Is.EqualTo(0));
         a.UpdateDrag(Below(group, c));
-        Assert.Equal(2, a.DropIndex);
-        Assert.True(a.EndDrag(Below(group, c)));
+        Assert.That(a.DropIndex, Is.EqualTo(2));
+        Assert.That(a.EndDrag(Below(group, c)), Is.True);
 
-        Assert.Equal(new[] { "c", "pinned", "a", "d" }, Keys(group));
-        Assert.Equal(1, raised);
-        Assert.False(a.IsDragging);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "c", "pinned", "a", "d" }));
+        Assert.That(raised, Is.EqualTo(1));
+        Assert.That(a.IsDragging, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_cancelled_drag_drops_nothing() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -62,18 +62,18 @@ public sealed class MaPanelDragTests
         var raised = 0;
         group.OrderChanged += (_, _) => raised++;
 
-        Assert.True(a.BeginDrag(group, MidOf(group, a)));
+        Assert.That(a.BeginDrag(group, MidOf(group, a)), Is.True);
         a.UpdateDrag(Below(group, b));
-        Assert.Equal(1, a.DropIndex);
+        Assert.That(a.DropIndex, Is.EqualTo(1));
         a.CancelDrag();
 
-        Assert.False(a.IsDragging);
-        Assert.False(a.EndDrag(Below(group, b)));
-        Assert.Equal(new[] { "a", "b" }, Keys(group));
-        Assert.Equal(0, raised);
+        Assert.That(a.IsDragging, Is.False);
+        Assert.That(a.EndDrag(Below(group, b)), Is.False);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "a", "b" }));
+        Assert.That(raised, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void A_press_that_never_passes_the_threshold_moves_nothing() => StaHost.Run(h =>
     {
         var a = Movable("a");
@@ -81,12 +81,12 @@ public sealed class MaPanelDragTests
         var group = h.Show(new MaPanelGroup { Items = { a, b } });
         h.Pump();
 
-        Assert.True(a.BeginDrag(group, MidOf(group, a)));
-        Assert.False(a.EndDrag(Below(group, b)));
-        Assert.Equal(new[] { "a", "b" }, Keys(group));
+        Assert.That(a.BeginDrag(group, MidOf(group, a)), Is.True);
+        Assert.That(a.EndDrag(Below(group, b)), Is.False);
+        Assert.That(Keys(group), Is.EqualTo(new[] { "a", "b" }));
     });
 
-    [Fact]
+    [Test]
     public void A_drag_in_a_nested_group_never_moves_the_outer_groups_panels() => StaHost.Run(h =>
     {
         var innerA = Movable("ia");
@@ -100,18 +100,18 @@ public sealed class MaPanelDragTests
         var outerRaised = 0;
         outer.OrderChanged += (_, _) => outerRaised++;
 
-        Assert.False(innerA.BeginDrag(outer, MidOf(outer, innerA)));
-        Assert.True(innerA.BeginDrag(inner, MidOf(inner, innerA)));
+        Assert.That(innerA.BeginDrag(outer, MidOf(outer, innerA)), Is.False);
+        Assert.That(innerA.BeginDrag(inner, MidOf(inner, innerA)), Is.True);
         innerA.UpdateDrag(Below(inner, innerB));
-        Assert.True(innerA.EndDrag(Below(inner, innerB)));
+        Assert.That(innerA.EndDrag(Below(inner, innerB)), Is.True);
 
-        Assert.Equal(new[] { "ib", "ia" }, Keys(inner));
-        Assert.Equal(new[] { "oa", "ob" }, Keys(outer));
-        Assert.Equal(0, outerRaised);
-        Assert.False(outerA.IsDragging);
+        Assert.That(Keys(inner), Is.EqualTo(new[] { "ib", "ia" }));
+        Assert.That(Keys(outer), Is.EqualTo(new[] { "oa", "ob" }));
+        Assert.That(outerRaised, Is.EqualTo(0));
+        Assert.That(outerA.IsDragging, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void The_grip_shows_and_the_header_takes_focus_only_on_a_draggable_panel_in_a_group() => StaHost.Run(h =>
     {
         var draggable = Movable("a");
@@ -121,16 +121,16 @@ public sealed class MaPanelDragTests
         h.Pump();
 
         static UIElement Part(MaPanel p, string name) => (UIElement)p.Template.FindName(name, p);
-        Assert.True(draggable.CanDrag);
-        Assert.Equal(Visibility.Visible, Part(draggable, MaPanel.PartGrip).Visibility);
-        Assert.True(Part(draggable, MaPanel.PartHeader).Focusable);
-        Assert.False(pinned.CanDrag);
-        Assert.Equal(Visibility.Collapsed, Part(pinned, MaPanel.PartGrip).Visibility);
-        Assert.False(Part(pinned, MaPanel.PartHeader).Focusable);
-        Assert.False(loose.CanDrag);
-        Assert.Equal(Visibility.Collapsed, Part(loose, MaPanel.PartGrip).Visibility);
+        Assert.That(draggable.CanDrag, Is.True);
+        Assert.That(Part(draggable, MaPanel.PartGrip).Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part(draggable, MaPanel.PartHeader).Focusable, Is.True);
+        Assert.That(pinned.CanDrag, Is.False);
+        Assert.That(Part(pinned, MaPanel.PartGrip).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part(pinned, MaPanel.PartHeader).Focusable, Is.False);
+        Assert.That(loose.CanDrag, Is.False);
+        Assert.That(Part(loose, MaPanel.PartGrip).Visibility, Is.EqualTo(Visibility.Collapsed));
 
         MaPanelGroup.SetIsDraggable(pinned, true);
-        Assert.True(pinned.CanDrag);
+        Assert.That(pinned.CanDrag, Is.True);
     });
 }

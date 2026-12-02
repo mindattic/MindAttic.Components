@@ -11,26 +11,26 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T15: MaModal, the in-window modal dialog.</summary>
 public sealed class MaModalTests
 {
-    [Fact]
+    [Test]
     public void Starts_closed_and_IsOpen_shows_and_hides_it() => Sta(h =>
     {
-        Assert.Equal(Visibility.Collapsed, h.Modal.Visibility);
+        Assert.That(h.Modal.Visibility, Is.EqualTo(Visibility.Collapsed));
         h.Modal.IsOpen = true;
         h.Pump();
-        Assert.Equal(Visibility.Visible, h.Modal.Visibility);
+        Assert.That(h.Modal.Visibility, Is.EqualTo(Visibility.Visible));
         h.Modal.IsOpen = false;
         h.Pump();
-        Assert.Equal(Visibility.Collapsed, h.Modal.Visibility);
+        Assert.That(h.Modal.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Renders_a_themed_card_with_backdrop_shadow_heading_close_button_and_footer() => Sta(h =>
     {
         h.Modal.IsOpen = true;
@@ -41,36 +41,36 @@ public sealed class MaModalTests
         var title = (TextBlock)h.Modal.Template.FindName("TitleText", h.Modal);
         var footer = (Border)h.Modal.Template.FindName("FooterArea", h.Modal);
 
-        Assert.NotNull(backdrop.Background);
-        Assert.Equal(h.Window.FindResource("MaChrome"), card.Background);
-        Assert.Equal(h.Window.FindResource("MaChromeBorder"), card.BorderBrush);
-        Assert.Contains(FindAll<Border>(h.Modal), b => b.Effect is System.Windows.Media.Effects.DropShadowEffect);
-        Assert.Equal("Settings", title.Text);
-        Assert.Equal(AutomationHeadingLevel.Level2, AutomationProperties.GetHeadingLevel(title));
-        Assert.Equal("Close", AutomationProperties.GetName(close));
-        Assert.Equal(Visibility.Visible, footer.Visibility);
+        Assert.That(backdrop.Background, Is.Not.Null);
+        Assert.That(card.Background, Is.EqualTo(h.Window.FindResource("MaChrome")));
+        Assert.That(card.BorderBrush, Is.EqualTo(h.Window.FindResource("MaChromeBorder")));
+        Assert.That(FindAll<Border>(h.Modal).Any(b => b.Effect is System.Windows.Media.Effects.DropShadowEffect), Is.True);
+        Assert.That(title.Text, Is.EqualTo("Settings"));
+        Assert.That(AutomationProperties.GetHeadingLevel(title), Is.EqualTo(AutomationHeadingLevel.Level2));
+        Assert.That(AutomationProperties.GetName(close), Is.EqualTo("Close"));
+        Assert.That(footer.Visibility, Is.EqualTo(Visibility.Visible));
 
         h.Modal.Footer = null;
         h.Pump();
-        Assert.Equal(Visibility.Collapsed, footer.Visibility);
+        Assert.That(footer.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Opening_focuses_inside_and_closing_returns_focus_to_where_it_was() => Sta(h =>
     {
-        Assert.True(h.Outside.Focus());
+        Assert.That(h.Outside.Focus(), Is.True);
         h.Modal.IsOpen = true;
         h.Pump();
-        Assert.True(h.Modal.IsKeyboardFocusWithin);
-        Assert.Same(h.Inside, Keyboard.FocusedElement);
+        Assert.That(h.Modal.IsKeyboardFocusWithin, Is.True);
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(h.Inside));
 
         h.Modal.IsOpen = false;
         h.Pump();
-        Assert.Same(h.Outside, Keyboard.FocusedElement);
-        Assert.False(h.IsForeground); // M.COMP-T28: focus moved without stealing the user's keyboard
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(h.Outside));
+        Assert.That(h.IsForeground, Is.False); // M.COMP-T28: focus moved without stealing the user's keyboard
     });
 
-    [Fact]
+    [Test]
     public void Focus_is_trapped_inside_while_open() => Sta(h =>
     {
         h.Outside.Focus();
@@ -79,50 +79,50 @@ public sealed class MaModalTests
 
         // Focus can't be moved to an element behind the dialog...
         h.Outside.Focus();
-        Assert.True(h.Modal.IsKeyboardFocusWithin);
+        Assert.That(h.Modal.IsKeyboardFocusWithin, Is.True);
 
         // ...and Tab cycles: past the last stop (the close button) it wraps to the first.
         var close = (Button)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
         close.Focus();
         close.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-        Assert.Same(h.Inside, Keyboard.FocusedElement);
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(h.Inside));
     });
 
-    [Fact]
+    [Test]
     public void Escape_closes_it() => Sta(h =>
     {
         h.Modal.IsOpen = true;
         h.Pump();
         h.PressKey(Key.Escape);
         h.Pump();
-        Assert.False(h.Modal.IsOpen);
-        Assert.Equal(Visibility.Collapsed, h.Modal.Visibility);
+        Assert.That(h.Modal.IsOpen, Is.False);
+        Assert.That(h.Modal.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void A_backdrop_click_closes_it_but_a_click_on_the_card_does_not() => Sta(h =>
     {
         h.Modal.IsOpen = true;
         h.Pump();
         var card = (Border)h.Modal.Template.FindName(MaModal.PartCard, h.Modal);
         Click(card);
-        Assert.True(h.Modal.IsOpen);
+        Assert.That(h.Modal.IsOpen, Is.True);
 
         Click((UIElement)h.Modal.Template.FindName(MaModal.PartBackdrop, h.Modal));
-        Assert.False(h.Modal.IsOpen);
+        Assert.That(h.Modal.IsOpen, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void The_close_button_closes_it() => Sta(h =>
     {
         h.Modal.IsOpen = true;
         h.Pump();
         var close = (Button)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
         close.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, close));
-        Assert.False(h.Modal.IsOpen);
+        Assert.That(h.Modal.IsOpen, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void IsOpen_binds_two_way_to_a_view_model() => Sta(h =>
     {
         var vm = new ViewModel();
@@ -130,14 +130,14 @@ public sealed class MaModalTests
         h.Modal.SetBinding(MaModal.IsOpenProperty, new Binding(nameof(ViewModel.IsSettingsOpen)));
         vm.IsSettingsOpen = true;
         h.Pump();
-        Assert.Equal(Visibility.Visible, h.Modal.Visibility);
+        Assert.That(h.Modal.Visibility, Is.EqualTo(Visibility.Visible));
 
         h.PressKey(Key.Escape);
         h.Pump();
-        Assert.False(vm.IsSettingsOpen);
+        Assert.That(vm.IsSettingsOpen, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_CloseCommand_runs_instead_of_clearing_IsOpen() => Sta(h =>
     {
         var vm = new ViewModel();
@@ -150,28 +150,28 @@ public sealed class MaModalTests
 
         h.PressKey(Key.Escape);
         h.Pump();
-        Assert.Equal(1, ran);
-        Assert.False(h.Modal.IsOpen);
-        Assert.NotNull(BindingOperations.GetBindingExpression(h.Modal, MaModal.IsOpenProperty)); // binding kept
+        Assert.That(ran, Is.EqualTo(1));
+        Assert.That(h.Modal.IsOpen, Is.False);
+        Assert.That(BindingOperations.GetBindingExpression(h.Modal, MaModal.IsOpenProperty), Is.Not.Null); // binding kept
     });
 
-    [Fact]
+    [Test]
     public void Has_an_accessible_name_and_is_a_dialog() => Sta(h =>
     {
         h.Modal.IsOpen = true;
         h.Pump();
         var peer = UIElementAutomationPeer.CreatePeerForElement(h.Modal);
-        Assert.Equal("Settings", peer.GetName());
-        Assert.Equal(AutomationControlType.Window, peer.GetAutomationControlType());
-        Assert.True(peer.IsDialog());
+        Assert.That(peer.GetName(), Is.EqualTo("Settings"));
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Window));
+        Assert.That(peer.IsDialog(), Is.True);
 
         AutomationProperties.SetName(h.Modal, "Dashboard settings");
-        Assert.Equal("Dashboard settings", peer.GetName());
+        Assert.That(peer.GetName(), Is.EqualTo("Dashboard settings"));
     });
 
     /// <summary>M.COMP-T16: a Hyperlink is a focusable ContentElement, not a Visual; focus on one
     /// (behind the dialog when it opens, or inside it while open) must not throw.</summary>
-    [Fact]
+    [Test]
     public void Focus_on_a_ContentElement_such_as_a_Hyperlink_works_inside_and_outside() => Sta(h =>
     {
         var outsideLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Help")) { Focusable = true };
@@ -180,19 +180,19 @@ public sealed class MaModalTests
         ((StackPanel)h.Modal.Content).Children.Add(new TextBlock(insideLink));
         h.Pump();
 
-        Assert.True(outsideLink.Focus());
+        Assert.That(outsideLink.Focus(), Is.True);
         h.Modal.IsOpen = true;
         h.Pump();
-        Assert.True(h.Modal.IsKeyboardFocusWithin);
+        Assert.That(h.Modal.IsKeyboardFocusWithin, Is.True);
 
-        Assert.True(insideLink.Focus());
-        Assert.Same(insideLink, Keyboard.FocusedElement);
+        Assert.That(insideLink.Focus(), Is.True);
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(insideLink));
         outsideLink.Focus();
-        Assert.Same(insideLink, Keyboard.FocusedElement); // still trapped
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(insideLink)); // still trapped
 
         h.Modal.IsOpen = false;
         h.Pump();
-        Assert.Same(outsideLink, Keyboard.FocusedElement);
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(outsideLink));
     });
 
     // ---- harness ----

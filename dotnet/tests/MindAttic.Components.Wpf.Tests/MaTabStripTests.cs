@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -19,51 +19,50 @@ public sealed class MaTabStripTests
 {
     // ---- status light ----
 
-    [Theory]
-    [InlineData(MaStatus.Good, "MaGood", "Good")]
-    [InlineData(MaStatus.Warning, "MaWarn", "Warning")]
-    [InlineData(MaStatus.Bad, "MaBad", "Bad")]
-    [InlineData(MaStatus.Other, "MaOther", "Other")]
+    [TestCase(MaStatus.Good, "MaGood", "Good")]
+    [TestCase(MaStatus.Warning, "MaWarn", "Warning")]
+    [TestCase(MaStatus.Bad, "MaBad", "Bad")]
+    [TestCase(MaStatus.Other, "MaOther", "Other")]
     public void A_status_light_fills_with_its_theme_token_and_is_named_by_its_status(MaStatus status, string key, string word) => Sta(h =>
     {
         var light = new MaStatusLight { Status = status };
         h.Show(light);
         var dot = (Ellipse)light.Template.FindName("PART_Dot", light);
 
-        Assert.Equal(key, MaStatusLight.BrushKey(status));
-        Assert.Same(h.Window.FindResource(key), dot.Fill);
-        Assert.Equal(8d, light.ActualWidth);
-        Assert.Equal(8d, light.ActualHeight);
-        Assert.False(light.Focusable);
-        Assert.Equal(word, light.ToolTip);
+        Assert.That(MaStatusLight.BrushKey(status), Is.EqualTo(key));
+        Assert.That(dot.Fill, Is.SameAs(h.Window.FindResource(key)));
+        Assert.That(light.ActualWidth, Is.EqualTo(8d));
+        Assert.That(light.ActualHeight, Is.EqualTo(8d));
+        Assert.That(light.Focusable, Is.False);
+        Assert.That(light.ToolTip, Is.EqualTo(word));
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(light);
-        Assert.Equal(word, peer.GetName());
-        Assert.Equal(word, peer.GetItemStatus());
-        Assert.Equal(AutomationControlType.Image, peer.GetAutomationControlType());
+        Assert.That(peer.GetName(), Is.EqualTo(word));
+        Assert.That(peer.GetItemStatus(), Is.EqualTo(word));
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Image));
     });
 
-    [Fact]
+    [Test]
     public void A_label_names_the_light_and_a_status_change_recolours_it_live() => Sta(h =>
     {
         var light = new MaStatusLight { Status = MaStatus.Good, Label = "Running" };
         h.Show(light);
         var dot = (Ellipse)light.Template.FindName("PART_Dot", light);
         var peer = UIElementAutomationPeer.CreatePeerForElement(light);
-        Assert.Equal("Running", peer.GetName());
-        Assert.Equal("Good", peer.GetItemStatus());
+        Assert.That(peer.GetName(), Is.EqualTo("Running"));
+        Assert.That(peer.GetItemStatus(), Is.EqualTo("Good"));
 
         light.Status = MaStatus.Bad;
         light.Label = null;
         h.Pump();
-        Assert.Same(h.Window.FindResource("MaBad"), dot.Fill);
-        Assert.Equal("Bad", peer.GetName());
+        Assert.That(dot.Fill, Is.SameAs(h.Window.FindResource("MaBad")));
+        Assert.That(peer.GetName(), Is.EqualTo("Bad"));
 
         AutomationProperties.SetName(light, "Ryan: stopped");
-        Assert.Equal("Ryan: stopped", peer.GetName());
+        Assert.That(peer.GetName(), Is.EqualTo("Ryan: stopped"));
     });
 
-    [Fact]
+    [Test]
     public void A_re_keyed_status_brush_restyles_the_light_live() => Sta(h =>
     {
         var light = new MaStatusLight { Status = MaStatus.Other };
@@ -71,12 +70,12 @@ public sealed class MaTabStripTests
         var dot = (Ellipse)light.Template.FindName("PART_Dot", light);
         h.Window.Resources["MaOther"] = Brushes.Magenta;
         h.Pump();
-        Assert.Same(Brushes.Magenta, dot.Fill);
+        Assert.That(dot.Fill, Is.SameAs(Brushes.Magenta));
     });
 
     // ---- tab strip ----
 
-    [Fact]
+    [Test]
     public void The_selected_tab_is_lifted_and_underlined_in_its_own_accent() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -85,22 +84,22 @@ public sealed class MaTabStripTests
 
         var aLine = Part<Border>(a, MaTabItem.PartUnderline);
         var bLine = Part<Border>(b, MaTabItem.PartUnderline);
-        Assert.True(a.IsSelected);
-        Assert.Equal(Visibility.Visible, aLine.Visibility);
-        Assert.Same(h.Window.FindResource("MaAccent"), aLine.Background);
-        Assert.Same(h.Window.FindResource("MaText"), a.Foreground);
-        Assert.Same(h.Window.FindResource("MaSurface"), Part<Border>(a, "Bd").Background);
-        Assert.Equal(Visibility.Hidden, bLine.Visibility);
-        Assert.Same(h.Window.FindResource("MaMuted"), b.Foreground);
+        Assert.That(a.IsSelected, Is.True);
+        Assert.That(aLine.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(aLine.Background, Is.SameAs(h.Window.FindResource("MaAccent")));
+        Assert.That(a.Foreground, Is.SameAs(h.Window.FindResource("MaText")));
+        Assert.That(Part<Border>(a, "Bd").Background, Is.SameAs(h.Window.FindResource("MaSurface")));
+        Assert.That(bLine.Visibility, Is.EqualTo(Visibility.Hidden));
+        Assert.That(b.Foreground, Is.SameAs(h.Window.FindResource("MaMuted")));
 
         tabs.SelectedIndex = 1;
         h.Pump();
-        Assert.Equal(Visibility.Hidden, aLine.Visibility);
-        Assert.Equal(Visibility.Visible, bLine.Visibility);
-        Assert.Same(Brushes.Orange, bLine.Background);
+        Assert.That(aLine.Visibility, Is.EqualTo(Visibility.Hidden));
+        Assert.That(bLine.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(bLine.Background, Is.SameAs(Brushes.Orange));
     });
 
-    [Fact]
+    [Test]
     public void Trailing_text_and_status_light_show_only_when_set_and_join_the_item_status() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -108,33 +107,33 @@ public sealed class MaTabStripTests
         a.Trailing = "23% left";
         h.Pump();
 
-        Assert.Equal(Visibility.Visible, Part<MaStatusLight>(a, MaTabItem.PartStatusLight).Visibility);
-        Assert.Equal(MaStatus.Good, Part<MaStatusLight>(a, MaTabItem.PartStatusLight).Status);
+        Assert.That(Part<MaStatusLight>(a, MaTabItem.PartStatusLight).Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part<MaStatusLight>(a, MaTabItem.PartStatusLight).Status, Is.EqualTo(MaStatus.Good));
         var trailing = Part<TextBlock>(a, MaTabItem.PartTrailing);
-        Assert.Equal(Visibility.Visible, trailing.Visibility);
-        Assert.Equal("23% left", trailing.Text);
-        Assert.Same(h.Window.FindResource("MaMuted"), trailing.Foreground);
-        Assert.Equal(Visibility.Collapsed, Part<MaStatusLight>(b, MaTabItem.PartStatusLight).Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<TextBlock>(b, MaTabItem.PartTrailing).Visibility);
+        Assert.That(trailing.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(trailing.Text, Is.EqualTo("23% left"));
+        Assert.That(trailing.Foreground, Is.SameAs(h.Window.FindResource("MaMuted")));
+        Assert.That(Part<MaStatusLight>(b, MaTabItem.PartStatusLight).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<TextBlock>(b, MaTabItem.PartTrailing).Visibility, Is.EqualTo(Visibility.Collapsed));
 
         var items = UIElementAutomationPeer.CreatePeerForElement(tabs).GetChildren()!;
-        var aPeer = Assert.Single(items, p => p.GetName() == "Ryan");
-        Assert.Equal(AutomationControlType.TabItem, aPeer.GetAutomationControlType());
-        Assert.Equal("Good, 23% left", aPeer.GetItemStatus());
+        var aPeer = items.Single(p => p.GetName() == "Ryan");
+        Assert.That(aPeer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.TabItem));
+        Assert.That(aPeer.GetItemStatus(), Is.EqualTo("Good, 23% left"));
 
         a.StatusLabel = "Running";
         a.Status = MaStatus.Bad;
-        Assert.Equal("Running, 23% left", a.GetValue(AutomationProperties.ItemStatusProperty));
+        Assert.That(a.GetValue(AutomationProperties.ItemStatusProperty), Is.EqualTo("Running, 23% left"));
         a.Status = null;
         a.Trailing = null;
-        Assert.Equal(DependencyProperty.UnsetValue, a.ReadLocalValue(AutomationProperties.ItemStatusProperty));
+        Assert.That(a.ReadLocalValue(AutomationProperties.ItemStatusProperty), Is.EqualTo(DependencyProperty.UnsetValue));
 
         AutomationProperties.SetItemStatus(b, "host's own");
         b.Trailing = "5% left";
-        Assert.Equal("host's own", AutomationProperties.GetItemStatus(b));
+        Assert.That(AutomationProperties.GetItemStatus(b), Is.EqualTo("host's own"));
     });
 
-    [Fact]
+    [Test]
     public void TrailingContent_draws_arbitrary_content_in_its_own_template_and_collapses_when_null() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -144,16 +143,16 @@ public sealed class MaTabStripTests
         h.Pump();
 
         var content = Part<ContentPresenter>(a, MaTabItem.PartTrailingContent);
-        Assert.Equal(Visibility.Visible, content.Visibility);
-        Assert.Equal("15% / 29%", content.Content);
-        Assert.Equal(Visibility.Collapsed, Part<ContentPresenter>(b, MaTabItem.PartTrailingContent).Visibility);
+        Assert.That(content.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(content.Content, Is.EqualTo("15% / 29%"));
+        Assert.That(Part<ContentPresenter>(b, MaTabItem.PartTrailingContent).Visibility, Is.EqualTo(Visibility.Collapsed));
 
         a.TrailingContent = null;
         h.Pump();
-        Assert.Equal(Visibility.Collapsed, content.Visibility);
+        Assert.That(content.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Bound_items_get_MaTabItem_containers_styled_through_a_based_on_container_style() => Sta(h =>
     {
         var style = new Style(typeof(MaTabItem), (Style)h.Window.FindResource(typeof(MaTabItem)));
@@ -167,36 +166,36 @@ public sealed class MaTabStripTests
         };
         h.Show(tabs);
 
-        var first = Assert.IsType<MaTabItem>(tabs.ItemContainerGenerator.ContainerFromIndex(0));
+        var first = (MaTabItem)tabs.ItemContainerGenerator.ContainerFromIndex(0);
+        Assert.That(first, Is.TypeOf<MaTabItem>());
         first.ApplyTemplate();
-        Assert.Equal("23% left", Part<TextBlock>(first, MaTabItem.PartTrailing).Text);
-        Assert.NotNull(first.Template.FindName(MaTabItem.PartUnderline, first));
+        Assert.That(Part<TextBlock>(first, MaTabItem.PartTrailing).Text, Is.EqualTo("23% left"));
+        Assert.That(first.Template.FindName(MaTabItem.PartUnderline, first), Is.Not.Null);
         var content = (FrameworkElement)tabs.Template.FindName("ContentArea", tabs);
-        Assert.Equal(Visibility.Collapsed, content.Visibility);
+        Assert.That(content.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Home_and_End_move_the_selection_and_focus_like_any_TabControl() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
-        Assert.True(a.Focus());
-        Assert.True(a.IsKeyboardFocused);
-        Assert.Equal(KeyboardNavigationMode.Once,
-            KeyboardNavigation.GetTabNavigation((DependencyObject)tabs.Template.FindName(MaTabControl.PartHeaderPanel, tabs)));
+        Assert.That(a.Focus(), Is.True);
+        Assert.That(a.IsKeyboardFocused, Is.True);
+        Assert.That(KeyboardNavigation.GetTabNavigation((DependencyObject)tabs.Template.FindName(MaTabControl.PartHeaderPanel, tabs)), Is.EqualTo(KeyboardNavigationMode.Once));
 
         Press(h, tabs, Key.End);
-        Assert.True(b.IsSelected);
-        Assert.True(b.IsKeyboardFocused);
+        Assert.That(b.IsSelected, Is.True);
+        Assert.That(b.IsKeyboardFocused, Is.True);
         Press(h, tabs, Key.Home);
-        Assert.True(a.IsSelected);
+        Assert.That(a.IsSelected, Is.True);
 
         var peer = (ISelectionItemProvider)UIElementAutomationPeer.CreatePeerForElement(tabs).GetChildren()!
             .Single(p => p.GetName() == "Ada").GetPattern(PatternInterface.SelectionItem);
         peer.Select();
-        Assert.True(b.IsSelected);
+        Assert.That(b.IsSelected, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void Left_placement_stacks_the_tabs_in_a_column_with_the_rule_on_its_right() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -205,44 +204,44 @@ public sealed class MaTabStripTests
 
         var header = (Border)tabs.Template.FindName("HeaderArea", tabs);
         var content = (FrameworkElement)tabs.Template.FindName("ContentArea", tabs);
-        Assert.Equal(new Thickness(0, 0, 1, 0), header.BorderThickness);
-        Assert.Equal(0, Grid.GetColumn(header));
-        Assert.Equal(1, Grid.GetColumn(content));
-        Assert.Equal(0, Grid.GetRow(content));
-        Assert.True(b.TranslatePoint(new Point(), a).Y >= a.ActualHeight, "the second tab sits below the first");
-        Assert.Equal(new Thickness(0, 0, 0, 2), a.Margin);
+        Assert.That(header.BorderThickness, Is.EqualTo(new Thickness(0, 0, 1, 0)));
+        Assert.That(Grid.GetColumn(header), Is.EqualTo(0));
+        Assert.That(Grid.GetColumn(content), Is.EqualTo(1));
+        Assert.That(Grid.GetRow(content), Is.EqualTo(0));
+        Assert.That(b.TranslatePoint(new Point(), a).Y >= a.ActualHeight, Is.True, "the second tab sits below the first");
+        Assert.That(a.Margin, Is.EqualTo(new Thickness(0, 0, 0, 2)));
 
         var bar = Part<Border>(a, MaTabItem.PartUnderline);
-        Assert.Equal(3d, bar.Width);
-        Assert.Equal(HorizontalAlignment.Left, bar.HorizontalAlignment);
-        Assert.True(bar.ActualHeight > bar.ActualWidth, "a leading-edge bar, not an underline");
+        Assert.That(bar.Width, Is.EqualTo(3d));
+        Assert.That(bar.HorizontalAlignment, Is.EqualTo(HorizontalAlignment.Left));
+        Assert.That(bar.ActualHeight > bar.ActualWidth, Is.True, "a leading-edge bar, not an underline");
 
-        Assert.Equal(Dock.Right, DockPanel.GetDock(Part<TextBlock>(a, MaTabItem.PartTrailing)));
-        Assert.Equal(Dock.Right, DockPanel.GetDock(Part<ContentPresenter>(a, MaTabItem.PartTrailingContent)));
+        Assert.That(DockPanel.GetDock(Part<TextBlock>(a, MaTabItem.PartTrailing)), Is.EqualTo(Dock.Right));
+        Assert.That(DockPanel.GetDock(Part<ContentPresenter>(a, MaTabItem.PartTrailingContent)), Is.EqualTo(Dock.Right));
 
         tabs.ShowContent = false;
         h.Pump();
-        Assert.Equal(new Thickness(0), header.BorderThickness);
+        Assert.That(header.BorderThickness, Is.EqualTo(new Thickness(0)));
 
-        Assert.True(a.Focus());
-        Assert.True(a.MoveFocus(new TraversalRequest(FocusNavigationDirection.Down)));
+        Assert.That(a.Focus(), Is.True);
+        Assert.That(a.MoveFocus(new TraversalRequest(FocusNavigationDirection.Down)), Is.True);
         h.Pump();
-        Assert.True(b.IsSelected);
+        Assert.That(b.IsSelected, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void MaOther_is_a_theme_brush_high_contrast_swaps() =>
-        Assert.Contains("MaOther", MaHighContrast.Foregrounds);
+        Assert.That(MaHighContrast.Foregrounds, Does.Contain("MaOther"));
 
     // ---- drag-to-reorder (M.COMP-T168) ----
 
-    [Fact]
+    [Test]
     public void AllowReorder_and_IsLocked_default_to_false() => Sta(_ =>
     {
         var tabs = new MaTabControl();
         var item = new MaTabItem();
-        Assert.False(tabs.AllowReorder);
-        Assert.False(item.IsLocked);
+        Assert.That(tabs.AllowReorder, Is.False);
+        Assert.That(item.IsLocked, Is.False);
     });
 
     // These drive MaTabItem's internal HandleMouseDown/Move/Up directly with plain Points rather than
@@ -250,7 +249,7 @@ public sealed class MaTabStripTests
     // unit test can't drive, so the gesture's state machine takes explicit positions instead (see the XML
     // doc on HandleMouseDown) and that's exactly the seam these tests exercise.
 
-    [Fact]
+    [Test]
     public void A_drag_with_AllowReorder_off_raises_nothing() => Sta(h =>
     {
         var (tabs, a, _) = TwoTabs(h);
@@ -261,10 +260,10 @@ public sealed class MaTabStripTests
         a.HandleMouseMove(tabs, new Point(200, 0), new Point(190, 0));
         a.HandleMouseUp(tabs, new Point(200, 0));
 
-        Assert.Null(raised);
+        Assert.That(raised, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void A_locked_tab_never_starts_a_drag_even_with_AllowReorder_on() => Sta(h =>
     {
         var (tabs, a, _) = TwoTabs(h);
@@ -277,10 +276,10 @@ public sealed class MaTabStripTests
         a.HandleMouseMove(tabs, new Point(200, 0), new Point(190, 0));
         a.HandleMouseUp(tabs, new Point(200, 0));
 
-        Assert.Null(raised);
+        Assert.That(raised, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void Dragging_past_the_drop_distance_threshold_reorders_and_raises_once() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -293,12 +292,12 @@ public sealed class MaTabStripTests
         a.HandleMouseMove(tabs, new Point(past, 0), new Point(past - 10, 0));
         a.HandleMouseUp(tabs, new Point(past, 0));
 
-        var e = Assert.Single(raised);
-        Assert.Same(a, e.MovedItem);
-        Assert.Equal(1, e.NewIndex);
+        var e = raised.Single();
+        Assert.That(e.MovedItem, Is.SameAs(a));
+        Assert.That(e.NewIndex, Is.EqualTo(1));
     });
 
-    [Fact]
+    [Test]
     public void A_drag_that_ends_back_where_it_started_raises_nothing() => Sta(h =>
     {
         var (tabs, a, _) = TwoTabs(h);
@@ -311,10 +310,10 @@ public sealed class MaTabStripTests
         a.HandleMouseMove(tabs, new Point(30, 0), new Point(20, 0));
         a.HandleMouseUp(tabs, new Point(10, 0));
 
-        Assert.Null(raised);
+        Assert.That(raised, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void A_mid_drag_capture_loss_cancels_without_raising_Reordered() => Sta(h =>
     {
         var (tabs, a, b) = TwoTabs(h);
@@ -327,10 +326,10 @@ public sealed class MaTabStripTests
         a.HandleMouseMove(tabs, new Point(past, 0), new Point(past - 10, 0));
         a.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.LostMouseCaptureEvent });
 
-        Assert.Null(raised);
+        Assert.That(raised, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void Escape_mid_drag_cancels_without_raising_Reordered() => Sta(h =>
     {
         // Unlike position, a KeyEventArgs' Key is part of the constructed args, not live device state, so
@@ -347,27 +346,26 @@ public sealed class MaTabStripTests
         a.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         a.HandleMouseUp(tabs, new Point(past, 0));
 
-        Assert.Null(raised);
+        Assert.That(raised, Is.Null);
     });
 
-    [Theory]
     // 4 unlocked items (midpoints 50, 150, 250, 350): a pointer past item i's midpoint (and before item
     // i+1's) drops just after i. Comparisons are strict ("<"), so the probe points sit just past each
     // midpoint rather than exactly on it — landing exactly on a boundary is an unexercised tie, not a case
     // these values are meant to pin down.
-    [InlineData(new[] { false, false, false, false }, 0, 25.0, 0)] // barely past start: stays put
-    [InlineData(new[] { false, false, false, false }, 0, 151.0, 1)]
-    [InlineData(new[] { false, false, false, false }, 0, 251.0, 2)]
-    [InlineData(new[] { false, false, false, false }, 3, 10.0, 0)] // dragging the last item to the front
+    [TestCase(new[] { false, false, false, false }, 0, 25.0, 0)] // barely past start: stays put
+    [TestCase(new[] { false, false, false, false }, 0, 151.0, 1)]
+    [TestCase(new[] { false, false, false, false }, 0, 251.0, 2)]
+    [TestCase(new[] { false, false, false, false }, 3, 10.0, 0)] // dragging the last item to the front
     // one locked item fixed at index 0: index 0 is never reachable as a drop target.
-    [InlineData(new[] { true, false, false }, 1, 5.0, 1)]
-    [InlineData(new[] { true, false, false }, 2, 5.0, 1)]
+    [TestCase(new[] { true, false, false }, 1, 5.0, 1)]
+    [TestCase(new[] { true, false, false }, 2, 5.0, 1)]
     public void ComputeDropIndex_matches_ObservableCollection_Move_semantics(bool[] locked, int draggedIndex, double pointer, int expected)
     {
         // Midpoints of same-width-100 tabs laid out left to right: 50, 150, 250, ...
         var midpoints = Enumerable.Range(0, locked.Length).Select(i => 50.0 + i * 100).ToList();
 
-        Assert.Equal(expected, MaTabItem.ComputeDropIndex(midpoints, locked, draggedIndex, pointer));
+        Assert.That(MaTabItem.ComputeDropIndex(midpoints, locked, draggedIndex, pointer), Is.EqualTo(expected));
     }
 
     // ---- harness ----

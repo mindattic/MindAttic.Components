@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -14,16 +14,16 @@ namespace MindAttic.Components.Wpf.Tests;
 /// M.ORCH-T200), so it keeps turning while the UI thread is blocked.</summary>
 public sealed class MaSpinnerTests
 {
-    [Fact]
+    [Test]
     public void It_keeps_turning_while_the_ui_thread_is_blocked_and_stops_its_thread_when_hidden() => Sta(root =>
     {
         var spinner = new MaSpinner { Width = 44, Height = 44 };
         root.Children.Add(spinner);
         Pump();
 
-        Assert.True(spinner.IsSpinning);
-        Assert.NotNull(spinner.SpinnerThread);
-        Assert.NotSame(Thread.CurrentThread, spinner.SpinnerThread);
+        Assert.That(spinner.IsSpinning, Is.True);
+        Assert.That(spinner.SpinnerThread, Is.Not.Null);
+        Assert.That(spinner.SpinnerThread, Is.Not.SameAs(Thread.CurrentThread));
 
         // This thread now does nothing but block, as a window's thread does applying a big result; the ring still turns.
         var angles = new List<double>();
@@ -32,20 +32,20 @@ public sealed class MaSpinnerTests
             angles.Add(spinner.Angle ?? double.NaN);
             Thread.Sleep(150);
         }
-        Assert.True(angles.Distinct().Count() > 1, $"angles while blocked: {string.Join(", ", angles)}");
+        Assert.That(angles.Distinct().Count(), Is.GreaterThan(1), $"angles while blocked: {string.Join(", ", angles)}");
 
         var ring = spinner.SpinnerThread!;
         spinner.Visibility = Visibility.Collapsed;
-        Assert.False(spinner.IsSpinning);
-        Assert.Null(spinner.Angle);
-        Assert.True(ring.Join(TimeSpan.FromSeconds(5)), "the ring's thread ends once the spinner is hidden");
+        Assert.That(spinner.IsSpinning, Is.False);
+        Assert.That(spinner.Angle, Is.Null);
+        Assert.That(ring.Join(TimeSpan.FromSeconds(5)), Is.True, "the ring's thread ends once the spinner is hidden");
 
         spinner.Visibility = Visibility.Visible;
-        Assert.True(spinner.IsSpinning);
-        Assert.NotSame(ring, spinner.SpinnerThread);
+        Assert.That(spinner.IsSpinning, Is.True);
+        Assert.That(spinner.SpinnerThread, Is.Not.SameAs(ring));
     });
 
-    [Fact]
+    [Test]
     public void Removing_it_from_the_window_ends_its_thread() => Sta(root =>
     {
         var spinner = new MaSpinner();
@@ -55,21 +55,21 @@ public sealed class MaSpinnerTests
 
         root.Children.Remove(spinner);
         Pump();
-        Assert.False(spinner.IsSpinning);
-        Assert.True(ring.Join(TimeSpan.FromSeconds(5)));
+        Assert.That(spinner.IsSpinning, Is.False);
+        Assert.That(ring.Join(TimeSpan.FromSeconds(5)), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void A_spinner_that_starts_hidden_starts_no_thread() => Sta(root =>
     {
         var spinner = new MaSpinner { Visibility = Visibility.Collapsed };
         root.Children.Add(spinner);
         Pump();
-        Assert.False(spinner.IsSpinning);
-        Assert.Null(spinner.SpinnerThread);
+        Assert.That(spinner.IsSpinning, Is.False);
+        Assert.That(spinner.SpinnerThread, Is.Null);
     });
 
-    [Fact]
+    [Test]
     public void The_theme_draws_it_in_McAccent_unless_the_host_sets_a_stroke() => Sta(root =>
     {
         var themed = new MaSpinner();
@@ -78,11 +78,11 @@ public sealed class MaSpinnerTests
         root.Children.Add(red);
         Pump();
 
-        Assert.Same(root.FindResource("MaAccent"), themed.Stroke);
-        Assert.Same(Brushes.Red, red.Stroke);
+        Assert.That(themed.Stroke, Is.SameAs(root.FindResource("MaAccent")));
+        Assert.That(red.Stroke, Is.SameAs(Brushes.Red));
     });
 
-    [Fact]
+    [Test]
     public void Changing_its_look_while_it_turns_restarts_the_ring() => Sta(root =>
     {
         var spinner = new MaSpinner();
@@ -91,20 +91,20 @@ public sealed class MaSpinnerTests
         var first = spinner.SpinnerThread!;
 
         spinner.Stroke = Brushes.Orange;
-        Assert.True(spinner.IsSpinning);
-        Assert.NotSame(first, spinner.SpinnerThread);
-        Assert.True(first.Join(TimeSpan.FromSeconds(5)));
+        Assert.That(spinner.IsSpinning, Is.True);
+        Assert.That(spinner.SpinnerThread, Is.Not.SameAs(first));
+        Assert.That(first.Join(TimeSpan.FromSeconds(5)), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void The_glyph_kind_turns_on_its_own_thread_too_and_defaults_to_the_ring() => Sta(root =>
     {
-        Assert.Equal(MaSpinnerKind.Ring, new MaSpinner().Kind);
+        Assert.That(new MaSpinner().Kind, Is.EqualTo(MaSpinnerKind.Ring));
 
         var spinner = new MaSpinner { Kind = MaSpinnerKind.Glyph, Width = 16, Height = 16 };
         root.Children.Add(spinner);
         Pump();
-        Assert.True(spinner.IsSpinning);
+        Assert.That(spinner.IsSpinning, Is.True);
 
         var angles = new List<double>();
         for (var i = 0; i < 4; i++)
@@ -112,29 +112,29 @@ public sealed class MaSpinnerTests
             angles.Add(spinner.Angle ?? double.NaN);
             Thread.Sleep(150);
         }
-        Assert.True(angles.Distinct().Count() > 1, $"angles while blocked: {string.Join(", ", angles)}");
+        Assert.That(angles.Distinct().Count(), Is.GreaterThan(1), $"angles while blocked: {string.Join(", ", angles)}");
 
         var first = spinner.SpinnerThread!;
         spinner.Kind = MaSpinnerKind.Ring;
-        Assert.True(spinner.IsSpinning, "switching kind while it turns restarts it rather than stopping it");
-        Assert.NotSame(first, spinner.SpinnerThread);
-        Assert.True(first.Join(TimeSpan.FromSeconds(5)));
+        Assert.That(spinner.IsSpinning, Is.True, "switching kind while it turns restarts it rather than stopping it");
+        Assert.That(spinner.SpinnerThread, Is.Not.SameAs(first));
+        Assert.That(first.Join(TimeSpan.FromSeconds(5)), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void The_infinity_kind_draws_on_its_own_thread_and_stops_when_hidden() => Sta(root =>
     {
         var spinner = new MaSpinner { Kind = MaSpinnerKind.Infinity, Width = 14, Height = 14, StrokeThickness = 1.4 };
         root.Children.Add(spinner);
         Pump();
-        Assert.True(spinner.IsSpinning);
+        Assert.That(spinner.IsSpinning, Is.True);
 
         spinner.Visibility = Visibility.Collapsed;
         Pump();
-        Assert.False(spinner.IsSpinning);
+        Assert.That(spinner.IsSpinning, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void It_is_44_square_by_default_and_takes_its_width_and_height() => Sta(root =>
     {
         var plain = new MaSpinner { HorizontalAlignment = HorizontalAlignment.Left };
@@ -143,11 +143,11 @@ public sealed class MaSpinnerTests
         root.Children.Add(small);
         Pump();
 
-        Assert.Equal(new Size(44, 44), plain.RenderSize);
-        Assert.Equal(new Size(20, 20), small.RenderSize);
+        Assert.That(plain.RenderSize, Is.EqualTo(new Size(44, 44)));
+        Assert.That(small.RenderSize, Is.EqualTo(new Size(20, 20)));
     });
 
-    [Fact]
+    [Test]
     public void It_reads_as_a_progress_bar_named_Loading_and_is_never_a_tab_stop() => Sta(root =>
     {
         var plain = new MaSpinner();
@@ -158,12 +158,12 @@ public sealed class MaSpinnerTests
         Pump();
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(plain);
-        Assert.Equal(AutomationControlType.ProgressBar, peer.GetAutomationControlType());
-        Assert.Equal("Loading", peer.GetName());
-        Assert.Equal(nameof(MaSpinner), peer.GetClassName());
-        Assert.False(peer.IsKeyboardFocusable());
-        Assert.False(plain.Focusable);
-        Assert.Equal("Loading the workspace", UIElementAutomationPeer.CreatePeerForElement(named).GetName());
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.ProgressBar));
+        Assert.That(peer.GetName(), Is.EqualTo("Loading"));
+        Assert.That(peer.GetClassName(), Is.EqualTo(nameof(MaSpinner)));
+        Assert.That(peer.IsKeyboardFocusable(), Is.False);
+        Assert.That(plain.Focusable, Is.False);
+        Assert.That(UIElementAutomationPeer.CreatePeerForElement(named).GetName(), Is.EqualTo("Loading the workspace"));
     });
 
     // ---- harness ----

@@ -7,7 +7,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -40,23 +40,23 @@ public sealed class MaSecretBoxTests
     private static T Part<T>(MaSecretBox box, string name) where T : DependencyObject =>
         (T)LogicalTreeHelper.FindLogicalNode(box, name);
 
-    [Fact]
+    [Test]
     public void It_is_masked_by_default() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
         var masked = Part<PasswordBox>(box, MaSecretBox.PartMasked);
         var revealed = Part<TextBox>(box, MaSecretBox.PartRevealed);
 
-        Assert.False(box.IsRevealed);
-        Assert.True(box.HasValue);
-        Assert.Equal(Visibility.Visible, masked.Visibility);
-        Assert.Equal(Visibility.Collapsed, revealed.Visibility);
-        Assert.Equal("", revealed.Text);
-        Assert.Equal(Canary, box.GetSecret());
-        Assert.Same(h.Window.FindResource("MaPasswordBox"), masked.Style);
+        Assert.That(box.IsRevealed, Is.False);
+        Assert.That(box.HasValue, Is.True);
+        Assert.That(masked.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(revealed.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(revealed.Text, Is.EqualTo(""));
+        Assert.That(box.GetSecret(), Is.EqualTo(Canary));
+        Assert.That(masked.Style, Is.SameAs(h.Window.FindResource("MaPasswordBox")));
     });
 
-    [Fact]
+    [Test]
     public void Reveal_takes_a_click_and_a_second_click_masks_it_and_empties_the_plain_buffer() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
@@ -65,74 +65,74 @@ public sealed class MaSecretBoxTests
         var masked = Part<PasswordBox>(box, MaSecretBox.PartMasked);
 
         h.Click(reveal);
-        Assert.True(box.IsRevealed);
-        Assert.Equal(Canary, revealed.Text);
-        Assert.Equal("", masked.Password);
-        Assert.Equal("Hide secret", AutomationProperties.GetName(reveal));
+        Assert.That(box.IsRevealed, Is.True);
+        Assert.That(revealed.Text, Is.EqualTo(Canary));
+        Assert.That(masked.Password, Is.EqualTo(""));
+        Assert.That(AutomationProperties.GetName(reveal), Is.EqualTo("Hide secret"));
 
         h.Click(reveal);
-        Assert.False(box.IsRevealed);
-        Assert.Equal("", revealed.Text);
-        Assert.Equal(Canary, box.GetSecret());
-        Assert.Equal("Show secret", AutomationProperties.GetName(reveal));
+        Assert.That(box.IsRevealed, Is.False);
+        Assert.That(revealed.Text, Is.EqualTo(""));
+        Assert.That(box.GetSecret(), Is.EqualTo(Canary));
+        Assert.That(AutomationProperties.GetName(reveal), Is.EqualTo("Show secret"));
     });
 
-    [Fact]
+    [Test]
     public void A_reveal_hides_itself_after_the_timeout() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
-        Assert.Equal(TimeSpan.FromSeconds(30), box.RevealTimeout);
+        Assert.That(box.RevealTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
         // Long enough that the click's own dispatcher pump can't outlast it on a loaded machine (an 80 ms timeout
         // sometimes hid the reveal before the first assert ran: M.COMP-T180), short enough to keep the test quick.
         box.RevealTimeout = TimeSpan.FromSeconds(1);
 
         h.Click(Part<Button>(box, MaSecretBox.PartReveal));
-        Assert.True(box.IsRevealed);
-        Assert.True(h.PumpUntil(() => !box.IsRevealed, TimeSpan.FromSeconds(10)));
-        Assert.Equal("", Part<TextBox>(box, MaSecretBox.PartRevealed).Text);
-        Assert.Equal(Canary, box.GetSecret());
+        Assert.That(box.IsRevealed, Is.True);
+        Assert.That(h.PumpUntil(() => !box.IsRevealed, TimeSpan.FromSeconds(10)), Is.True);
+        Assert.That(Part<TextBox>(box, MaSecretBox.PartRevealed).Text, Is.EqualTo(""));
+        Assert.That(box.GetSecret(), Is.EqualTo(Canary));
     });
 
-    [Fact]
+    [Test]
     public void A_reveal_hides_when_focus_leaves_the_field() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
         var other = h.Show(new TextBox());
         var masked = Part<PasswordBox>(box, MaSecretBox.PartMasked);
-        Assert.True(masked.Focus());
+        Assert.That(masked.Focus(), Is.True);
 
         box.Reveal();
         h.Pump();
         var revealed = Part<TextBox>(box, MaSecretBox.PartRevealed);
-        Assert.True(revealed.IsKeyboardFocused);
+        Assert.That(revealed.IsKeyboardFocused, Is.True);
 
-        Assert.True(other.Focus());
+        Assert.That(other.Focus(), Is.True);
         h.Pump();
-        Assert.False(box.IsRevealed);
-        Assert.Equal("", revealed.Text);
+        Assert.That(box.IsRevealed, Is.False);
+        Assert.That(revealed.Text, Is.EqualTo(""));
     });
 
-    [Fact]
+    [Test]
     public void A_reveal_hides_when_the_window_deactivates() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
         box.Reveal();
-        Assert.True(box.IsRevealed);
+        Assert.That(box.IsRevealed, Is.True);
 
         typeof(Window).GetMethod("OnDeactivated", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(h.Window, [EventArgs.Empty]);
         h.Pump();
-        Assert.False(box.IsRevealed);
+        Assert.That(box.IsRevealed, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void Nothing_in_the_automation_tree_holds_the_value_masked_or_revealed() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
         var peer = UIElementAutomationPeer.CreatePeerForElement(box);
-        Assert.Equal("Claude key", peer.GetName());
-        Assert.Equal("Set", peer.GetItemStatus());
-        Assert.True(peer.IsPassword());
-        Assert.Equal(AutomationControlType.Edit, peer.GetAutomationControlType());
+        Assert.That(peer.GetName(), Is.EqualTo("Claude key"));
+        Assert.That(peer.GetItemStatus(), Is.EqualTo("Set"));
+        Assert.That(peer.IsPassword(), Is.True);
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Edit));
 
         AssertNoCanary(peer);
         box.Reveal();
@@ -140,36 +140,36 @@ public sealed class MaSecretBoxTests
         peer.ResetChildrenCache();
         AssertNoCanary(peer);
         var revealedPeer = UIElementAutomationPeer.CreatePeerForElement(Part<TextBox>(box, MaSecretBox.PartRevealed));
-        Assert.True(revealedPeer.IsPassword());
-        Assert.Null(revealedPeer.GetPattern(PatternInterface.Value));
-        Assert.Null(revealedPeer.GetPattern(PatternInterface.Text));
+        Assert.That(revealedPeer.IsPassword(), Is.True);
+        Assert.That(revealedPeer.GetPattern(PatternInterface.Value), Is.Null);
+        Assert.That(revealedPeer.GetPattern(PatternInterface.Text), Is.Null);
 
         box.Clear();
-        Assert.Equal("Not set", peer.GetItemStatus());
+        Assert.That(peer.GetItemStatus(), Is.EqualTo("Not set"));
     });
 
     private static void AssertNoCanary(AutomationPeer peer)
     {
-        Assert.DoesNotContain(Canary, peer.GetName() ?? "");
-        Assert.DoesNotContain(Canary, peer.GetItemStatus() ?? "");
-        Assert.DoesNotContain(Canary, peer.GetHelpText() ?? "");
-        Assert.DoesNotContain(Canary, peer.GetAcceleratorKey() ?? "");
+        Assert.That(peer.GetName() ?? "", Does.Not.Contain(Canary));
+        Assert.That(peer.GetItemStatus() ?? "", Does.Not.Contain(Canary));
+        Assert.That(peer.GetHelpText() ?? "", Does.Not.Contain(Canary));
+        Assert.That(peer.GetAcceleratorKey() ?? "", Does.Not.Contain(Canary));
         if (peer.GetPattern(PatternInterface.Value) is IValueProvider value)
         {
             string? text = null;
             try { text = value.Value; } catch (InvalidOperationException) { }
-            Assert.DoesNotContain(Canary, text ?? "");
+            Assert.That(text ?? "", Does.Not.Contain(Canary));
         }
         if (peer.GetPattern(PatternInterface.Text) is ITextProvider textProvider)
         {
             string? text = null;
             try { text = textProvider.DocumentRange.GetText(-1); } catch (InvalidOperationException) { }
-            Assert.DoesNotContain(Canary, text ?? "");
+            Assert.That(text ?? "", Does.Not.Contain(Canary));
         }
         foreach (var child in peer.GetChildren() ?? []) AssertNoCanary(child);
     }
 
-    [Fact]
+    [Test]
     public void No_property_of_the_control_exposes_the_value() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
@@ -177,15 +177,14 @@ public sealed class MaSecretBoxTests
         {
             if (revealed) box.Reveal();
             foreach (var prop in typeof(MaSecretBox).GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(p => p.GetIndexParameters().Length == 0))
-                Assert.NotEqual(Canary, prop.GetValue(box) as string);
+                Assert.That(prop.GetValue(box) as string, Is.Not.EqualTo(Canary));
             var locals = box.GetLocalValueEnumerator();
-            while (locals.MoveNext()) Assert.NotEqual(Canary, locals.Current.Value as string);
+            while (locals.MoveNext()) Assert.That(locals.Current.Value as string, Is.Not.EqualTo(Canary));
         }
-        Assert.DoesNotContain(typeof(MaSecretBox).GetFields(BindingFlags.Static | BindingFlags.Public),
-            f => f.GetValue(null) is DependencyProperty dp && dp.PropertyType == typeof(string) && dp.Name is not nameof(MaSecretBox.Placeholder));
+        Assert.That(typeof(MaSecretBox).GetFields(BindingFlags.Static | BindingFlags.Public).Any(f => f.GetValue(null) is DependencyProperty dp && dp.PropertyType == typeof(string) && dp.Name is not nameof(MaSecretBox.Placeholder)), Is.False);
     });
 
-    [Fact]
+    [Test]
     public void SecretChanged_fires_for_user_edits_only_and_carries_no_value() => StaHost.Run(h =>
     {
         var (box, _) = Make(h, null);
@@ -193,60 +192,60 @@ public sealed class MaSecretBoxTests
         box.SecretChanged += (_, e) => args.Add(e);
 
         box.SetSecret("loaded");
-        Assert.Empty(args);
+        Assert.That(args, Is.Empty);
 
         Part<PasswordBox>(box, MaSecretBox.PartMasked).Password = "typed";
-        Assert.Single(args);
-        Assert.Same(EventArgs.Empty, args[0]);
-        Assert.Equal("typed", box.GetSecret());
+        Assert.That(args, Has.Exactly(1).Items);
+        Assert.That(args[0], Is.SameAs(EventArgs.Empty));
+        Assert.That(box.GetSecret(), Is.EqualTo("typed"));
 
         box.Reveal();
-        Assert.Single(args);
+        Assert.That(args, Has.Exactly(1).Items);
         Part<TextBox>(box, MaSecretBox.PartRevealed).Text = "typed2";
-        Assert.Equal(2, args.Count);
+        Assert.That(args.Count, Is.EqualTo(2));
         box.Hide();
-        Assert.Equal(2, args.Count);
-        Assert.Equal("typed2", box.GetSecret());
+        Assert.That(args.Count, Is.EqualTo(2));
+        Assert.That(box.GetSecret(), Is.EqualTo("typed2"));
     });
 
-    [Fact]
+    [Test]
     public void Copy_puts_it_on_the_clipboard_and_clears_it_after_the_timeout() => StaHost.Run(h =>
     {
         var (box, clipboard) = Make(h);
-        Assert.Equal(TimeSpan.FromSeconds(30), box.ClipboardTimeout);
+        Assert.That(box.ClipboardTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
         box.ClipboardTimeout = TimeSpan.FromMilliseconds(80);
 
         h.Click(Part<Button>(box, MaSecretBox.PartCopy));
-        Assert.Equal(Canary, clipboard.Text);
-        Assert.True(h.PumpUntil(() => clipboard.Text is null));
-        Assert.Equal(1, clipboard.Clears);
+        Assert.That(clipboard.Text, Is.EqualTo(Canary));
+        Assert.That(h.PumpUntil(() => clipboard.Text is null), Is.True);
+        Assert.That(clipboard.Clears, Is.EqualTo(1));
     });
 
-    [Fact]
+    [Test]
     public void Copy_is_not_cleared_when_something_else_was_copied_since() => StaHost.Run(h =>
     {
         var (box, clipboard) = Make(h);
         box.ClipboardTimeout = TimeSpan.FromMilliseconds(50);
-        Assert.True(box.CopyToClipboard());
+        Assert.That(box.CopyToClipboard(), Is.True);
         clipboard.SomethingElseCopied();
 
         h.PumpUntil(() => false, TimeSpan.FromMilliseconds(250));
-        Assert.Equal("other", clipboard.Text);
-        Assert.Equal(0, clipboard.Clears);
+        Assert.That(clipboard.Text, Is.EqualTo("other"));
+        Assert.That(clipboard.Clears, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void Copy_is_disabled_with_no_value() => StaHost.Run(h =>
     {
         var (box, clipboard) = Make(h, null);
-        Assert.False(box.HasValue);
-        Assert.False(Part<Button>(box, MaSecretBox.PartCopy).IsEnabled);
-        Assert.False(box.CopyToClipboard());
-        Assert.Null(clipboard.Text);
-        Assert.Equal(Visibility.Visible, Part<TextBlock>(box, MaSecretBox.PartPlaceholder).Visibility);
+        Assert.That(box.HasValue, Is.False);
+        Assert.That(Part<Button>(box, MaSecretBox.PartCopy).IsEnabled, Is.False);
+        Assert.That(box.CopyToClipboard(), Is.False);
+        Assert.That(clipboard.Text, Is.Null);
+        Assert.That(Part<TextBlock>(box, MaSecretBox.PartPlaceholder).Visibility, Is.EqualTo(Visibility.Visible));
     });
 
-    [Fact]
+    [Test]
     public void Ctrl_C_in_the_revealed_text_goes_through_the_safe_copy_and_cut_is_blocked() => StaHost.Run(h =>
     {
         var (box, clipboard) = Make(h);
@@ -255,34 +254,35 @@ public sealed class MaSecretBoxTests
         revealed.SelectAll();
 
         ApplicationCommands.Copy.Execute(null, revealed);
-        Assert.Equal(Canary, clipboard.Text);
-        Assert.False(ApplicationCommands.Cut.CanExecute(null, revealed));
-        Assert.False(revealed.IsUndoEnabled);
+        Assert.That(clipboard.Text, Is.EqualTo(Canary));
+        Assert.That(ApplicationCommands.Cut.CanExecute(null, revealed), Is.False);
+        Assert.That(revealed.IsUndoEnabled, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_copy_carries_the_formats_that_keep_it_out_of_clipboard_history_and_cloud_sync() => StaHost.Run(_ =>
     {
         var data = MaSecretClipboard.CreateDataObject(Canary);
-        Assert.Equal(Canary, data.GetData(DataFormats.UnicodeText));
-        Assert.True(data.GetDataPresent(MaSecretClipboard.ExcludeFromMonitorProcessingFormat));
+        Assert.That(data.GetData(DataFormats.UnicodeText), Is.EqualTo(Canary));
+        Assert.That(data.GetDataPresent(MaSecretClipboard.ExcludeFromMonitorProcessingFormat), Is.True);
         foreach (var format in new[] { MaSecretClipboard.CanIncludeInClipboardHistoryFormat, MaSecretClipboard.CanUploadToCloudClipboardFormat })
         {
-            var stream = Assert.IsType<MemoryStream>(data.GetData(format));
-            Assert.Equal(new byte[] { 0, 0, 0, 0 }, stream.ToArray());
+            var stream = (MemoryStream)data.GetData(format)!;
+            Assert.That(stream, Is.TypeOf<MemoryStream>());
+            Assert.That(stream.ToArray(), Is.EqualTo(new byte[] { 0, 0, 0, 0 }));
         }
-        Assert.Equal("ExcludeClipboardContentFromMonitorProcessing", MaSecretClipboard.ExcludeFromMonitorProcessingFormat);
-        Assert.Equal("CanIncludeInClipboardHistory", MaSecretClipboard.CanIncludeInClipboardHistoryFormat);
-        Assert.Equal("CanUploadToCloudClipboard", MaSecretClipboard.CanUploadToCloudClipboardFormat);
+        Assert.That(MaSecretClipboard.ExcludeFromMonitorProcessingFormat, Is.EqualTo("ExcludeClipboardContentFromMonitorProcessing"));
+        Assert.That(MaSecretClipboard.CanIncludeInClipboardHistoryFormat, Is.EqualTo("CanIncludeInClipboardHistory"));
+        Assert.That(MaSecretClipboard.CanUploadToCloudClipboardFormat, Is.EqualTo("CanUploadToCloudClipboard"));
     });
 
-    [Fact]
+    [Test]
     public void Unloading_masks_it() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
         box.Reveal();
         ((Panel)box.Parent).Children.Remove(box);
         h.Pump();
-        Assert.False(box.IsRevealed);
+        Assert.That(box.IsRevealed, Is.False);
     });
 }

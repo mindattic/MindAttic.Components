@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -74,182 +74,182 @@ public sealed class MaSettingsFormTests
 
     // ---- layout ----
 
-    [Fact]
+    [Test]
     public void One_row_per_field_grouped_under_headings_and_sorted_by_order() => Run(c =>
     {
         var top = ((Panel)((ScrollViewer)c.Form.ScrollViewer).Content).Children.OfType<Panel>().Single().Children;
         var sequence = top.OfType<FrameworkElement>()
             .Select(e => e is TextBlock t ? "#" + AutomationProperties.GetName(t) : ((MaSettingRow)e).Context.Property).ToList();
-        Assert.Equal(["#Risk", "maxLossPerTrade", "mode", "#General", "darkTheme", "retryCount", "dataFolder", "exe", "endpoint", "notes",
-            "size", "pollInterval", "startAt", "symbols", "aliases", "server", "profiles", "connectionString", "blob"], sequence);
-        Assert.All(top.OfType<MaSettingRow>(), r => Assert.Equal(HorizontalAlignment.Stretch, r.HorizontalAlignment));
-        Assert.Empty(c.Changed);
-        Assert.Equal("{}", c.Doc.ToJsonString());
+        Assert.That(sequence, Is.EqualTo(["#Risk", "maxLossPerTrade", "mode", "#General", "darkTheme", "retryCount", "dataFolder", "exe", "endpoint", "notes",
+            "size", "pollInterval", "startAt", "symbols", "aliases", "server", "profiles", "connectionString", "blob"]));
+        foreach (var r in top.OfType<MaSettingRow>()) Assert.That(r.HorizontalAlignment, Is.EqualTo(HorizontalAlignment.Stretch));
+        Assert.That(c.Changed, Is.Empty);
+        Assert.That(c.Doc.ToJsonString(), Is.EqualTo("{}"));
     });
 
-    [Fact]
+    [Test]
     public void A_row_shows_the_label_the_copyable_full_name_and_the_help() => Run(c =>
     {
         var row = c.Row("maxLossPerTrade");
         var texts = StaHost.Descendants<TextBlock>(row).Select(t => t.Text).ToList();
-        Assert.Contains("Max loss per trade", texts);
-        Assert.Contains("Dollars", texts);
-        Assert.Equal(P + ":maxLossPerTrade", row.NameBox.Text);
-        Assert.True(row.NameBox.IsReadOnly);
+        Assert.That(texts, Does.Contain("Max loss per trade"));
+        Assert.That(texts, Does.Contain("Dollars"));
+        Assert.That(row.NameBox.Text, Is.EqualTo(P + ":maxLossPerTrade"));
+        Assert.That(row.NameBox.IsReadOnly, Is.True);
         row.NameBox.SelectAll();
-        Assert.Equal(P + ":maxLossPerTrade", row.NameBox.SelectedText);
-        Assert.Equal("Max loss per trade", AutomationProperties.GetName(row.Editor));
-        Assert.Equal("Dollars", AutomationProperties.GetHelpText(row.Editor));
+        Assert.That(row.NameBox.SelectedText, Is.EqualTo(P + ":maxLossPerTrade"));
+        Assert.That(AutomationProperties.GetName(row.Editor), Is.EqualTo("Max loss per trade"));
+        Assert.That(AutomationProperties.GetHelpText(row.Editor), Is.EqualTo("Dollars"));
     });
 
     // ---- each kind: default shown when missing, edit writes the right JSON ----
 
-    [Fact]
+    [Test]
     public void Text_shows_its_default_and_writes_a_string() => Run(c =>
     {
         var box = c.Editor<TextBox>("connectionString");
-        Assert.Equal("Data Source=app.db", box.Text);
+        Assert.That(box.Text, Is.EqualTo("Data Source=app.db"));
         box.Text = "Data Source=other.db";
-        Assert.Equal("\"Data Source=other.db\"", c.Json("connectionString"));
-        Assert.Equal([P + ":connectionString"], c.Changed);
+        Assert.That(c.Json("connectionString"), Is.EqualTo("\"Data Source=other.db\""));
+        Assert.That(c.Changed, Is.EqualTo([P + ":connectionString"]));
     });
 
-    [Fact]
+    [Test]
     public void A_value_in_the_document_wins_over_the_default() => Run(c =>
     {
-        Assert.Equal("mine.db", c.Editor<TextBox>("connectionString").Text);
-        Assert.Equal("7", c.Editor<TextBox>("retryCount").Text);
-        Assert.False(c.Editor<CheckBox>("darkTheme").IsChecked);
+        Assert.That(c.Editor<TextBox>("connectionString").Text, Is.EqualTo("mine.db"));
+        Assert.That(c.Editor<TextBox>("retryCount").Text, Is.EqualTo("7"));
+        Assert.That(c.Editor<CheckBox>("darkTheme").IsChecked, Is.False);
     }, """{ "connectionString": "mine.db", "retryCount": 7, "darkTheme": false }""");
 
-    [Fact]
+    [Test]
     public void Multiline_is_a_text_area_and_writes_a_string() => Run(c =>
     {
         var box = c.Editor<TextBox>("notes");
-        Assert.Same(c.H.Window.FindResource("MaTextArea"), box.Style);
-        Assert.Equal("first line", box.Text);
+        Assert.That(box.Style, Is.SameAs(c.H.Window.FindResource("MaTextArea")));
+        Assert.That(box.Text, Is.EqualTo("first line"));
         box.Text = "a\nb";
-        Assert.Equal("a\nb", c.Doc["notes"]!.GetValue<string>());
+        Assert.That(c.Doc["notes"]!.GetValue<string>(), Is.EqualTo("a\nb"));
     });
 
-    [Fact]
+    [Test]
     public void Bool_is_an_MaCheck_and_writes_true_or_false() => Run(c =>
     {
         var check = c.Editor<CheckBox>("darkTheme");
-        Assert.Same(c.H.Window.FindResource("MaCheck"), check.Style);
-        Assert.True(check.IsChecked);
+        Assert.That(check.Style, Is.SameAs(c.H.Window.FindResource("MaCheck")));
+        Assert.That(check.IsChecked, Is.True);
         check.IsChecked = false;
-        Assert.Equal("false", c.Json("darkTheme"));
+        Assert.That(c.Json("darkTheme"), Is.EqualTo("false"));
         check.IsChecked = true;
-        Assert.Equal("true", c.Json("darkTheme"));
-        Assert.Equal(2, c.Changed.Count);
+        Assert.That(c.Json("darkTheme"), Is.EqualTo("true"));
+        Assert.That(c.Changed.Count, Is.EqualTo(2));
     });
 
-    [Fact]
+    [Test]
     public void Integer_parses_invariantly_and_writes_a_number() => Run(c =>
     {
         var box = c.Editor<TextBox>("retryCount");
-        Assert.Equal("3", box.Text);
+        Assert.That(box.Text, Is.EqualTo("3"));
         box.Text = "5";
-        Assert.Equal(JsonValueKind.Number, c.Doc["retryCount"]!.GetValueKind());
-        Assert.Equal("5", c.Json("retryCount"));
+        Assert.That(c.Doc["retryCount"]!.GetValueKind(), Is.EqualTo(JsonValueKind.Number));
+        Assert.That(c.Json("retryCount"), Is.EqualTo("5"));
     });
 
-    [Fact]
+    [Test]
     public void Decimal_parses_invariantly_and_writes_a_number() => Run(c =>
     {
         var box = c.Editor<TextBox>("maxLossPerTrade");
-        Assert.Equal("50", box.Text);
+        Assert.That(box.Text, Is.EqualTo("50"));
         box.Text = "12.75";
-        Assert.Equal("12.75", c.Json("maxLossPerTrade"));
-        Assert.Equal(JsonValueKind.Number, c.Doc["maxLossPerTrade"]!.GetValueKind());
+        Assert.That(c.Json("maxLossPerTrade"), Is.EqualTo("12.75"));
+        Assert.That(c.Doc["maxLossPerTrade"]!.GetValueKind(), Is.EqualTo(JsonValueKind.Number));
     });
 
-    [Fact]
+    [Test]
     public void Invalid_numbers_are_not_written_and_show_on_Validate() => Run(c =>
     {
         c.Editor<TextBox>("retryCount").Text = "five";
         c.Editor<TextBox>("maxLossPerTrade").Text = "12,5";
-        Assert.Equal("<missing>", c.Json("retryCount"));
-        Assert.Equal("<missing>", c.Json("maxLossPerTrade"));
-        Assert.Empty(c.Changed);
+        Assert.That(c.Json("retryCount"), Is.EqualTo("<missing>"));
+        Assert.That(c.Json("maxLossPerTrade"), Is.EqualTo("<missing>"));
+        Assert.That(c.Changed, Is.Empty);
 
         var errors = c.Form.Validate();
-        Assert.Contains(new MaSettingError(P + ":retryCount", "Enter a whole number"), errors);
-        Assert.Contains(new MaSettingError(P + ":maxLossPerTrade", "Enter a number (use . for decimals)"), errors);
-        Assert.Equal("Enter a whole number", c.Row("retryCount").Error);
+        Assert.That(errors, Does.Contain(new MaSettingError(P + ":retryCount", "Enter a whole number")));
+        Assert.That(errors, Does.Contain(new MaSettingError(P + ":maxLossPerTrade", "Enter a number (use . for decimals)")));
+        Assert.That(c.Row("retryCount").Error, Is.EqualTo("Enter a whole number"));
     });
 
-    [Fact]
+    [Test]
     public void Choice_of_a_numeric_enum_writes_back_the_number() => Run(c =>
     {
         var picker = c.Editor<MaPicker>("mode");
-        Assert.Equal("Paper", ((MaPickerItem)picker.SelectedItem).Content);
+        Assert.That(((MaPickerItem)picker.SelectedItem).Content, Is.EqualTo("Paper"));
         picker.SelectedIndex = 1;
-        Assert.Equal("1", c.Json("mode"));
-        Assert.Equal(JsonValueKind.Number, c.Doc["mode"]!.GetValueKind());
-        Assert.Equal([P + ":mode"], c.Changed);
+        Assert.That(c.Json("mode"), Is.EqualTo("1"));
+        Assert.That(c.Doc["mode"]!.GetValueKind(), Is.EqualTo(JsonValueKind.Number));
+        Assert.That(c.Changed, Is.EqualTo([P + ":mode"]));
     });
 
-    [Fact]
+    [Test]
     public void Choice_selects_the_documents_value_and_writes_a_string_choice() => Run(c =>
     {
-        Assert.Equal("Live", ((MaPickerItem)c.Editor<MaPicker>("mode").SelectedItem).Content);
+        Assert.That(((MaPickerItem)c.Editor<MaPicker>("mode").SelectedItem).Content, Is.EqualTo("Live"));
         var size = c.Editor<MaPicker>("size");
-        Assert.Equal("small", ((MaPickerItem)size.SelectedItem).Content);
+        Assert.That(((MaPickerItem)size.SelectedItem).Content, Is.EqualTo("small"));
         size.SelectedIndex = 1;
-        Assert.Equal("\"large\"", c.Json("size"));
+        Assert.That(c.Json("size"), Is.EqualTo("\"large\""));
     }, """{ "mode": 1 }""");
 
-    [Fact]
+    [Test]
     public void Choice_keeps_an_unlisted_value_visible_and_unchanged() => Run(c =>
     {
         var picker = c.Editor<MaPicker>("mode");
-        Assert.Equal(3, picker.Items.Count);
-        Assert.Contains("7", (string)((MaPickerItem)picker.SelectedItem).Content);
-        Assert.Equal("7", c.Json("mode"));
+        Assert.That(picker.Items.Count, Is.EqualTo(3));
+        Assert.That((string)((MaPickerItem)picker.SelectedItem).Content, Does.Contain("7"));
+        Assert.That(c.Json("mode"), Is.EqualTo("7"));
     }, """{ "mode": 7 }""");
 
-    [Fact]
+    [Test]
     public void Url_writes_a_valid_url_and_rejects_anything_else() => Run(c =>
     {
         var box = c.Editor<TextBox>("endpoint");
-        Assert.Equal("https://example.com", box.Text);
+        Assert.That(box.Text, Is.EqualTo("https://example.com"));
         box.Text = "https://api.example.com/v1";
-        Assert.Equal("\"https://api.example.com/v1\"", c.Json("endpoint"));
+        Assert.That(c.Json("endpoint"), Is.EqualTo("\"https://api.example.com/v1\""));
         box.Text = "not a url";
-        Assert.Equal("\"https://api.example.com/v1\"", c.Json("endpoint"));
-        Assert.Equal([new MaSettingError(P + ":endpoint", "Enter a full URL, e.g. https://example.com")], c.Form.Validate());
+        Assert.That(c.Json("endpoint"), Is.EqualTo("\"https://api.example.com/v1\""));
+        Assert.That(c.Form.Validate(), Is.EqualTo([new MaSettingError(P + ":endpoint", "Enter a full URL, e.g. https://example.com")]));
     });
 
-    [Fact]
+    [Test]
     public void TimeSpan_shows_and_writes_the_hh_mm_ss_string_System_Text_Json_uses() => Run(c =>
     {
         var box = c.Editor<TextBox>("pollInterval");
-        Assert.Equal("00:00:30", box.Text);
+        Assert.That(box.Text, Is.EqualTo("00:00:30"));
         box.Text = "0:5:0";
-        Assert.Equal("\"00:05:00\"", c.Json("pollInterval"));
+        Assert.That(c.Json("pollInterval"), Is.EqualTo("\"00:05:00\""));
         box.Text = "1.02:00:00";
-        Assert.Equal("\"1.02:00:00\"", c.Json("pollInterval"));
-        Assert.Equal(TimeSpan.FromHours(26), JsonSerializer.Deserialize<TimeSpan>(c.Json("pollInterval")));
+        Assert.That(c.Json("pollInterval"), Is.EqualTo("\"1.02:00:00\""));
+        Assert.That(JsonSerializer.Deserialize<TimeSpan>(c.Json("pollInterval")), Is.EqualTo(TimeSpan.FromHours(26)));
         box.Text = "30";
-        Assert.Single(c.Form.Validate());
+        Assert.That(c.Form.Validate(), Has.Exactly(1).Items);
     });
 
-    [Fact]
+    [Test]
     public void DateTime_shows_and_writes_an_ISO_date() => Run(c =>
     {
         var box = c.Editor<TextBox>("startAt");
-        Assert.Equal("2026-01-01T00:00:00", box.Text);
+        Assert.That(box.Text, Is.EqualTo("2026-01-01T00:00:00"));
         box.Text = "2026-10-31T09:30:00";
-        Assert.Equal(new DateTime(2026, 10, 31, 9, 30, 0), JsonSerializer.Deserialize<DateTime>(c.Json("startAt")));
+        Assert.That(JsonSerializer.Deserialize<DateTime>(c.Json("startAt")), Is.EqualTo(new DateTime(2026, 10, 31, 9, 30, 0)));
         box.Text = "2026-10-31T09:30:00+02:00";
-        Assert.Equal(new DateTimeOffset(2026, 10, 31, 9, 30, 0, TimeSpan.FromHours(2)), JsonSerializer.Deserialize<DateTimeOffset>(c.Json("startAt")));
+        Assert.That(JsonSerializer.Deserialize<DateTimeOffset>(c.Json("startAt")), Is.EqualTo(new DateTimeOffset(2026, 10, 31, 9, 30, 0, TimeSpan.FromHours(2))));
         box.Text = "someday";
-        Assert.Equal("Enter a date, e.g. 2026-10-31T09:00:00", c.Form.Validate().Single().Message);
+        Assert.That(c.Form.Validate().Single().Message, Is.EqualTo("Enter a date, e.g. 2026-10-31T09:00:00"));
     });
 
-    [Fact]
+    [Test]
     public void Path_writes_typed_text_and_Browse_asks_the_picker_for_a_folder_or_a_filtered_file() => Run(c =>
     {
         var requests = new List<MaPathRequest>();
@@ -257,158 +257,158 @@ public sealed class MaSettingsFormTests
 
         var folder = c.Editor<Grid>("dataFolder");
         var box = folder.Children.OfType<TextBox>().Single();
-        Assert.Equal(@"C:\Data", box.Text);
+        Assert.That(box.Text, Is.EqualTo(@"C:\Data"));
         c.H.Click(folder.Children.OfType<Button>().Single());
-        Assert.Equal(new MaPathRequest(P + ":dataFolder", true, null, @"C:\Data"), requests[0]);
-        Assert.Equal(@"D:\Data", c.Doc["dataFolder"]!.GetValue<string>());
+        Assert.That(requests[0], Is.EqualTo(new MaPathRequest(P + ":dataFolder", true, null, @"C:\Data")));
+        Assert.That(c.Doc["dataFolder"]!.GetValue<string>(), Is.EqualTo(@"D:\Data"));
 
         var exe = c.Editor<Grid>("exe");
         c.H.Click(exe.Children.OfType<Button>().Single());
-        Assert.Equal(new MaPathRequest(P + ":exe", false, "Executables|*.exe", ""), requests[1]);
-        Assert.Equal("<missing>", c.Json("exe"));
+        Assert.That(requests[1], Is.EqualTo(new MaPathRequest(P + ":exe", false, "Executables|*.exe", "")));
+        Assert.That(c.Json("exe"), Is.EqualTo("<missing>"));
         exe.Children.OfType<TextBox>().Single().Text = @"C:\tools\x.exe";
-        Assert.Equal(@"C:\tools\x.exe", c.Doc["exe"]!.GetValue<string>());
+        Assert.That(c.Doc["exe"]!.GetValue<string>(), Is.EqualTo(@"C:\tools\x.exe"));
     });
 
-    [Fact]
+    [Test]
     public void StringList_adds_edits_and_removes_items() => Run(c =>
     {
         var list = c.Row("symbols").Editor;
         TextBox[] Boxes() => StaHost.Descendants<TextBox>(list).ToArray();
-        Assert.Equal(["SPY"], Boxes().Select(b => b.Text));
+        Assert.That(Boxes().Select(b => b.Text), Is.EqualTo(["SPY"]));
 
         c.H.Click(StaHost.Descendants<Button>(list).Single(b => (string)b.Content == "Add item"));
         Boxes()[1].Text = "QQQ";
-        Assert.Equal("""["SPY","QQQ"]""", c.Json("symbols"));
+        Assert.That(c.Json("symbols"), Is.EqualTo("""["SPY","QQQ"]"""));
 
         Boxes()[0].Text = "IWM";
-        Assert.Equal("""["IWM","QQQ"]""", c.Json("symbols"));
+        Assert.That(c.Json("symbols"), Is.EqualTo("""["IWM","QQQ"]"""));
 
         c.H.Click(StaHost.Descendants<Button>(list).First(b => AutomationProperties.GetName(b) == "Remove"));
-        Assert.Equal("""["QQQ"]""", c.Json("symbols"));
-        Assert.All(c.Changed, n => Assert.Equal(P + ":symbols", n));
+        Assert.That(c.Json("symbols"), Is.EqualTo("""["QQQ"]"""));
+        foreach (var n in c.Changed) Assert.That(n, Is.EqualTo(P + ":symbols"));
     });
 
-    [Fact]
+    [Test]
     public void Dictionary_adds_edits_and_removes_pairs_and_flags_duplicate_or_empty_keys() => Run(c =>
     {
         var editor = c.Row("aliases").Editor;
         TextBox[] Boxes() => StaHost.Descendants<TextBox>(editor).ToArray();
-        Assert.Equal(["es", "ES=F"], Boxes().Select(b => b.Text));
+        Assert.That(Boxes().Select(b => b.Text), Is.EqualTo(["es", "ES=F"]));
 
         c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add entry"));
-        Assert.Equal("Every entry needs a key", c.Form.Validate().Single().Message);
+        Assert.That(c.Form.Validate().Single().Message, Is.EqualTo("Every entry needs a key"));
         Boxes()[2].Text = "nq";
         Boxes()[3].Text = "NQ=F";
-        Assert.Equal("""{"es":"ES=F","nq":"NQ=F"}""", c.Json("aliases"));
-        Assert.Null(c.Row("aliases").Error);
+        Assert.That(c.Json("aliases"), Is.EqualTo("""{"es":"ES=F","nq":"NQ=F"}"""));
+        Assert.That(c.Row("aliases").Error, Is.Null);
 
         Boxes()[2].Text = "es";
-        Assert.Equal("Duplicate key: es", c.Form.Validate().Single().Message);
+        Assert.That(c.Form.Validate().Single().Message, Is.EqualTo("Duplicate key: es"));
         Boxes()[2].Text = "ym";
-        Assert.Null(c.Row("aliases").Error);
-        Assert.Equal("""{"es":"ES=F","ym":"NQ=F"}""", c.Json("aliases"));
+        Assert.That(c.Row("aliases").Error, Is.Null);
+        Assert.That(c.Json("aliases"), Is.EqualTo("""{"es":"ES=F","ym":"NQ=F"}"""));
 
         c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Remove"));
-        Assert.Equal("""{"ym":"NQ=F"}""", c.Json("aliases"));
+        Assert.That(c.Json("aliases"), Is.EqualTo("""{"ym":"NQ=F"}"""));
     });
 
-    [Fact]
+    [Test]
     public void Object_renders_nested_rows_and_creates_the_object_from_its_default_on_first_edit() => Run(c =>
     {
         var port = c.Form.FindRow(P + ":server:port")!;
         var box = (TextBox)port.Editor;
-        Assert.Equal("8080", box.Text);
-        Assert.Equal("<missing>", c.Json("server"));
+        Assert.That(box.Text, Is.EqualTo("8080"));
+        Assert.That(c.Json("server"), Is.EqualTo("<missing>"));
 
         box.Text = "9090";
-        Assert.Equal("""{"port":9090}""", c.Json("server"));
-        Assert.Equal([P + ":server:port"], c.Changed);
+        Assert.That(c.Json("server"), Is.EqualTo("""{"port":9090}"""));
+        Assert.That(c.Changed, Is.EqualTo([P + ":server:port"]));
 
         box.Text = "70000";
-        Assert.Equal("Must be between 1 and 65535", c.Form.Validate().Single().Message);
+        Assert.That(c.Form.Validate().Single().Message, Is.EqualTo("Must be between 1 and 65535"));
     });
 
-    [Fact]
+    [Test]
     public void Object_edits_an_existing_nested_object_in_place() => Run(c =>
     {
         var server = c.Doc["server"];
         ((TextBox)c.Form.FindRow(P + ":server:port")!.Editor).Text = "81";
-        Assert.Same(server, c.Doc["server"]);
-        Assert.Equal("""{"port":81,"host":"x"}""", c.Json("server"));
+        Assert.That(c.Doc["server"], Is.SameAs(server));
+        Assert.That(c.Json("server"), Is.EqualTo("""{"port":81,"host":"x"}"""));
     }, """{ "server": { "port": 80, "host": "x" } }""");
 
-    [Fact]
+    [Test]
     public void Collection_lists_items_titled_by_their_label_and_edits_an_items_fields() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
         var titles = StaHost.Descendants<TextBlock>(editor).Where(t => t.FontWeight == FontWeights.SemiBold).Select(t => t.Text).ToList();
-        Assert.Equal(["Alpha", "Profile 2"], titles);
-        Assert.Null(c.Form.FindRow(P + ":profiles:0:name"));
+        Assert.That(titles, Is.EqualTo(["Alpha", "Profile 2"]));
+        Assert.That(c.Form.FindRow(P + ":profiles:0:name"), Is.Null);
 
         c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Edit Alpha"));
         var name = c.Form.FindRow(P + ":profiles:0:name")!;
-        Assert.Equal("Alpha", ((TextBox)name.Editor).Text);
+        Assert.That(((TextBox)name.Editor).Text, Is.EqualTo("Alpha"));
         ((TextBox)name.Editor).Text = "Beta";
-        Assert.Equal("Beta", c.Doc["profiles"]![0]!["name"]!.GetValue<string>());
-        Assert.Equal([P + ":profiles:0:name"], c.Changed);
-        Assert.Contains(StaHost.Descendants<TextBlock>(editor), t => t.Text == "Beta");
+        Assert.That(c.Doc["profiles"]![0]!["name"]!.GetValue<string>(), Is.EqualTo("Beta"));
+        Assert.That(c.Changed, Is.EqualTo([P + ":profiles:0:name"]));
+        Assert.That(StaHost.Descendants<TextBlock>(editor).Any(t => t.Text == "Beta"), Is.True);
 
         c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Edit Profile 2"));
         var enabled = c.Form.FindRow(P + ":profiles:1:enabled")!;
-        Assert.True(((CheckBox)enabled.Editor).IsChecked); // missing in the item: the field default
+        Assert.That(((CheckBox)enabled.Editor).IsChecked, Is.True); // missing in the item: the field default
         ((CheckBox)enabled.Editor).IsChecked = false;
-        Assert.Equal("""[{"name":"Beta","enabled":true},{"enabled":false}]""", c.Json("profiles"));
+        Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"Beta","enabled":true},{"enabled":false}]"""));
     }, """{ "profiles": [ { "name": "Alpha", "enabled": true }, {} ] }""");
 
-    [Fact]
+    [Test]
     public void Collection_add_appends_a_copy_of_itemDefault_and_opens_it() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
         c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add profile"));
-        Assert.Equal("""[{"name":"New profile","enabled":true}]""", c.Json("profiles"));
-        Assert.Equal([P + ":profiles"], c.Changed);
+        Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"New profile","enabled":true}]"""));
+        Assert.That(c.Changed, Is.EqualTo([P + ":profiles"]));
         var name = c.Form.FindRow(P + ":profiles:0:name")!;
-        Assert.True(name.IsVisible);
+        Assert.That(name.IsVisible, Is.True);
 
         ((TextBox)name.Editor).Text = "Swing";
         c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add profile"));
-        Assert.Equal("""[{"name":"Swing","enabled":true},{"name":"New profile","enabled":true}]""", c.Json("profiles"));
+        Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"Swing","enabled":true},{"name":"New profile","enabled":true}]"""));
     });
 
-    [Fact]
+    [Test]
     public void Collection_remove_drops_the_item_and_renumbers_the_rest() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
         c.H.Click(StaHost.Descendants<Button>(editor).Single(b => AutomationProperties.GetName(b) == "Remove A"));
-        Assert.Equal("""[{"name":"B"},{"name":"C"}]""", c.Json("profiles"));
-        Assert.Equal([P + ":profiles"], c.Changed);
+        Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"B"},{"name":"C"}]"""));
+        Assert.That(c.Changed, Is.EqualTo([P + ":profiles"]));
 
         c.H.Click(StaHost.Descendants<Button>(editor).Single(b => AutomationProperties.GetName(b) == "Edit C"));
         ((TextBox)c.Form.FindRow(P + ":profiles:1:name")!.Editor).Text = "C2";
-        Assert.Equal("""[{"name":"B"},{"name":"C2"}]""", c.Json("profiles"));
+        Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"B"},{"name":"C2"}]"""));
     }, """{ "profiles": [ { "name": "A" }, { "name": "B" }, { "name": "C" } ] }""");
 
-    [Fact]
+    [Test]
     public void Unknown_kinds_render_read_only_and_never_write() => Run(c =>
     {
         var box = c.Editor<TextBox>("blob");
-        Assert.True(box.IsReadOnly);
-        Assert.Equal("""{"a":1}""", box.Text);
+        Assert.That(box.IsReadOnly, Is.True);
+        Assert.That(box.Text, Is.EqualTo("""{"a":1}"""));
         box.Text = "changed";
-        Assert.Equal("<missing>", c.Json("blob"));
-        Assert.Empty(c.Changed);
+        Assert.That(c.Json("blob"), Is.EqualTo("<missing>"));
+        Assert.That(c.Changed, Is.Empty);
     });
 
-    [Fact]
+    [Test]
     public void A_malformed_manifest_never_crashes() => Run(c =>
     {
-        Assert.True(c.Editor<TextBox>("future").IsReadOnly);
-        Assert.Equal("""[1,2]""", c.Editor<TextBox>("future").Text);
-        Assert.True(c.Editor<TextBox>("noKind").IsReadOnly);
-        Assert.IsType<CheckBox>(c.Editor<FrameworkElement>("numericKind"));
-        Assert.True(c.Editor<TextBox>("emptyObject").IsReadOnly);
-        Assert.Equal(4, c.Form.Rows.Count());
+        Assert.That(c.Editor<TextBox>("future").IsReadOnly, Is.True);
+        Assert.That(c.Editor<TextBox>("future").Text, Is.EqualTo("""[1,2]"""));
+        Assert.That(c.Editor<TextBox>("noKind").IsReadOnly, Is.True);
+        Assert.That(c.Editor<FrameworkElement>("numericKind"), Is.TypeOf<CheckBox>());
+        Assert.That(c.Editor<TextBox>("emptyObject").IsReadOnly, Is.True);
+        Assert.That(c.Form.Rows.Count(), Is.EqualTo(4));
     }, """{ "future": [1,2] }""", """
     { "configurationPrefix": "MindAttic:Settings:SampleApp",
       "fields": [ 42, "x", null,
@@ -418,29 +418,29 @@ public sealed class MaSettingsFormTests
         { "name": "MindAttic:Settings:SampleApp:emptyObject", "property": "emptyObject", "kind": "Object", "fields": "none" } ] }
     """);
 
-    [Fact]
+    [Test]
     public void An_editor_that_throws_falls_back_to_read_only() => Run(c =>
     {
-        Assert.True(c.Editor<TextBox>("connectionString").IsReadOnly);
+        Assert.That(c.Editor<TextBox>("connectionString").IsReadOnly, Is.True);
     }, setup: f => f.Editors.Register(MaFieldKinds.Text, _ => throw new InvalidOperationException("broken editor")));
 
-    [Fact]
+    [Test]
     public void ReadOnly_fields_cannot_be_edited() => Run(c =>
     {
-        Assert.True(c.Editor<TextBox>("connectionString").IsReadOnly);
-        Assert.False(c.Editor<CheckBox>("darkTheme").IsEnabled);
+        Assert.That(c.Editor<TextBox>("connectionString").IsReadOnly, Is.True);
+        Assert.That(c.Editor<CheckBox>("darkTheme").IsEnabled, Is.False);
     }, manifest: ManifestJson.Replace("\"label\": \"Local db\", \"group\": \"General\", \"order\": 100015, \"kind\": \"Text\", \"readOnly\": false",
         "\"label\": \"Local db\", \"group\": \"General\", \"order\": 100015, \"kind\": \"Text\", \"readOnly\": true")
         .Replace("\"kind\": \"Bool\", \"readOnly\": false, \"nullable\": false, \"default\": true }", "\"kind\": \"Bool\", \"readOnly\": true, \"nullable\": false, \"default\": true }"));
 
-    [Fact]
+    [Test]
     public void A_host_registers_an_editor_for_a_kind_of_its_own() => Run(c =>
     {
         var row = c.Form.FindRow(P + ":keys:claude")!;
         var button = (Button)row.Editor;
         c.H.Click(button);
-        Assert.Equal("""["key1","2026-10-31 IdiotProof"]""", c.Doc["keys"]!.ToJsonString());
-        Assert.Equal([P + ":keys:claude"], c.Changed);
+        Assert.That(c.Doc["keys"]!.ToJsonString(), Is.EqualTo("""["key1","2026-10-31 IdiotProof"]"""));
+        Assert.That(c.Changed, Is.EqualTo([P + ":keys:claude"]));
     }, manifest: """
     { "configurationPrefix": "MindAttic:Settings:SampleApp",
       "fields": [ { "name": "MindAttic:Settings:SampleApp:keys:claude", "property": "keys", "label": "Claude keys", "kind": "CredentialAssignment" } ] }
@@ -453,7 +453,7 @@ public sealed class MaSettingsFormTests
 
     // ---- validation ----
 
-    [Fact]
+    [Test]
     public void Validate_reports_range_required_and_parse_errors_and_fixing_a_value_clears_its_row() => Run(c =>
     {
         var retry = c.Editor<TextBox>("retryCount");
@@ -463,68 +463,68 @@ public sealed class MaSettingsFormTests
         c.Editor<TextBox>("pollInterval").Text = "soon";
 
         var errors = c.Form.Validate();
-        Assert.Equal(3, errors.Count);
-        Assert.Contains(new MaSettingError(P + ":retryCount", "Must be between 0 and 10"), errors);
-        Assert.Contains(new MaSettingError(P + ":maxLossPerTrade", "Required: enter a number"), errors);
-        Assert.Equal("Must be between 0 and 10", c.Row("retryCount").Error);
-        Assert.Equal("<missing>", c.Json("retryCount"));
+        Assert.That(errors.Count, Is.EqualTo(3));
+        Assert.That(errors, Does.Contain(new MaSettingError(P + ":retryCount", "Must be between 0 and 10")));
+        Assert.That(errors, Does.Contain(new MaSettingError(P + ":maxLossPerTrade", "Required: enter a number")));
+        Assert.That(c.Row("retryCount").Error, Is.EqualTo("Must be between 0 and 10"));
+        Assert.That(c.Json("retryCount"), Is.EqualTo("<missing>"));
 
         retry.Text = "10";
-        Assert.Null(c.Row("retryCount").Error);
-        Assert.Equal("10", c.Json("retryCount"));
-        Assert.NotNull(c.Row("maxLossPerTrade").Error);
+        Assert.That(c.Row("retryCount").Error, Is.Null);
+        Assert.That(c.Json("retryCount"), Is.EqualTo("10"));
+        Assert.That(c.Row("maxLossPerTrade").Error, Is.Not.Null);
 
         c.Form.ClearErrors();
-        Assert.All(c.Form.Rows, r => Assert.Null(r.Error));
-        Assert.Equal(2, c.Form.Validate(show: false).Count);
-        Assert.All(c.Form.Rows, r => Assert.Null(r.Error));
+        foreach (var r in c.Form.Rows) Assert.That(r.Error, Is.Null);
+        Assert.That(c.Form.Validate(show: false).Count, Is.EqualTo(2));
+        foreach (var r in c.Form.Rows) Assert.That(r.Error, Is.Null);
     });
 
-    [Fact]
-    public void A_clean_form_validates_with_no_errors() => Run(c => Assert.Empty(c.Form.Validate()));
+    [Test]
+    public void A_clean_form_validates_with_no_errors() => Run(c => Assert.That(c.Form.Validate(), Is.Empty));
 
     // ---- deep links ----
 
-    [Fact]
+    [Test]
     public void ScrollTo_brings_the_row_into_view_and_highlights_it_briefly() => Run(c =>
     {
         c.Form.HighlightDuration = TimeSpan.FromMilliseconds(150);
-        Assert.Equal(0, c.Form.ScrollViewer.VerticalOffset);
-        Assert.True(c.Form.ScrollTo(P + ":connectionString"));
+        Assert.That(c.Form.ScrollViewer.VerticalOffset, Is.EqualTo(0));
+        Assert.That(c.Form.ScrollTo(P + ":connectionString"), Is.True);
         c.H.Pump();
         var row = c.Row("connectionString");
-        Assert.True(c.Form.ScrollViewer.VerticalOffset > 0);
+        Assert.That(c.Form.ScrollViewer.VerticalOffset > 0, Is.True);
         var top = row.TranslatePoint(new Point(0, 0), c.Form.ScrollViewer).Y;
-        Assert.InRange(top, -1, c.Form.ScrollViewer.ViewportHeight);
-        Assert.True(row.IsHighlighted);
-        Assert.Same(c.H.Window.FindResource("MaHover"), row.Background);
+        Assert.That(top, Is.InRange(-1, c.Form.ScrollViewer.ViewportHeight));
+        Assert.That(row.IsHighlighted, Is.True);
+        Assert.That(row.Background, Is.SameAs(c.H.Window.FindResource("MaHover")));
 
-        Assert.True(c.H.PumpUntil(() => !row.IsHighlighted));
-        Assert.False(c.Form.ScrollTo(P + ":nope"));
-        Assert.False(c.Form.ScrollTo(""));
+        Assert.That(c.H.PumpUntil(() => !row.IsHighlighted), Is.True);
+        Assert.That(c.Form.ScrollTo(P + ":nope"), Is.False);
+        Assert.That(c.Form.ScrollTo(""), Is.False);
     }, formHeight: 240);
 
-    [Fact]
+    [Test]
     public void ScrollTo_is_case_insensitive_and_opens_the_collection_item_a_field_is_in() => Run(c =>
     {
-        Assert.Null(c.Form.FindRow(P + ":profiles:1:enabled"));
-        Assert.True(c.Form.ScrollTo((P + ":profiles:1:enabled").ToUpperInvariant()));
+        Assert.That(c.Form.FindRow(P + ":profiles:1:enabled"), Is.Null);
+        Assert.That(c.Form.ScrollTo((P + ":profiles:1:enabled").ToUpperInvariant()), Is.True);
         c.H.Pump();
         var row = c.Form.FindRow(P + ":profiles:1:enabled")!;
-        Assert.True(row.IsVisible);
-        Assert.True(row.IsHighlighted);
-        Assert.Null(c.Form.FindRow(P + ":profiles:0:enabled"));
+        Assert.That(row.IsVisible, Is.True);
+        Assert.That(row.IsHighlighted, Is.True);
+        Assert.That(c.Form.FindRow(P + ":profiles:0:enabled"), Is.Null);
     }, """{ "profiles": [ { "name": "A" }, { "name": "B" } ] }""", formHeight: 240);
 
-    [Fact]
+    [Test]
     public void ScrollTo_an_item_name_with_a_star_or_a_missing_index_goes_to_the_collection_row() => Run(c =>
     {
-        Assert.True(c.Form.ScrollTo(P + ":profiles:*:name"));
-        Assert.True(c.Row("profiles").IsHighlighted);
-        Assert.True(c.Form.ScrollTo(P + ":profiles:9:name"));
+        Assert.That(c.Form.ScrollTo(P + ":profiles:*:name"), Is.True);
+        Assert.That(c.Row("profiles").IsHighlighted, Is.True);
+        Assert.That(c.Form.ScrollTo(P + ":profiles:9:name"), Is.True);
     }, """{ "profiles": [ { "name": "A" } ] }""", formHeight: 240);
 
-    [Fact]
+    [Test]
     public void ScrollTo_reopens_a_closed_item_whose_rows_were_built() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
@@ -532,20 +532,20 @@ public sealed class MaSettingsFormTests
         c.H.Click(edit);
         c.H.Click(edit);
         var row = c.Form.FindRow(P + ":profiles:0:name")!;
-        Assert.False(row.IsVisible);
-        Assert.True(c.Form.ScrollTo(P + ":profiles:0:name"));
+        Assert.That(row.IsVisible, Is.False);
+        Assert.That(c.Form.ScrollTo(P + ":profiles:0:name"), Is.True);
         c.H.Pump();
-        Assert.True(row.IsVisible);
+        Assert.That(row.IsVisible, Is.True);
     }, """{ "profiles": [ { "name": "A" } ] }""");
 
-    [Fact]
+    [Test]
     public void Reloading_replaces_the_rows() => Run(c =>
     {
         var other = new JsonObject { ["retryCount"] = 9 };
         c.Form.Load(JsonNode.Parse(ManifestJson)!.AsObject(), other);
         c.H.Pump();
-        Assert.Equal("9", ((TextBox)c.Form.FindRow(P + ":retryCount")!.Editor).Text);
-        Assert.Same(other, c.Form.Document);
-        Assert.Single(c.Form.Rows, r => r.FieldName == P + ":retryCount");
+        Assert.That(((TextBox)c.Form.FindRow(P + ":retryCount")!.Editor).Text, Is.EqualTo("9"));
+        Assert.That(c.Form.Document, Is.SameAs(other));
+        Assert.That(c.Form.Rows.Count(r => r.FieldName == P + ":retryCount"), Is.EqualTo(1));
     });
 }

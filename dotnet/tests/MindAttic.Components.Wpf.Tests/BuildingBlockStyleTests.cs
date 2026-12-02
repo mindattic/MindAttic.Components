@@ -5,64 +5,64 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T12: the building blocks the Orchestrator had to define itself are theme styles now.</summary>
 public sealed class BuildingBlockStyleTests
 {
-    [Fact]
+    [Test]
     public void A_pill_choice_row_wraps_its_items_and_fills_the_chosen_one_with_the_accent() => Sta(() =>
     {
         var list = new ListBox { ItemsSource = new[] { "Linear", "Front-loaded", "Off" }, SelectedIndex = 1 };
         var window = Show(list, "MaPillChoice");
         try
         {
-            Assert.Equal(Brushes.Transparent.Color, ((SolidColorBrush)list.Background).Color);
-            Assert.IsType<WrapPanel>(Find<WrapPanel>(list));
+            Assert.That(((SolidColorBrush)list.Background).Color, Is.EqualTo(Brushes.Transparent.Color));
+            Assert.That(Find<WrapPanel>(list), Is.TypeOf<WrapPanel>());
             var chosen = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(1);
             var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
-            Assert.Equal(window.FindResource("MaAccent"), Pill(chosen).Background);
-            Assert.Equal(window.FindResource("MaChrome"), Pill(other).Background);
-            Assert.Equal(new CornerRadius(14), Pill(chosen).CornerRadius);
-            Assert.Same(window.FindResource("MaFocusRing"), other.FocusVisualStyle);
-            Assert.True(other.MinHeight >= 32);
+            Assert.That(Pill(chosen).Background, Is.EqualTo(window.FindResource("MaAccent")));
+            Assert.That(Pill(other).Background, Is.EqualTo(window.FindResource("MaChrome")));
+            Assert.That(Pill(chosen).CornerRadius, Is.EqualTo(new CornerRadius(14)));
+            Assert.That(other.FocusVisualStyle, Is.SameAs(window.FindResource("MaFocusRing")));
+            Assert.That(other.MinHeight >= 32, Is.True);
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void A_pill_toggle_fills_with_the_accent_when_on() => Sta(() =>
     {
         var toggle = new ToggleButton { Content = "Autopilot" };
         var window = Show(toggle, "MaPillToggle");
         try
         {
-            Assert.Equal(window.FindResource("MaSurface"), Pill(toggle).Background);
+            Assert.That(Pill(toggle).Background, Is.EqualTo(window.FindResource("MaSurface")));
             toggle.IsChecked = true;
             Pump();
-            Assert.Equal(window.FindResource("MaAccent"), Pill(toggle).Background);
-            Assert.Same(window.FindResource("MaFocusRing"), toggle.FocusVisualStyle);
+            Assert.That(Pill(toggle).Background, Is.EqualTo(window.FindResource("MaAccent")));
+            Assert.That(toggle.FocusVisualStyle, Is.SameAs(window.FindResource("MaFocusRing")));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void A_card_is_a_raised_bordered_surface() => Sta(() =>
     {
         var card = new Border();
         var window = Show(card, "MaCard");
         try
         {
-            Assert.Equal(window.FindResource("MaSurface"), card.Background);
-            Assert.Equal(window.FindResource("MaChromeBorder"), card.BorderBrush);
-            Assert.Equal(new CornerRadius(6), card.CornerRadius);
+            Assert.That(card.Background, Is.EqualTo(window.FindResource("MaSurface")));
+            Assert.That(card.BorderBrush, Is.EqualTo(window.FindResource("MaChromeBorder")));
+            Assert.That(card.CornerRadius, Is.EqualTo(new CornerRadius(6)));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void Stat_tiles_are_tile_buttons_with_the_focus_ring_and_the_small_one_speaks_its_tooltip() => Sta(() =>
     {
         var small = new Button { Content = "12", ToolTip = "Twelve agents working" };
@@ -70,39 +70,39 @@ public sealed class BuildingBlockStyleTests
         try
         {
             var stat = (Style)window.FindResource("MaStatCard");
-            Assert.Same(window.FindResource("MaTileButton"), stat.BasedOn);
-            Assert.Same(stat, small.Style.BasedOn);
-            Assert.Equal(74, small.Height);
-            Assert.Equal(0, small.MinWidth);
-            Assert.Same(window.FindResource("MaFocusRing"), small.FocusVisualStyle);
-            Assert.Equal("Twelve agents working", AutomationProperties.GetHelpText(small));
+            Assert.That(stat.BasedOn, Is.SameAs(window.FindResource("MaTileButton")));
+            Assert.That(small.Style.BasedOn, Is.SameAs(stat));
+            Assert.That(small.Height, Is.EqualTo(74));
+            Assert.That(small.MinWidth, Is.EqualTo(0));
+            Assert.That(small.FocusVisualStyle, Is.SameAs(window.FindResource("MaFocusRing")));
+            Assert.That(AutomationProperties.GetHelpText(small), Is.EqualTo("Twelve agents working"));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void Text_styles_are_headings_where_they_should_be() => Sta(() =>
     {
         var heading = new TextBlock { Text = "Repos" };
         var window = Show(heading, "MaHeading");
         try
         {
-            Assert.Equal(AutomationHeadingLevel.Level2, AutomationProperties.GetHeadingLevel(heading));
+            Assert.That(AutomationProperties.GetHeadingLevel(heading), Is.EqualTo(AutomationHeadingLevel.Level2));
             // In the window, as in an app: the theme's brushes are dynamic and resolve from the tree (M.COMP-T11).
             var label = new TextBlock { Style = (Style)window.FindResource("MaSectionLabel") };
             var muted = new TextBlock { Style = (Style)window.FindResource("MaMutedText") };
             ((Grid)window.Content).Children.Add(label);
             ((Grid)window.Content).Children.Add(muted);
             Pump();
-            Assert.Equal(AutomationHeadingLevel.Level3, AutomationProperties.GetHeadingLevel(label));
-            Assert.Equal(window.FindResource("MaMuted"), label.Foreground);
-            Assert.Equal(window.FindResource("MaMuted"), muted.Foreground);
-            Assert.Equal(TextTrimming.CharacterEllipsis, muted.TextTrimming);
+            Assert.That(AutomationProperties.GetHeadingLevel(label), Is.EqualTo(AutomationHeadingLevel.Level3));
+            Assert.That(label.Foreground, Is.EqualTo(window.FindResource("MaMuted")));
+            Assert.That(muted.Foreground, Is.EqualTo(window.FindResource("MaMuted")));
+            Assert.That(muted.TextTrimming, Is.EqualTo(TextTrimming.CharacterEllipsis));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void The_focus_ring_is_a_2px_McFocus_outline_just_outside_the_control() => Sta(() =>
     {
         var window = Show(new Border(), "MaCard");
@@ -113,9 +113,9 @@ public sealed class BuildingBlockStyleTests
             var outline = (Border)template.LoadContent();
             ((Grid)window.Content).Children.Add(outline); // its MaFocus is dynamic and resolves from the tree (M.COMP-T11)
             Pump();
-            Assert.Equal(new Thickness(2), outline.BorderThickness);
-            Assert.Equal(new Thickness(-3), outline.Margin);
-            Assert.Equal(((SolidColorBrush)window.FindResource("MaFocus")).Color, ((SolidColorBrush)outline.BorderBrush).Color);
+            Assert.That(outline.BorderThickness, Is.EqualTo(new Thickness(2)));
+            Assert.That(outline.Margin, Is.EqualTo(new Thickness(-3)));
+            Assert.That(((SolidColorBrush)outline.BorderBrush).Color, Is.EqualTo(((SolidColorBrush)window.FindResource("MaFocus")).Color));
         }
         finally { window.Close(); }
     });

@@ -7,7 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -16,25 +16,23 @@ namespace MindAttic.Components.Wpf.Tests;
 /// blocks on ShowDialog or puts a dialog on the user's screen.</summary>
 public sealed class MaMessageBoxTests
 {
-    [Theory]
-    [InlineData(MessageBoxButton.OK, new[] { MessageBoxResult.OK })]
-    [InlineData(MessageBoxButton.OKCancel, new[] { MessageBoxResult.OK, MessageBoxResult.Cancel })]
-    [InlineData(MessageBoxButton.YesNo, new[] { MessageBoxResult.Yes, MessageBoxResult.No })]
-    [InlineData(MessageBoxButton.YesNoCancel, new[] { MessageBoxResult.Yes, MessageBoxResult.No, MessageBoxResult.Cancel })]
+    [TestCase(MessageBoxButton.OK, new[] { MessageBoxResult.OK })]
+    [TestCase(MessageBoxButton.OKCancel, new[] { MessageBoxResult.OK, MessageBoxResult.Cancel })]
+    [TestCase(MessageBoxButton.YesNo, new[] { MessageBoxResult.Yes, MessageBoxResult.No })]
+    [TestCase(MessageBoxButton.YesNoCancel, new[] { MessageBoxResult.Yes, MessageBoxResult.No, MessageBoxResult.Cancel })]
     public void Shows_the_buttons_asked_for_in_order(MessageBoxButton buttons, MessageBoxResult[] expected) => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Install?", "MindAttic Orchestrator", buttons);
-        Assert.Equal(expected, box.Buttons.Select(b => (MessageBoxResult)b.Tag).ToArray());
+        Assert.That(box.Buttons.Select(b => (MessageBoxResult)b.Tag).ToArray(), Is.EqualTo(expected));
         box.Close();
     });
 
-    [Theory]
-    [InlineData(MessageBoxButton.OK, MessageBoxResult.OK)]
-    [InlineData(MessageBoxButton.YesNo, MessageBoxResult.Yes)]
-    [InlineData(MessageBoxButton.YesNo, MessageBoxResult.No)]
-    [InlineData(MessageBoxButton.YesNoCancel, MessageBoxResult.Yes)]
-    [InlineData(MessageBoxButton.YesNoCancel, MessageBoxResult.No)]
-    [InlineData(MessageBoxButton.YesNoCancel, MessageBoxResult.Cancel)]
+    [TestCase(MessageBoxButton.OK, MessageBoxResult.OK)]
+    [TestCase(MessageBoxButton.YesNo, MessageBoxResult.Yes)]
+    [TestCase(MessageBoxButton.YesNo, MessageBoxResult.No)]
+    [TestCase(MessageBoxButton.YesNoCancel, MessageBoxResult.Yes)]
+    [TestCase(MessageBoxButton.YesNoCancel, MessageBoxResult.No)]
+    [TestCase(MessageBoxButton.YesNoCancel, MessageBoxResult.Cancel)]
     public void Clicking_a_button_returns_its_result_and_closes_the_box(MessageBoxButton buttons, MessageBoxResult click) => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Build first?", "MindAttic Orchestrator", buttons, MessageBoxImage.Question);
@@ -43,110 +41,109 @@ public sealed class MaMessageBoxTests
         var button = box.Buttons.Single(b => (MessageBoxResult)b.Tag == click);
         button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
         Pump();
-        Assert.True(closed);
-        Assert.Equal(click, box.Result);
+        Assert.That(closed, Is.True);
+        Assert.That(box.Result, Is.EqualTo(click));
     });
 
-    [Theory]
-    [InlineData(MessageBoxButton.OK, MessageBoxResult.OK)]
-    [InlineData(MessageBoxButton.OKCancel, MessageBoxResult.Cancel)]
-    [InlineData(MessageBoxButton.YesNo, MessageBoxResult.No)]
-    [InlineData(MessageBoxButton.YesNoCancel, MessageBoxResult.Cancel)]
+    [TestCase(MessageBoxButton.OK, MessageBoxResult.OK)]
+    [TestCase(MessageBoxButton.OKCancel, MessageBoxResult.Cancel)]
+    [TestCase(MessageBoxButton.YesNo, MessageBoxResult.No)]
+    [TestCase(MessageBoxButton.YesNoCancel, MessageBoxResult.Cancel)]
     public void Escape_and_the_close_button_give_the_safe_answer(MessageBoxButton buttons, MessageBoxResult expected) => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Proceed?", "Test", buttons);
         var source = PresentationSource.FromVisual(box)!;
         box.Buttons[0].RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Pump();
-        Assert.False(box.IsVisible);
-        Assert.Equal(expected, box.Result);
+        Assert.That(box.IsVisible, Is.False);
+        Assert.That(box.Result, Is.EqualTo(expected));
 
         var closedByChrome = OffScreenWindow.ShowMessageBox("Proceed?", "Test", buttons);
         closedByChrome.Close(); // what the title bar's X does
-        Assert.Equal(expected, closedByChrome.Result);
+        Assert.That(closedByChrome.Result, Is.EqualTo(expected));
     });
 
-    [Fact]
+    [Test]
     public void The_first_button_is_the_default_unless_another_is_named() => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Build first?", "Test", MessageBoxButton.YesNoCancel);
         Pump();
-        Assert.Equal(MessageBoxResult.Yes, box.DefaultResult);
-        Assert.True(box.Buttons[0].IsDefault);
-        Assert.Same(box.Buttons[0], FocusManager.GetFocusedElement(box));
-        Assert.Equal(box.FindResource("MaPrimaryButton"), box.Buttons[0].Style);
-        Assert.Equal(box.FindResource("MaButton"), box.Buttons[1].Style);
-        Assert.Equal(box.FindResource("MaButton"), box.Buttons[2].Style);
+        Assert.That(box.DefaultResult, Is.EqualTo(MessageBoxResult.Yes));
+        Assert.That(box.Buttons[0].IsDefault, Is.True);
+        Assert.That(FocusManager.GetFocusedElement(box), Is.SameAs(box.Buttons[0]));
+        Assert.That(box.Buttons[0].Style, Is.EqualTo(box.FindResource("MaPrimaryButton")));
+        Assert.That(box.Buttons[1].Style, Is.EqualTo(box.FindResource("MaButton")));
+        Assert.That(box.Buttons[2].Style, Is.EqualTo(box.FindResource("MaButton")));
         box.Close();
 
         var no = OffScreenWindow.ShowMessageBox("Delete?", "Test", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        Assert.True(no.Buttons[1].IsDefault);
-        Assert.False(no.Buttons[0].IsDefault);
-        Assert.Equal(no.FindResource("MaPrimaryButton"), no.Buttons[1].Style);
+        Assert.That(no.Buttons[1].IsDefault, Is.True);
+        Assert.That(no.Buttons[0].IsDefault, Is.False);
+        Assert.That(no.Buttons[1].Style, Is.EqualTo(no.FindResource("MaPrimaryButton")));
         no.Close();
     });
 
-    [Fact]
+    [Test]
     public void Is_themed_with_a_dark_title_bar_the_message_and_the_caption() => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Couldn't install.", "MindAttic Orchestrator", MessageBoxButton.OK, MessageBoxImage.Warning);
         Pump();
-        Assert.True(MaWindow.GetDarkTitleBar(box));
-        Assert.Equal(box.FindResource("MaChrome"), box.Background);
-        Assert.Equal(box.FindResource("MaText"), box.Foreground);
-        Assert.Equal("MindAttic Orchestrator", box.Title);
-        Assert.Contains(FindAll<TextBlock>(box), t => t.Text == "Couldn't install.");
-        Assert.Equal(ResizeMode.NoResize, box.ResizeMode);
+        Assert.That(MaWindow.GetDarkTitleBar(box), Is.True);
+        Assert.That(box.Background, Is.EqualTo(box.FindResource("MaChrome")));
+        Assert.That(box.Foreground, Is.EqualTo(box.FindResource("MaText")));
+        Assert.That(box.Title, Is.EqualTo("MindAttic Orchestrator"));
+        Assert.That(FindAll<TextBlock>(box).Any(t => t.Text == "Couldn't install."), Is.True);
+        Assert.That(box.ResizeMode, Is.EqualTo(ResizeMode.NoResize));
         box.Close();
     });
 
-    [Theory]
-    [InlineData(MessageBoxImage.Information, "Information", "MaFocus")]
-    [InlineData(MessageBoxImage.Warning, "Warning", "MaWarn")]
-    [InlineData(MessageBoxImage.Error, "Error", "MaBad")]
-    [InlineData(MessageBoxImage.Question, "Question", "MaFocus")]
+    [TestCase(MessageBoxImage.Information, "Information", "MaFocus")]
+    [TestCase(MessageBoxImage.Warning, "Warning", "MaWarn")]
+    [TestCase(MessageBoxImage.Error, "Error", "MaBad")]
+    [TestCase(MessageBoxImage.Question, "Question", "MaFocus")]
     public void The_icon_shows_and_reads_as_its_severity(MessageBoxImage image, string name, string brush) => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Message", "Test", MessageBoxButton.OK, image);
         Pump();
-        var icon = Assert.IsType<TextBlock>(box.IconElement);
-        Assert.Equal(name, AutomationProperties.GetName(icon));
-        Assert.Equal(box.FindResource(brush), icon.Foreground);
-        Assert.True(icon.IsVisible);
+        var icon = (TextBlock)box.IconElement!;
+        Assert.That(icon, Is.TypeOf<TextBlock>());
+        Assert.That(AutomationProperties.GetName(icon), Is.EqualTo(name));
+        Assert.That(icon.Foreground, Is.EqualTo(box.FindResource(brush)));
+        Assert.That(icon.IsVisible, Is.True);
         box.Close();
     });
 
-    [Fact]
+    [Test]
     public void No_image_means_no_icon() => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Message", "Test");
-        Assert.Null(box.IconElement);
+        Assert.That(box.IconElement, Is.Null);
         box.Close();
     });
 
-    [Fact]
+    [Test]
     public void Is_named_by_its_caption_with_the_message_as_help_text_and_named_buttons() => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Setup couldn't finish.", "MindAttic Orchestrator", MessageBoxButton.YesNoCancel);
         Pump();
         var peer = UIElementAutomationPeer.CreatePeerForElement(box);
-        Assert.Equal("MindAttic Orchestrator", peer.GetName());
-        Assert.Equal("Setup couldn't finish.", peer.GetHelpText());
-        Assert.Equal(new[] { "Yes", "No", "Cancel" }, box.Buttons.Select(AutomationProperties.GetName).ToArray());
+        Assert.That(peer.GetName(), Is.EqualTo("MindAttic Orchestrator"));
+        Assert.That(peer.GetHelpText(), Is.EqualTo("Setup couldn't finish."));
+        Assert.That(box.Buttons.Select(AutomationProperties.GetName).ToArray(), Is.EqualTo(new[] { "Yes", "No", "Cancel" }));
         box.Close();
     });
 
-    [Fact]
+    [Test]
     public void Showing_it_never_takes_the_users_keyboard() => Sta(() =>
     {
         var box = OffScreenWindow.ShowMessageBox("Message", "Test", MessageBoxButton.YesNo);
         Pump();
-        Assert.NotEqual(GetForegroundWindow(), new System.Windows.Interop.WindowInteropHelper(box).Handle);
-        Assert.False(box.IsActive);
+        Assert.That(new System.Windows.Interop.WindowInteropHelper(box).Handle, Is.Not.EqualTo(GetForegroundWindow()));
+        Assert.That(box.IsActive, Is.False);
         box.Close();
     });
 
-    [Fact]
+    [Test]
     public void The_assembly_carries_the_package_version()
     {
         // Was a hard-coded major version that went stale on every release; compare with the csproj instead.
@@ -156,11 +153,11 @@ public sealed class MaMessageBoxTests
             dir = dir.Parent;
         }
 
-        Assert.NotNull(dir);
+        Assert.That(dir, Is.Not.Null);
         var csproj = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "src", "MindAttic.Components.Wpf", "MindAttic.Components.Wpf.csproj"));
         var declared = System.Text.RegularExpressions.Regex.Match(csproj, "<Version>([^<]+)</Version>").Groups[1].Value;
         var built = typeof(MaMessageBox).Assembly.GetName().Version!;
-        Assert.Equal(declared, $"{built.Major}.{built.Minor}.{built.Build}");
+        Assert.That($"{built.Major}.{built.Minor}.{built.Build}", Is.EqualTo(declared));
     }
 
     // ---- harness ----

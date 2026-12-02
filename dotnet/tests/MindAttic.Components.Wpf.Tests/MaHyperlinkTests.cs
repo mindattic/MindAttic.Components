@@ -5,64 +5,66 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T35: MaHyperlink, the themed link style for a Hyperlink inside text.</summary>
 public sealed class MaHyperlinkTests
 {
-    [Fact]
+    [Test]
     public void At_rest_a_link_is_McLink_SemiBold_and_not_underlined() => Sta(h =>
     {
         var link = h.AddLink("M.ORCH-T499");
 
-        Assert.Same(h.Window.FindResource("MaLink"), link.Foreground);
-        Assert.Equal(FontWeights.SemiBold, link.FontWeight);
-        Assert.False(IsUnderlined(link.TextDecorations));
+        Assert.That(link.Foreground, Is.SameAs(h.Window.FindResource("MaLink")));
+        Assert.That(link.FontWeight, Is.EqualTo(FontWeights.SemiBold));
+        Assert.That(IsUnderlined(link.TextDecorations), Is.False);
     });
 
-    [Fact]
+    [Test]
     public void Keyboard_focus_underlines_the_link_and_losing_it_removes_the_underline() => Sta(h =>
     {
         // WPF's IsKeyboardFocused needs Win32 focus, which a never-activated off-screen window (M.COMP-T28/T39) can't
         // reliably get (M.COMP-T126), so check the style's own trigger: underline exactly while focused, and
         // none at rest, which is what removes it again when focus leaves.
         var style = (Style)h.Window.FindResource("MaHyperlink");
-        var focus = Assert.Single(style.Triggers.OfType<Trigger>(), t => t.Property == UIElement.IsKeyboardFocusedProperty);
-        Assert.Equal(true, focus.Value);
-        var setter = Assert.IsType<Setter>(Assert.Single(focus.Setters));
-        Assert.Equal(Inline.TextDecorationsProperty, setter.Property);
-        Assert.True(IsUnderlined(setter.Value as TextDecorationCollection));
+        var focus = style.Triggers.OfType<Trigger>().Single(t => t.Property == UIElement.IsKeyboardFocusedProperty);
+        Assert.That(focus.Value, Is.EqualTo(true));
+        var setter = (Setter)focus.Setters.Single();
+        Assert.That(setter, Is.TypeOf<Setter>());
+        Assert.That(setter.Property, Is.EqualTo(Inline.TextDecorationsProperty));
+        Assert.That(IsUnderlined(setter.Value as TextDecorationCollection), Is.True);
 
         var link = h.AddLink("M.ORCH-T499");
-        Assert.False(IsUnderlined(link.TextDecorations));
+        Assert.That(IsUnderlined(link.TextDecorations), Is.False);
     });
 
-    [Fact]
+    [Test]
     public void Mouse_hover_underlines_the_link() => Sta(h =>
     {
         // IsMouseOver is read-only, so check the style's own trigger.
         var style = (Style)h.Window.FindResource("MaHyperlink");
-        var hover = Assert.Single(style.Triggers.OfType<Trigger>(), t => t.Property == ContentElement.IsMouseOverProperty);
-        Assert.Equal(true, hover.Value);
-        var setter = Assert.IsType<Setter>(Assert.Single(hover.Setters));
-        Assert.Equal(Inline.TextDecorationsProperty, setter.Property);
-        Assert.True(IsUnderlined(setter.Value as TextDecorationCollection));
+        var hover = style.Triggers.OfType<Trigger>().Single(t => t.Property == ContentElement.IsMouseOverProperty);
+        Assert.That(hover.Value, Is.EqualTo(true));
+        var setter = (Setter)hover.Setters.Single();
+        Assert.That(setter, Is.TypeOf<Setter>());
+        Assert.That(setter.Property, Is.EqualTo(Inline.TextDecorationsProperty));
+        Assert.That(IsUnderlined(setter.Value as TextDecorationCollection), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void A_disabled_link_is_muted() => Sta(h =>
     {
         var link = h.AddLink("M.ORCH-T499");
         link.IsEnabled = false;
         h.Pump();
-        Assert.Same(h.Window.FindResource("MaMuted"), link.Foreground);
+        Assert.That(link.Foreground, Is.SameAs(h.Window.FindResource("MaMuted")));
     });
 
     /// <summary>M.COMP-T16 still holds with the style: a styled link inside an open MaModal
     /// takes focus (and its underline) without throwing, and focus stays trapped.</summary>
-    [Fact]
+    [Test]
     public void A_styled_link_inside_an_McModal_takes_focus() => Sta(h =>
     {
         var outside = h.AddLink("Help");
@@ -71,17 +73,17 @@ public sealed class MaHyperlinkTests
         h.Grid.Children.Add(modal);
         h.Pump();
 
-        Assert.True(outside.Focus());
+        Assert.That(outside.Focus(), Is.True);
         modal.IsOpen = true;
         h.Pump();
-        Assert.True(inside.Focus());
+        Assert.That(inside.Focus(), Is.True);
         h.Pump();
-        Assert.Same(inside, Keyboard.FocusedElement);
-        Assert.True(IsUnderlined(inside.TextDecorations));
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(inside));
+        Assert.That(IsUnderlined(inside.TextDecorations), Is.True);
 
         modal.IsOpen = false;
         h.Pump();
-        Assert.Same(outside, Keyboard.FocusedElement);
+        Assert.That(Keyboard.FocusedElement, Is.SameAs(outside));
     });
 
     // ---- harness ----

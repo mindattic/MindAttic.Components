@@ -5,7 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -17,49 +17,49 @@ public sealed class MaPanelTests
 
     private static double LeftIn(Window window, UIElement element) => element.TranslatePoint(new Point(0, 0), window).X;
 
-    [Fact]
+    [Test]
     public void A_title_shows_the_header_and_no_title_collapses_it() => StaHost.Run(h =>
     {
         var titled = h.Show(new MaPanel { Title = "Sessions", Content = new TextBlock { Text = "a" } });
         var untitled = h.Show(new MaPanel { Content = new TextBlock { Text = "b" } });
 
-        Assert.Equal(Visibility.Visible, Part<FrameworkElement>(titled, MaPanel.PartHeader).Visibility);
-        Assert.Equal("Sessions", Part<ContentPresenter>(titled, MaPanel.PartTitle).Content);
-        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(untitled, MaPanel.PartHeader).Visibility);
+        Assert.That(Part<FrameworkElement>(titled, MaPanel.PartHeader).Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part<ContentPresenter>(titled, MaPanel.PartTitle).Content, Is.EqualTo("Sessions"));
+        Assert.That(Part<FrameworkElement>(untitled, MaPanel.PartHeader).Visibility, Is.EqualTo(Visibility.Collapsed));
 
         untitled.Title = "Later";
         h.Pump();
-        Assert.Equal(Visibility.Visible, Part<FrameworkElement>(untitled, MaPanel.PartHeader).Visibility);
+        Assert.That(Part<FrameworkElement>(untitled, MaPanel.PartHeader).Visibility, Is.EqualTo(Visibility.Visible));
     });
 
-    [Fact]
+    [Test]
     public void The_divider_is_a_light_gray_rule_that_ShowDivider_hides() => StaHost.Run(h =>
     {
         var panel = h.Show(new MaPanel { Title = "Sessions" });
         var divider = Part<Border>(panel, MaPanel.PartDivider);
 
-        Assert.True(panel.ShowDivider);
-        Assert.Equal(Visibility.Visible, divider.Visibility);
-        Assert.Equal(1, divider.ActualHeight);
-        Assert.Same(h.Window.FindResource("MaMuted"), divider.Background);
+        Assert.That(panel.ShowDivider, Is.True);
+        Assert.That(divider.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(divider.ActualHeight, Is.EqualTo(1));
+        Assert.That(divider.Background, Is.SameAs(h.Window.FindResource("MaMuted")));
 
         panel.ShowDivider = false;
         h.Pump();
-        Assert.Equal(Visibility.Collapsed, divider.Visibility);
+        Assert.That(divider.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Content_is_set_in_by_the_shared_MaPanelInset() => StaHost.Run(h =>
     {
         var content = new Border { Height = 10 };
         var panel = h.Show(new MaPanel { Title = "Sessions", Content = content });
 
-        Assert.False(panel.IsNested);
-        Assert.Equal((Thickness)h.Window.FindResource("MaPanelInset"), panel.ContentInset);
-        Assert.Equal(LeftIn(h.Window, panel) + panel.ContentInset.Left, LeftIn(h.Window, content), 3);
+        Assert.That(panel.IsNested, Is.False);
+        Assert.That(panel.ContentInset, Is.EqualTo((Thickness)h.Window.FindResource("MaPanelInset")));
+        Assert.That(LeftIn(h.Window, content), Is.EqualTo(LeftIn(h.Window, panel) + panel.ContentInset.Left).Within(1e-3));
     });
 
-    [Fact]
+    [Test]
     public void A_nested_panels_header_and_content_keep_the_parents_content_left_edge() => StaHost.Run(h =>
     {
         var other = new TextBlock { Text = "other" };
@@ -68,34 +68,34 @@ public sealed class MaPanelTests
         var outer = h.Show(new MaPanel { Title = "Sessions", Content = new StackPanel { Children = { other, inner } } });
         h.Pump();
 
-        Assert.False(outer.IsNested);
-        Assert.True(inner.IsNested);
-        Assert.Equal(LeftIn(h.Window, other), LeftIn(h.Window, innerContent), 3);
-        Assert.Equal(LeftIn(h.Window, other), LeftIn(h.Window, Part<ContentPresenter>(inner, MaPanel.PartTitle)), 3);
-        Assert.True(Part<ContentPresenter>(inner, MaPanel.PartTitle).ActualHeight
-                    < Part<ContentPresenter>(outer, MaPanel.PartTitle).ActualHeight);
+        Assert.That(outer.IsNested, Is.False);
+        Assert.That(inner.IsNested, Is.True);
+        Assert.That(LeftIn(h.Window, innerContent), Is.EqualTo(LeftIn(h.Window, other)).Within(1e-3));
+        Assert.That(LeftIn(h.Window, Part<ContentPresenter>(inner, MaPanel.PartTitle)), Is.EqualTo(LeftIn(h.Window, other)).Within(1e-3));
+        Assert.That(Part<ContentPresenter>(inner, MaPanel.PartTitle).ActualHeight
+                    < Part<ContentPresenter>(outer, MaPanel.PartTitle).ActualHeight, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void A_host_set_inset_on_a_nested_panel_wins() => StaHost.Run(h =>
     {
         var inner = new MaPanel { Title = "Idle", ContentInset = new Thickness(12, 0, 0, 0) };
         h.Show(new MaPanel { Title = "Sessions", Content = inner });
         h.Pump();
 
-        Assert.True(inner.IsNested);
-        Assert.Equal(new Thickness(12, 0, 0, 0), inner.ContentInset);
+        Assert.That(inner.IsNested, Is.True);
+        Assert.That(inner.ContentInset, Is.EqualTo(new Thickness(12, 0, 0, 0)));
     });
 
-    [Fact]
+    [Test]
     public void The_panel_is_an_automation_group_named_by_its_title() => StaHost.Run(h =>
     {
         var panel = h.Show(new MaPanel { Title = "Sessions" });
         var peer = UIElementAutomationPeer.CreatePeerForElement(panel);
 
-        Assert.Equal(AutomationControlType.Group, peer.GetAutomationControlType());
-        Assert.Equal("Sessions", peer.GetName());
-        Assert.False(panel.Focusable);
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Group));
+        Assert.That(peer.GetName(), Is.EqualTo("Sessions"));
+        Assert.That(panel.Focusable, Is.False);
     });
 
     private static void ClickToggle(MaPanel panel)
@@ -116,46 +116,46 @@ public sealed class MaPanelTests
         h.Pump();
     }
 
-    [Fact]
+    [Test]
     public void Toggling_a_collapsible_panel_hides_its_content_and_rule_but_keeps_the_header() => StaHost.Run(h =>
     {
         var panel = h.Show(new MaPanel { Title = "Sessions", IsCollapsible = true, Content = new TextBlock { Text = "a" } });
         var toggle = Part<FrameworkElement>(panel, MaPanel.PartToggle);
 
-        Assert.True(panel.IsExpanded);
-        Assert.Equal(Visibility.Visible, toggle.Visibility);
-        Assert.True(Part<UIElement>(panel, MaPanel.PartHeader).Focusable);
+        Assert.That(panel.IsExpanded, Is.True);
+        Assert.That(toggle.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Part<UIElement>(panel, MaPanel.PartHeader).Focusable, Is.True);
 
         ClickToggle(panel);
         h.Pump();
-        Assert.False(panel.IsExpanded);
-        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(panel, MaPanel.PartContent).Visibility);
-        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(panel, MaPanel.PartDivider).Visibility);
-        Assert.Equal(Visibility.Visible, Part<FrameworkElement>(panel, MaPanel.PartHeader).Visibility);
+        Assert.That(panel.IsExpanded, Is.False);
+        Assert.That(Part<FrameworkElement>(panel, MaPanel.PartContent).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<FrameworkElement>(panel, MaPanel.PartDivider).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<FrameworkElement>(panel, MaPanel.PartHeader).Visibility, Is.EqualTo(Visibility.Visible));
 
         PressOnHeader(h, panel, Key.Enter);
-        Assert.True(panel.IsExpanded);
-        Assert.Equal(Visibility.Visible, Part<FrameworkElement>(panel, MaPanel.PartContent).Visibility);
+        Assert.That(panel.IsExpanded, Is.True);
+        Assert.That(Part<FrameworkElement>(panel, MaPanel.PartContent).Visibility, Is.EqualTo(Visibility.Visible));
 
         PressOnHeader(h, panel, Key.Space);
-        Assert.False(panel.IsExpanded);
+        Assert.That(panel.IsExpanded, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_panel_that_is_not_collapsible_ignores_the_chevron_and_keys() => StaHost.Run(h =>
     {
         var panel = h.Show(new MaPanel { Title = "Sessions", Content = new TextBlock { Text = "a" } });
 
-        Assert.Equal(Visibility.Collapsed, Part<FrameworkElement>(panel, MaPanel.PartToggle).Visibility);
-        Assert.False(Part<UIElement>(panel, MaPanel.PartHeader).Focusable);
+        Assert.That(Part<FrameworkElement>(panel, MaPanel.PartToggle).Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(Part<UIElement>(panel, MaPanel.PartHeader).Focusable, Is.False);
 
         ClickToggle(panel);
         PressOnHeader(h, panel, Key.Enter);
         PressOnHeader(h, panel, Key.Space);
-        Assert.True(panel.IsExpanded);
+        Assert.That(panel.IsExpanded, Is.True);
     });
 
-    [Fact]
+    [Test]
     public void Expanded_and_Collapsed_fire_once_per_toggle() => StaHost.Run(h =>
     {
         var panel = h.Show(new MaPanel { Title = "Sessions", IsCollapsible = true });
@@ -164,12 +164,12 @@ public sealed class MaPanelTests
         panel.Collapsed += (_, _) => collapsed++;
 
         ClickToggle(panel);
-        Assert.Equal((0, 1), (expanded, collapsed));
+        Assert.That((expanded, collapsed), Is.EqualTo((0, 1)));
         ClickToggle(panel);
-        Assert.Equal((1, 1), (expanded, collapsed));
+        Assert.That((expanded, collapsed), Is.EqualTo((1, 1)));
     });
 
-    [Fact]
+    [Test]
     public void A_nested_panels_toggle_does_not_raise_its_parents_events() => StaHost.Run(h =>
     {
         var inner = new MaPanel { Title = "Idle", IsCollapsible = true };
@@ -183,26 +183,26 @@ public sealed class MaPanelTests
         PressOnHeader(h, inner, Key.Enter);
         PressOnHeader(h, inner, Key.Space);
 
-        Assert.False(inner.IsExpanded);
-        Assert.True(outer.IsExpanded);
-        Assert.Equal(0, outerEvents);
+        Assert.That(inner.IsExpanded, Is.False);
+        Assert.That(outer.IsExpanded, Is.True);
+        Assert.That(outerEvents, Is.EqualTo(0));
     });
 
-    [Fact]
+    [Test]
     public void Only_a_collapsible_panel_offers_the_ExpandCollapse_pattern() => StaHost.Run(h =>
     {
         var plain = h.Show(new MaPanel { Title = "Plain" });
         var collapsible = h.Show(new MaPanel { Title = "Sessions", IsCollapsible = true });
 
-        Assert.Null(UIElementAutomationPeer.CreatePeerForElement(plain).GetPattern(PatternInterface.ExpandCollapse));
+        Assert.That(UIElementAutomationPeer.CreatePeerForElement(plain).GetPattern(PatternInterface.ExpandCollapse), Is.Null);
 
         var provider = (IExpandCollapseProvider)UIElementAutomationPeer.CreatePeerForElement(collapsible)
             .GetPattern(PatternInterface.ExpandCollapse);
-        Assert.Equal(ExpandCollapseState.Expanded, provider.ExpandCollapseState);
+        Assert.That(provider.ExpandCollapseState, Is.EqualTo(ExpandCollapseState.Expanded));
         provider.Collapse();
-        Assert.False(collapsible.IsExpanded);
-        Assert.Equal(ExpandCollapseState.Collapsed, provider.ExpandCollapseState);
+        Assert.That(collapsible.IsExpanded, Is.False);
+        Assert.That(provider.ExpandCollapseState, Is.EqualTo(ExpandCollapseState.Collapsed));
         provider.Expand();
-        Assert.True(collapsible.IsExpanded);
+        Assert.That(collapsible.IsExpanded, Is.True);
     });
 }

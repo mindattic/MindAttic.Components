@@ -1,29 +1,29 @@
 using MindAttic.Components.Wpf.Mvvm;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T156: AsyncRelayCommand disables itself while running and never loses an exception.</summary>
 public sealed class AsyncRelayCommandTests
 {
-    [Fact]
+    [Test]
     public async Task CanExecute_is_false_while_running_and_true_again_after()
     {
         var gate = new TaskCompletionSource();
         var command = new AsyncRelayCommand(() => gate.Task);
-        Assert.True(command.CanExecute(null));
+        Assert.That(command.CanExecute(null), Is.True);
 
         var run = command.ExecuteAsync();
-        Assert.True(command.IsRunning);
-        Assert.False(command.CanExecute(null));
+        Assert.That(command.IsRunning, Is.True);
+        Assert.That(command.CanExecute(null), Is.False);
 
         gate.SetResult();
         await run;
-        Assert.False(command.IsRunning);
-        Assert.True(command.CanExecute(null));
+        Assert.That(command.IsRunning, Is.False);
+        Assert.That(command.CanExecute(null), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task CanExecuteChanged_is_raised_on_start_and_on_finish()
     {
         var gate = new TaskCompletionSource();
@@ -32,13 +32,13 @@ public sealed class AsyncRelayCommandTests
         command.CanExecuteChanged += (_, _) => seen.Add(command.IsRunning);
 
         var run = command.ExecuteAsync();
-        Assert.Equal([true], seen);
+        Assert.That(seen, Is.EqualTo([true]));
         gate.SetResult();
         await run;
-        Assert.Equal([true, false], seen);
+        Assert.That(seen, Is.EqualTo([true, false]));
     }
 
-    [Fact]
+    [Test]
     public async Task A_second_execute_while_running_does_not_start_a_second_run()
     {
         var gate = new TaskCompletionSource();
@@ -50,10 +50,10 @@ public sealed class AsyncRelayCommandTests
         await command.ExecuteAsync();
         gate.SetResult();
         await first;
-        Assert.Equal(1, runs);
+        Assert.That(runs, Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task An_exception_is_kept_in_Error_passed_to_the_callback_and_raised_as_Failed()
     {
         var boom = new InvalidOperationException("save failed");
@@ -63,28 +63,28 @@ public sealed class AsyncRelayCommandTests
 
         await command.ExecuteAsync();
 
-        Assert.Same(boom, command.Error);
-        Assert.Same(boom, callback);
-        Assert.Same(boom, raised);
-        Assert.False(command.IsRunning);
-        Assert.True(command.CanExecute(null));
+        Assert.That(command.Error, Is.SameAs(boom));
+        Assert.That(callback, Is.SameAs(boom));
+        Assert.That(raised, Is.SameAs(boom));
+        Assert.That(command.IsRunning, Is.False);
+        Assert.That(command.CanExecute(null), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task A_synchronous_throw_is_surfaced_too_and_the_next_run_clears_Error()
     {
         var fail = true;
         var command = new AsyncRelayCommand(() => fail ? throw new InvalidOperationException("sync") : Task.CompletedTask);
 
         await command.ExecuteAsync();
-        Assert.IsType<InvalidOperationException>(command.Error);
+        Assert.That(command.Error, Is.TypeOf<InvalidOperationException>());
 
         fail = false;
         await command.ExecuteAsync();
-        Assert.Null(command.Error);
+        Assert.That(command.Error, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Cancellation_ends_the_run_without_an_error()
     {
         var command = new AsyncRelayCommand(() => Task.FromCanceled(new CancellationToken(true)));
@@ -92,27 +92,27 @@ public sealed class AsyncRelayCommandTests
         command.Failed += (_, _) => failed = true;
 
         await command.ExecuteAsync();
-        Assert.Null(command.Error);
-        Assert.False(failed);
-        Assert.False(command.IsRunning);
+        Assert.That(command.Error, Is.Null);
+        Assert.That(failed, Is.False);
+        Assert.That(command.IsRunning, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task The_predicate_gates_execution_and_receives_the_parameter()
     {
         object? got = null;
         var command = new AsyncRelayCommand(p => { got = p; return Task.CompletedTask; }, p => p is "go");
 
-        Assert.False(command.CanExecute("stop"));
+        Assert.That(command.CanExecute("stop"), Is.False);
         await command.ExecuteAsync("stop");
-        Assert.Null(got);
+        Assert.That(got, Is.Null);
 
-        Assert.True(command.CanExecute("go"));
+        Assert.That(command.CanExecute("go"), Is.True);
         await command.ExecuteAsync("go");
-        Assert.Equal("go", got);
+        Assert.That(got, Is.EqualTo("go"));
     }
 
-    [Fact]
+    [Test]
     public async Task IsRunning_and_Error_raise_PropertyChanged()
     {
         var command = new AsyncRelayCommand(() => throw new InvalidOperationException());
@@ -120,16 +120,16 @@ public sealed class AsyncRelayCommandTests
         command.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
         await command.ExecuteAsync();
-        Assert.Equal([nameof(AsyncRelayCommand.IsRunning), nameof(AsyncRelayCommand.Error), nameof(AsyncRelayCommand.IsRunning)], names);
+        Assert.That(names, Is.EqualTo([nameof(AsyncRelayCommand.IsRunning), nameof(AsyncRelayCommand.Error), nameof(AsyncRelayCommand.IsRunning)]));
     }
 
-    [Fact]
+    [Test]
     public void NotifyCanExecuteChanged_raises_the_event()
     {
         var command = new AsyncRelayCommand(() => Task.CompletedTask, () => true);
         var raised = 0;
         command.CanExecuteChanged += (_, _) => raised++;
         command.NotifyCanExecuteChanged();
-        Assert.Equal(1, raised);
+        Assert.That(raised, Is.EqualTo(1));
     }
 }

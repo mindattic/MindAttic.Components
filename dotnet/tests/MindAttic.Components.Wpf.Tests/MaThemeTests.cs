@@ -10,7 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -31,50 +31,49 @@ public sealed class MaThemeTests
     private static List<string> BrushKeys(string xaml) =>
         Regex.Matches(xaml, @"<SolidColorBrush x:Key=""(\w+)""").Select(m => m.Groups[1].Value).ToList();
 
-    [Fact]
+    [Test]
     public void The_light_palette_has_every_dark_key_and_no_other_and_the_theme_has_no_hard_coded_colours()
     {
         var theme = Source("Theme.xaml");
         var dark = BrushKeys(theme);
         var light = BrushKeys(Source(Path.Combine("Themes", "Light.xaml")));
 
-        Assert.Equal(dark.Order(), light.Order());
-        Assert.Contains("MaChartGrid", light);
+        Assert.That(light.Order(), Is.EqualTo(dark.Order()));
+        Assert.That(light, Does.Contain("MaChartGrid"));
         // Outside the palette's own brushes, every colour in a style is a palette key, so it follows the switch.
         var styles = Regex.Replace(theme, @"<SolidColorBrush x:Key=""\w+"" Color=""#[0-9A-Fa-f]+"" />", "");
         styles = Regex.Replace(styles, "<!--.*?-->", "", RegexOptions.Singleline);
-        Assert.DoesNotMatch(@"""#[0-9A-Fa-f]{6,8}""", styles);
-        Assert.Empty(MaHighContrast.Keys.Except(light));
+        Assert.That(styles, Does.Not.Match(@"""#[0-9A-Fa-f]{6,8}"""));
+        Assert.That(MaHighContrast.Keys.Except(light), Is.Empty);
     }
 
-    [Theory]
-    [InlineData(MaThemeMode.Dark)]
-    [InlineData(MaThemeMode.Light)]
+    [TestCase(MaThemeMode.Dark)]
+    [TestCase(MaThemeMode.Light)]
     public void Both_palettes_meet_the_same_contrast_standard(MaThemeMode mode) => Sta(() =>
     {
         var window = OffScreenWindow.Create();
         try
         {
             MaTheme.Set(window.Resources, mode);
-            Assert.Equal(mode, MaTheme.Get(window));
+            Assert.That(MaTheme.Get(window), Is.EqualTo(mode));
             foreach (var surface in new[] { "MaChrome", "MaSurface" })
             {
                 foreach (var text in new[] { "MaText", "MaMuted", "MaRec", "MaBad", "MaLink" })
-                    Assert.True(Contrast(window, text, surface) >= 4.5, $"{mode}: {text} on {surface} is {Contrast(window, text, surface):0.00}");
+                    Assert.That(Contrast(window, text, surface) >= 4.5, Is.True, $"{mode}: {text} on {surface} is {Contrast(window, text, surface):0.00}");
                 foreach (var mark in new[] { "MaFieldBorder", "MaFocus", "MaGood", "MaWarn", "MaOther", "MaStar" })
-                    Assert.True(Contrast(window, mark, surface) >= 3, $"{mode}: {mark} on {surface} is {Contrast(window, mark, surface):0.00}");
+                    Assert.That(Contrast(window, mark, surface) >= 3, Is.True, $"{mode}: {mark} on {surface} is {Contrast(window, mark, surface):0.00}");
             }
-            Assert.True(Contrast(window, "MaControlBorder", "MaChrome") >= 3, $"{mode}: MaControlBorder");
-            Assert.True(Contrast(window, "MaChartGrid", "MaChrome") >= 3, $"{mode}: MaChartGrid");
+            Assert.That(Contrast(window, "MaControlBorder", "MaChrome") >= 3, Is.True, $"{mode}: MaControlBorder");
+            Assert.That(Contrast(window, "MaChartGrid", "MaChrome") >= 3, Is.True, $"{mode}: MaChartGrid");
             foreach (var fill in new[] { "MaAccent", "MaAccentHover", "MaTileHover" })
-                Assert.True(Contrast(window, "MaOnAccent", fill) >= 4.5, $"{mode}: MaOnAccent on {fill}");
+                Assert.That(Contrast(window, "MaOnAccent", fill) >= 4.5, Is.True, $"{mode}: MaOnAccent on {fill}");
         }
         finally { window.Close(); }
     });
 
     // ---- switching ----
 
-    [Fact]
+    [Test]
     public void Dark_is_the_default_and_a_switch_restyles_controls_live_and_back() => Sta(() =>
     {
         var box = new TextBox();
@@ -87,8 +86,8 @@ public sealed class MaThemeTests
             box.Style = (Style)window.FindResource("MaTextBox");
             OffScreenWindow.Show(window);
             Pump();
-            Assert.Equal(MaThemeMode.Dark, MaTheme.Get(window.Resources));
-            Assert.Equal(MaThemeMode.Dark, MaTheme.Get(box));
+            Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Dark));
+            Assert.That(MaTheme.Get(box), Is.EqualTo(MaThemeMode.Dark));
             var darkText = ((SolidColorBrush)box.Foreground).Color;
             var darkGood = ((SolidColorBrush)light.Foreground).Color;
 
@@ -100,27 +99,27 @@ public sealed class MaThemeTests
                 MaTheme.Set(window.Resources, MaThemeMode.Light);
                 MaTheme.Set(window.Resources, MaThemeMode.Light); // already light: nothing
                 Pump();
-                Assert.Equal(MaThemeMode.Light, MaTheme.Get(window.Resources));
-                Assert.Equal(MaThemeMode.Light, MaTheme.Get(box));
-                Assert.Equal(Color.FromRgb(0x1E, 0x1F, 0x24), ((SolidColorBrush)box.Foreground).Color);
-                Assert.Equal(Color.FromRgb(0x1B, 0x7A, 0x43), ((SolidColorBrush)light.Foreground).Color);
-                Assert.Same(window.FindResource("MaGood"), light.Foreground);
-                Assert.Single(changes);
-                Assert.Equal(MaThemeMode.Light, changes[0].Theme);
+                Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Light));
+                Assert.That(MaTheme.Get(box), Is.EqualTo(MaThemeMode.Light));
+                Assert.That(((SolidColorBrush)box.Foreground).Color, Is.EqualTo(Color.FromRgb(0x1E, 0x1F, 0x24)));
+                Assert.That(((SolidColorBrush)light.Foreground).Color, Is.EqualTo(Color.FromRgb(0x1B, 0x7A, 0x43)));
+                Assert.That(light.Foreground, Is.SameAs(window.FindResource("MaGood")));
+                Assert.That(changes, Has.Exactly(1).Items);
+                Assert.That(changes[0].Theme, Is.EqualTo(MaThemeMode.Light));
 
                 MaTheme.Set(window.Resources, MaThemeMode.Dark);
                 Pump();
-                Assert.Equal(darkText, ((SolidColorBrush)box.Foreground).Color);
-                Assert.Equal(darkGood, ((SolidColorBrush)light.Foreground).Color);
-                Assert.Equal(2, changes.Count);
-                Assert.Single(window.Resources.MergedDictionaries); // the light palette is gone, Theme.xaml stays
+                Assert.That(((SolidColorBrush)box.Foreground).Color, Is.EqualTo(darkText));
+                Assert.That(((SolidColorBrush)light.Foreground).Color, Is.EqualTo(darkGood));
+                Assert.That(changes.Count, Is.EqualTo(2));
+                Assert.That(window.Resources.MergedDictionaries, Has.Exactly(1).Items); // the light palette is gone, Theme.xaml stays
             }
             finally { MaTheme.Changed -= onChanged; }
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void The_light_palette_goes_just_after_the_theme_so_an_app_dictionary_merged_later_still_wins() => Sta(() =>
     {
         var window = OffScreenWindow.Create();
@@ -130,15 +129,15 @@ public sealed class MaThemeTests
             window.Resources.MergedDictionaries.Add(new ResourceDictionary { ["MaAccent"] = brand });
             MaTheme.Set(window.Resources, MaThemeMode.Light);
 
-            Assert.Equal(3, window.Resources.MergedDictionaries.Count);
-            Assert.EndsWith("Themes/Light.xaml", window.Resources.MergedDictionaries[1].Source.OriginalString);
-            Assert.Same(brand, window.FindResource("MaAccent"));
-            Assert.Equal(Color.FromRgb(0xF3, 0xF4, 0xF7), ((SolidColorBrush)window.FindResource("MaChrome")).Color);
+            Assert.That(window.Resources.MergedDictionaries.Count, Is.EqualTo(3));
+            Assert.That(window.Resources.MergedDictionaries[1].Source.OriginalString, Does.EndWith("Themes/Light.xaml"));
+            Assert.That(window.FindResource("MaAccent"), Is.SameAs(brand));
+            Assert.That(((SolidColorBrush)window.FindResource("MaChrome")).Color, Is.EqualTo(Color.FromRgb(0xF3, 0xF4, 0xF7)));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void High_contrast_wins_over_the_light_theme_and_the_light_theme_returns_after_it() => Sta(() =>
     {
         var box = new TextBox();
@@ -155,49 +154,49 @@ public sealed class MaThemeTests
             MaTheme.Set(window.Resources, MaThemeMode.Dark);
             MaTheme.Set(window.Resources, MaThemeMode.Light);
             Pump();
-            Assert.Same(SystemColors.WindowTextBrush, box.BorderBrush);
-            Assert.Same(SystemColors.WindowBrush, window.FindResource("MaChrome"));
+            Assert.That(box.BorderBrush, Is.SameAs(SystemColors.WindowTextBrush));
+            Assert.That(window.FindResource("MaChrome"), Is.SameAs(SystemColors.WindowBrush));
 
             MaHighContrast.Apply(window.Resources, on: false);
             Pump();
-            Assert.Equal(((SolidColorBrush)lightBorder).Color, ((SolidColorBrush)box.BorderBrush).Color);
+            Assert.That(((SolidColorBrush)box.BorderBrush).Color, Is.EqualTo(((SolidColorBrush)lightBorder).Color));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void A_saved_setting_parses_to_a_theme_with_dark_as_the_fallback()
     {
-        Assert.Equal(MaThemeMode.Light, MaTheme.Parse("light"));
-        Assert.Equal(MaThemeMode.Light, MaTheme.Parse(" Light "));
-        Assert.Equal(MaThemeMode.Dark, MaTheme.Parse("Dark"));
-        Assert.Equal(MaThemeMode.Dark, MaTheme.Parse(null));
-        Assert.Equal(MaThemeMode.Dark, MaTheme.Parse("sepia"));
-        Assert.Equal(MaThemeMode.Dark, MaTheme.Parse("7"));
-        Assert.Equal(MaThemeMode.Light, MaTheme.Opposite(MaThemeMode.Dark));
+        Assert.That(MaTheme.Parse("light"), Is.EqualTo(MaThemeMode.Light));
+        Assert.That(MaTheme.Parse(" Light "), Is.EqualTo(MaThemeMode.Light));
+        Assert.That(MaTheme.Parse("Dark"), Is.EqualTo(MaThemeMode.Dark));
+        Assert.That(MaTheme.Parse(null), Is.EqualTo(MaThemeMode.Dark));
+        Assert.That(MaTheme.Parse("sepia"), Is.EqualTo(MaThemeMode.Dark));
+        Assert.That(MaTheme.Parse("7"), Is.EqualTo(MaThemeMode.Dark));
+        Assert.That(MaTheme.Opposite(MaThemeMode.Dark), Is.EqualTo(MaThemeMode.Light));
     }
 
-    [Fact]
+    [Test]
     public void A_themed_title_bar_follows_the_theme() => Sta(() =>
     {
         var window = OffScreenWindow.Create();
         try
         {
             MaWindow.SetThemedTitleBar(window, true);
-            Assert.True(MaWindow.GetDarkTitleBar(window));
+            Assert.That(MaWindow.GetDarkTitleBar(window), Is.True);
             MaTheme.Set(window.Resources, MaThemeMode.Light);
             Pump();
-            Assert.False(MaWindow.GetDarkTitleBar(window));
+            Assert.That(MaWindow.GetDarkTitleBar(window), Is.False);
             MaTheme.Set(window.Resources, MaThemeMode.Dark);
             Pump();
-            Assert.True(MaWindow.GetDarkTitleBar(window));
+            Assert.That(MaWindow.GetDarkTitleBar(window), Is.True);
         }
         finally { window.Close(); }
     });
 
     // ---- MaToggleIcon ----
 
-    [Fact]
+    [Test]
     public void The_toggle_shows_a_sun_in_dark_mode_and_a_moon_in_light_mode_and_is_named_for_the_theme_it_switches_to() => Sta(() =>
     {
         var toggle = new MaToggleIcon { IsThemeToggle = true };
@@ -205,32 +204,32 @@ public sealed class MaThemeTests
         try
         {
             Pump();
-            Assert.Equal(MaThemeMode.Dark, toggle.Theme);
-            Assert.Equal(MaThemeMode.Light, toggle.TargetTheme);
-            Assert.Equal(MaToggleIcon.SunGlyph, toggle.Glyph);
-            Assert.Equal(MaToggleIcon.SunGlyph, toggle.Content);
-            Assert.Equal("Switch to light theme", toggle.ToolTip);
-            Assert.True(toggle.Focusable);
-            Assert.True(toggle.IsTabStop);
+            Assert.That(toggle.Theme, Is.EqualTo(MaThemeMode.Dark));
+            Assert.That(toggle.TargetTheme, Is.EqualTo(MaThemeMode.Light));
+            Assert.That(toggle.Glyph, Is.EqualTo(MaToggleIcon.SunGlyph));
+            Assert.That(toggle.Content, Is.EqualTo(MaToggleIcon.SunGlyph));
+            Assert.That(toggle.ToolTip, Is.EqualTo("Switch to light theme"));
+            Assert.That(toggle.Focusable, Is.True);
+            Assert.That(toggle.IsTabStop, Is.True);
             var peer = UIElementAutomationPeer.CreatePeerForElement(toggle);
-            Assert.Equal("Switch to light theme", peer.GetName());
-            Assert.Equal(AutomationControlType.Button, peer.GetAutomationControlType());
-            Assert.Equal(nameof(MaToggleIcon), peer.GetClassName());
+            Assert.That(peer.GetName(), Is.EqualTo("Switch to light theme"));
+            Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Button));
+            Assert.That(peer.GetClassName(), Is.EqualTo(nameof(MaToggleIcon)));
 
             MaTheme.Set(window.Resources, MaThemeMode.Light);
             Pump();
-            Assert.Equal(MaThemeMode.Light, toggle.Theme);
-            Assert.Equal(MaToggleIcon.MoonGlyph, toggle.Glyph);
-            Assert.Equal("Switch to dark theme", peer.GetName());
-            Assert.Equal("Switch to dark theme", toggle.ToolTip);
+            Assert.That(toggle.Theme, Is.EqualTo(MaThemeMode.Light));
+            Assert.That(toggle.Glyph, Is.EqualTo(MaToggleIcon.MoonGlyph));
+            Assert.That(peer.GetName(), Is.EqualTo("Switch to dark theme"));
+            Assert.That(toggle.ToolTip, Is.EqualTo("Switch to dark theme"));
 
             AutomationProperties.SetName(toggle, "Theme");
-            Assert.Equal("Theme", peer.GetName());
+            Assert.That(peer.GetName(), Is.EqualTo("Theme"));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void Invoking_the_toggle_switches_the_theme_raises_ThemeChanged_and_runs_its_command() => Sta(() =>
     {
         var toggle = new MaToggleIcon { IsThemeToggle = true };
@@ -249,22 +248,22 @@ public sealed class MaThemeTests
             var invoke = (IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(toggle).GetPattern(PatternInterface.Invoke);
             invoke.Invoke();
             Pump();
-            Assert.Equal(MaThemeMode.Light, MaTheme.Get(window.Resources)); // the window's dictionary carries the theme
-            Assert.Equal(MaThemeMode.Light, toggle.Theme);
-            Assert.Equal(Color.FromRgb(0x1E, 0x1F, 0x24), ((SolidColorBrush)label.Foreground).Color);
-            Assert.Equal([MaThemeMode.Light], seen);
-            Assert.Equal(1, ran);
+            Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Light)); // the window's dictionary carries the theme
+            Assert.That(toggle.Theme, Is.EqualTo(MaThemeMode.Light));
+            Assert.That(((SolidColorBrush)label.Foreground).Color, Is.EqualTo(Color.FromRgb(0x1E, 0x1F, 0x24)));
+            Assert.That(seen, Is.EqualTo([MaThemeMode.Light]));
+            Assert.That(ran, Is.EqualTo(1));
 
             invoke.Invoke();
             Pump();
-            Assert.Equal(MaThemeMode.Dark, MaTheme.Get(window.Resources));
-            Assert.Equal(MaToggleIcon.SunGlyph, toggle.Glyph);
-            Assert.Equal([MaThemeMode.Light, MaThemeMode.Dark], seen);
+            Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Dark));
+            Assert.That(toggle.Glyph, Is.EqualTo(MaToggleIcon.SunGlyph));
+            Assert.That(seen, Is.EqualTo([MaThemeMode.Light, MaThemeMode.Dark]));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void The_toggle_answers_the_keyboard() => Sta(() =>
     {
         var toggle = new MaToggleIcon { IsThemeToggle = true };
@@ -277,13 +276,13 @@ public sealed class MaThemeTests
                 RoutedEvent = Keyboard.KeyDownEvent,
             });
             Pump();
-            Assert.Equal(MaThemeMode.Light, toggle.Theme);
-            Assert.Equal(MaThemeMode.Light, MaTheme.Get(window.Resources));
+            Assert.That(toggle.Theme, Is.EqualTo(MaThemeMode.Light));
+            Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Light));
         }
         finally { window.Close(); }
     });
 
-    [Fact]
+    [Test]
     public void A_plain_toggle_icon_flips_its_glyph_and_name_and_raises_Toggled_without_touching_the_theme() => Sta(() =>
     {
         var toggle = new MaToggleIcon { OffGlyph = "", OnGlyph = "", OffText = "Switch to phone layout", OnText = "Switch to desktop layout" };
@@ -293,23 +292,23 @@ public sealed class MaThemeTests
             var toggled = 0;
             toggle.Toggled += (_, _) => toggled++;
             Pump();
-            Assert.False(toggle.IsChecked);
-            Assert.Equal("", toggle.Content);
-            Assert.Equal("Switch to phone layout", toggle.ToolTip);
+            Assert.That(toggle.IsChecked, Is.False);
+            Assert.That(toggle.Content, Is.EqualTo(""));
+            Assert.That(toggle.ToolTip, Is.EqualTo("Switch to phone layout"));
             var peer = UIElementAutomationPeer.CreatePeerForElement(toggle);
-            Assert.Equal("Switch to phone layout", peer.GetName());
+            Assert.That(peer.GetName(), Is.EqualTo("Switch to phone layout"));
 
             ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
             Pump();
-            Assert.True(toggle.IsChecked);
-            Assert.Equal("", toggle.Glyph);
-            Assert.Equal("Switch to desktop layout", peer.GetName());
-            Assert.Equal(1, toggled);
-            Assert.Equal(MaThemeMode.Dark, MaTheme.Get(window.Resources));
+            Assert.That(toggle.IsChecked, Is.True);
+            Assert.That(toggle.Glyph, Is.EqualTo(""));
+            Assert.That(peer.GetName(), Is.EqualTo("Switch to desktop layout"));
+            Assert.That(toggled, Is.EqualTo(1));
+            Assert.That(MaTheme.Get(window.Resources), Is.EqualTo(MaThemeMode.Dark));
 
             toggle.IsChecked = false; // set from outside (a binding): the look follows, no Toggled
-            Assert.Equal("", toggle.Glyph);
-            Assert.Equal(1, toggled);
+            Assert.That(toggle.Glyph, Is.EqualTo(""));
+            Assert.That(toggled, Is.EqualTo(1));
         }
         finally { window.Close(); }
     });

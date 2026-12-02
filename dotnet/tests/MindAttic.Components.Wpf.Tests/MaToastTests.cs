@@ -9,14 +9,14 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T30: MaToast, the notification card, and MaToastHost, the row that stacks and announces them.</summary>
 public sealed class MaToastTests
 {
-    [Fact]
+    [Test]
     public void A_toast_renders_a_themed_card_with_accent_stripe_title_body_and_dismiss_button() => Sta(h =>
     {
         var red = Brushes.Red;
@@ -29,39 +29,39 @@ public sealed class MaToastTests
         var open = (Button)toast.Template.FindName(MaToast.PartOpenButton, toast);
         var dismiss = (Button)toast.Template.FindName(MaToast.PartDismissButton, toast);
 
-        Assert.Equal(h.Window.FindResource("MaSurface"), card.Background);
-        Assert.Same(red, card.BorderBrush);
-        Assert.Same(red, stripe.Background);
-        Assert.Equal(4, stripe.ActualWidth);
-        Assert.Equal(h.Window.FindResource("MaToolButton"), dismiss.Style);
-        Assert.Equal("Build failed", ((TextBlock)toast.Template.FindName("TitleText", toast)).Text);
+        Assert.That(card.Background, Is.EqualTo(h.Window.FindResource("MaSurface")));
+        Assert.That(card.BorderBrush, Is.SameAs(red));
+        Assert.That(stripe.Background, Is.SameAs(red));
+        Assert.That(stripe.ActualWidth, Is.EqualTo(4));
+        Assert.That(dismiss.Style, Is.EqualTo(h.Window.FindResource("MaToolButton")));
+        Assert.That(((TextBlock)toast.Template.FindName("TitleText", toast)).Text, Is.EqualTo("Build failed"));
         var body = (TextBlock)toast.Template.FindName("BodyText", toast);
-        Assert.Equal("MindAttic.Vault: 3 tests failed.", body.Text);
-        Assert.Equal(32, body.MaxHeight); // two 16px lines
+        Assert.That(body.Text, Is.EqualTo("MindAttic.Vault: 3 tests failed."));
+        Assert.That(body.MaxHeight, Is.EqualTo(32)); // two 16px lines
         // The title and body are both inside the one clickable button.
-        Assert.True(open.IsAncestorOf(body));
+        Assert.That(open.IsAncestorOf(body), Is.True);
     });
 
-    [Fact]
+    [Test]
     public void The_accent_defaults_to_McAccent() => Sta(h =>
     {
         var toast = new MaToast { Title = "Hi" };
         h.Root.Children.Add(toast);
         h.Pump();
-        Assert.Equal(h.Window.FindResource("MaAccent"), toast.Accent);
+        Assert.That(toast.Accent, Is.EqualTo(h.Window.FindResource("MaAccent")));
     });
 
-    [Fact]
+    [Test]
     public void A_long_body_is_clipped_to_two_lines() => Sta(h =>
     {
         var toast = new MaToast { Title = "Long", Body = string.Join(" ", Enumerable.Repeat("words", 200)) };
         h.Root.Children.Add(toast);
         h.Pump();
         var body = (TextBlock)toast.Template.FindName("BodyText", toast);
-        Assert.Equal(32, body.ActualHeight);
+        Assert.That(body.ActualHeight, Is.EqualTo(32));
     });
 
-    [Fact]
+    [Test]
     public void Clicking_the_card_runs_Command_and_raises_Click_and_dismiss_runs_DismissCommand() => Sta(h =>
     {
         object? opened = null, dismissed = null;
@@ -77,25 +77,25 @@ public sealed class MaToastTests
         h.Pump();
 
         ClickButton((Button)toast.Template.FindName(MaToast.PartOpenButton, toast));
-        Assert.Equal("repo", opened);
-        Assert.Equal(1, clicks);
+        Assert.That(opened, Is.EqualTo("repo"));
+        Assert.That(clicks, Is.EqualTo(1));
 
         ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
-        Assert.Equal("gone", dismissed);
-        Assert.Equal(Visibility.Visible, toast.Visibility); // the command owns removal
+        Assert.That(dismissed, Is.EqualTo("gone"));
+        Assert.That(toast.Visibility, Is.EqualTo(Visibility.Visible)); // the command owns removal
     });
 
-    [Fact]
+    [Test]
     public void A_standalone_toast_with_no_dismiss_command_hides_itself() => Sta(h =>
     {
         var toast = new MaToast { Title = "Saved" };
         h.Root.Children.Add(toast);
         h.Pump();
         ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
-        Assert.Equal(Visibility.Collapsed, toast.Visibility);
+        Assert.That(toast.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
-    [Fact]
+    [Test]
     public void Accessible_names_title_help_text_body_and_dismiss_names_the_toast() => Sta(h =>
     {
         var toast = new MaToast { Title = "All quiet", Body = "Nothing is working in any CLI." };
@@ -103,15 +103,15 @@ public sealed class MaToastTests
         h.Pump();
         var open = (Button)toast.Template.FindName(MaToast.PartOpenButton, toast);
         var dismiss = (Button)toast.Template.FindName(MaToast.PartDismissButton, toast);
-        Assert.Equal("All quiet", AutomationProperties.GetName(open));
-        Assert.Equal("Nothing is working in any CLI.", AutomationProperties.GetHelpText(open));
-        Assert.Equal("Dismiss: All quiet", AutomationProperties.GetName(dismiss));
-        Assert.Equal("All quiet", UIElementAutomationPeer.CreatePeerForElement(toast).GetName());
-        Assert.True(open.Focusable && dismiss.Focusable);
-        Assert.False(toast.Focusable);
+        Assert.That(AutomationProperties.GetName(open), Is.EqualTo("All quiet"));
+        Assert.That(AutomationProperties.GetHelpText(open), Is.EqualTo("Nothing is working in any CLI."));
+        Assert.That(AutomationProperties.GetName(dismiss), Is.EqualTo("Dismiss: All quiet"));
+        Assert.That(UIElementAutomationPeer.CreatePeerForElement(toast).GetName(), Is.EqualTo("All quiet"));
+        Assert.That(open.Focusable && dismiss.Focusable, Is.True);
+        Assert.That(toast.Focusable, Is.False);
     });
 
-    [Fact]
+    [Test]
     public void A_host_builds_a_toast_per_view_model_item() => Sta(h =>
     {
         var items = new ObservableCollection<Note>
@@ -122,15 +122,15 @@ public sealed class MaToastTests
         var host = h.AddHost(items);
 
         var toasts = FindAll<MaToast>(host).ToList();
-        Assert.Equal(2, toasts.Count);
-        Assert.Equal("First", toasts[0].Title);
-        Assert.Equal("one", toasts[0].Body);
-        Assert.Same(Brushes.Orange, toasts[0].Accent);
-        Assert.Equal(h.Window.FindResource("MaAccent"), toasts[1].Accent); // no accent: the theme's
-        Assert.IsType<WrapPanel>(VisualTreeHelper.GetParent(toasts[0]));
+        Assert.That(toasts.Count, Is.EqualTo(2));
+        Assert.That(toasts[0].Title, Is.EqualTo("First"));
+        Assert.That(toasts[0].Body, Is.EqualTo("one"));
+        Assert.That(toasts[0].Accent, Is.SameAs(Brushes.Orange));
+        Assert.That(toasts[1].Accent, Is.EqualTo(h.Window.FindResource("MaAccent"))); // no accent: the theme's
+        Assert.That(VisualTreeHelper.GetParent(toasts[0]), Is.TypeOf<WrapPanel>());
     });
 
-    [Fact]
+    [Test]
     public void The_host_runs_its_commands_with_the_item() => Sta(h =>
     {
         var note = new Note("Needs you", "Waiting.", null);
@@ -143,14 +143,14 @@ public sealed class MaToastTests
 
         var toast = FindAll<MaToast>(host).Single();
         ClickButton((Button)toast.Template.FindName(MaToast.PartOpenButton, toast));
-        Assert.Same(note, opened);
+        Assert.That(opened, Is.SameAs(note));
         ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
-        Assert.Same(note, dismissed);
+        Assert.That(dismissed, Is.SameAs(note));
         h.Pump();
-        Assert.Empty(FindAll<MaToast>(host));
+        Assert.That(FindAll<MaToast>(host), Is.Empty);
     });
 
-    [Fact]
+    [Test]
     public void With_no_dismiss_command_the_host_removes_the_item_itself() => Sta(h =>
     {
         var items = new ObservableCollection<Note> { new("A", "", null), new("B", "", null) };
@@ -158,40 +158,40 @@ public sealed class MaToastTests
         var first = FindAll<MaToast>(host).First();
         ClickButton((Button)first.Template.FindName(MaToast.PartDismissButton, first));
         h.Pump();
-        Assert.Equal(["B"], items.Select(n => n.Title));
-        Assert.Single(FindAll<MaToast>(host));
+        Assert.That(items.Select(n => n.Title), Is.EqualTo(["B"]));
+        Assert.That(FindAll<MaToast>(host), Has.Exactly(1).Items);
     });
 
-    [Fact]
+    [Test]
     public void Each_new_toast_is_announced_politely_but_the_initial_ones_are_not() => Sta(h =>
     {
         var items = new ObservableCollection<Note> { new("Old", "already here", null) };
         var host = h.AddHost(items);
-        Assert.Equal(string.Empty, host.LastAnnouncement);
+        Assert.That(host.LastAnnouncement, Is.EqualTo(string.Empty));
 
         var announcer = (TextBlock)host.Template.FindName(MaToastHost.PartAnnouncer, host);
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
+        Assert.That(AutomationProperties.GetLiveSetting(announcer), Is.EqualTo(AutomationLiveSetting.Polite));
 
         items.Insert(0, new Note("Pace changed", "Now at 92% of the window.", null));
-        Assert.Equal("Pace changed. Now at 92% of the window.", host.LastAnnouncement);
-        Assert.Equal(host.LastAnnouncement, announcer.Text);
+        Assert.That(host.LastAnnouncement, Is.EqualTo("Pace changed. Now at 92% of the window."));
+        Assert.That(announcer.Text, Is.EqualTo(host.LastAnnouncement));
 
         items.Insert(0, new Note("All quiet", "", null));
-        Assert.Equal("All quiet", host.LastAnnouncement);
-        Assert.False(h.IsForeground); // M.COMP-T28: never steals the user's keyboard
+        Assert.That(host.LastAnnouncement, Is.EqualTo("All quiet"));
+        Assert.That(h.IsForeground, Is.False); // M.COMP-T28: never steals the user's keyboard
     });
 
-    [Fact]
+    [Test]
     public void The_host_is_a_named_group_and_unfocusable() => Sta(h =>
     {
         var host = h.AddHost(new ObservableCollection<Note>());
-        Assert.False(host.Focusable);
+        Assert.That(host.Focusable, Is.False);
         var peer = UIElementAutomationPeer.CreatePeerForElement(host);
-        Assert.Equal("Notifications", peer.GetName());
-        Assert.Equal(AutomationControlType.Group, peer.GetAutomationControlType());
+        Assert.That(peer.GetName(), Is.EqualTo("Notifications"));
+        Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Group));
     });
 
-    [Fact]
+    [Test]
     public void MaToast_elements_can_be_host_items_directly() => Sta(h =>
     {
         var host = new MaToastHost();
@@ -200,9 +200,9 @@ public sealed class MaToastTests
         var toast = new MaToast { Title = "Direct", Body = "item" };
         host.Items.Add(toast);
         h.Pump();
-        Assert.Equal("Direct. item", host.LastAnnouncement);
+        Assert.That(host.LastAnnouncement, Is.EqualTo("Direct. item"));
         ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
-        Assert.Empty(host.Items);
+        Assert.That(host.Items, Is.Empty);
     });
 
     // ---- harness ----

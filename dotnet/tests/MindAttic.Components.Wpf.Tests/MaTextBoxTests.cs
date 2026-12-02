@@ -8,34 +8,34 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MindAttic.Components.Wpf.Controls;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
 /// <summary>M.COMP-T34: MaTextBox's placeholder and the multi-line MaTextArea with scroll bars.</summary>
 public sealed class MaTextBoxTests
 {
-    [Fact]
+    [Test]
     public void Placeholder_shows_muted_only_while_the_box_is_empty() => Sta(window =>
     {
         var box = Add(window, "MaTextBox", b => MaTextBox.SetPlaceholder(b, "Search repos and tickets"));
         var placeholder = (TextBlock)box.Template.FindName("Placeholder", box);
 
-        Assert.Equal("Search repos and tickets", placeholder.Text);
-        Assert.Equal(Visibility.Visible, placeholder.Visibility);
-        Assert.Equal(window.FindResource("MaMuted"), placeholder.Foreground);
-        Assert.False(placeholder.IsHitTestVisible);
+        Assert.That(placeholder.Text, Is.EqualTo("Search repos and tickets"));
+        Assert.That(placeholder.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(placeholder.Foreground, Is.EqualTo(window.FindResource("MaMuted")));
+        Assert.That(placeholder.IsHitTestVisible, Is.False);
 
         box.Text = "orch";
         Pump();
-        Assert.Equal(Visibility.Collapsed, placeholder.Visibility);
+        Assert.That(placeholder.Visibility, Is.EqualTo(Visibility.Collapsed));
 
         box.Text = "";
         Pump();
-        Assert.Equal(Visibility.Visible, placeholder.Visibility);
+        Assert.That(placeholder.Visibility, Is.EqualTo(Visibility.Visible));
     });
 
-    [Fact]
+    [Test]
     public void A_click_on_the_placeholder_reaches_the_box() => Sta(window =>
     {
         var box = Add(window, "MaTextBox", b => MaTextBox.SetPlaceholder(b, "Reply to this tab"));
@@ -43,12 +43,12 @@ public sealed class MaTextBoxTests
         var centre = placeholder.TranslatePoint(new Point(placeholder.ActualWidth / 2, placeholder.ActualHeight / 2), box);
 
         var hit = box.InputHitTest(centre) as DependencyObject;
-        Assert.NotNull(hit);
-        Assert.NotSame(placeholder, hit);
-        Assert.Same(box, Ancestor<TextBox>(hit!));
+        Assert.That(hit, Is.Not.Null);
+        Assert.That(hit, Is.Not.SameAs(placeholder));
+        Assert.That(Ancestor<TextBox>(hit!), Is.SameAs(box));
     });
 
-    [Fact]
+    [Test]
     public void Placeholder_is_kept_out_of_the_accessible_name() => Sta(window =>
     {
         var named = Add(window, "MaTextBox", b =>
@@ -59,52 +59,52 @@ public sealed class MaTextBoxTests
         var unnamed = Add(window, "MaTextArea", b => MaTextBox.SetPlaceholder(b, "Opening prompt (optional)"));
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(named);
-        Assert.Equal("Search repos and tickets", peer.GetName());
-        Assert.DoesNotContain("Opening prompt", UIElementAutomationPeer.CreatePeerForElement(unnamed).GetName());
+        Assert.That(peer.GetName(), Is.EqualTo("Search repos and tickets"));
+        Assert.That(UIElementAutomationPeer.CreatePeerForElement(unnamed).GetName(), Does.Not.Contain("Opening prompt"));
         foreach (var box in new[] { named, unnamed })
         {
             var children = UIElementAutomationPeer.CreatePeerForElement(box).GetChildren() ?? [];
-            Assert.DoesNotContain(children, c => c.IsControlElement() && c.GetName().Contains(MaTextBox.GetPlaceholder(box)));
+            Assert.That(children.Any(c => c.IsControlElement() && c.GetName().Contains(MaTextBox.GetPlaceholder(box))), Is.False);
         }
     });
 
-    [Fact]
+    [Test]
     public void MaTextBox_keeps_its_scroll_bars_hidden_unless_the_host_asks() => Sta(window =>
     {
         var box = Add(window, "MaTextBox", b => { b.Height = 60; b.AcceptsReturn = true; b.Text = Lines(40); });
-        Assert.Equal(Visibility.Collapsed, Host(box).ComputedVerticalScrollBarVisibility);
+        Assert.That(Host(box).ComputedVerticalScrollBarVisibility, Is.EqualTo(Visibility.Collapsed));
 
         box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; // the Orchestrator's build log asks
         Pump();
-        Assert.Equal(Visibility.Visible, Host(box).ComputedVerticalScrollBarVisibility);
+        Assert.That(Host(box).ComputedVerticalScrollBarVisibility, Is.EqualTo(Visibility.Visible));
     });
 
-    [Fact]
+    [Test]
     public void MaTextArea_is_multi_line_and_shows_themed_scroll_bars_when_the_text_overflows() => Sta(window =>
     {
         var area = Add(window, "MaTextArea", b => b.Height = 80);
-        Assert.True(area.AcceptsReturn);
-        Assert.Equal(TextWrapping.Wrap, area.TextWrapping);
-        Assert.Equal(Visibility.Collapsed, Host(area).ComputedVerticalScrollBarVisibility);
+        Assert.That(area.AcceptsReturn, Is.True);
+        Assert.That(area.TextWrapping, Is.EqualTo(TextWrapping.Wrap));
+        Assert.That(Host(area).ComputedVerticalScrollBarVisibility, Is.EqualTo(Visibility.Collapsed));
 
         area.Text = Lines(40);
         Pump();
         var host = Host(area);
-        Assert.Equal(Visibility.Visible, host.ComputedVerticalScrollBarVisibility);
-        Assert.Equal(Visibility.Collapsed, host.ComputedHorizontalScrollBarVisibility); // wrapped text never needs one
+        Assert.That(host.ComputedVerticalScrollBarVisibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(host.ComputedHorizontalScrollBarVisibility, Is.EqualTo(Visibility.Collapsed)); // wrapped text never needs one
 
         var bar = (ScrollBar)host.Template.FindName("PART_VerticalScrollBar", host);
         var thumb = Descendant<Thumb>(bar)!;
-        Assert.Equal(window.FindResource("MaControlBorder"), ((Border)VisualTreeHelper.GetChild(thumb, 0)).Background);
-        Assert.True(bar.ActualWidth <= 12);
+        Assert.That(((Border)VisualTreeHelper.GetChild(thumb, 0)).Background, Is.EqualTo(window.FindResource("MaControlBorder")));
+        Assert.That(bar.ActualWidth <= 12, Is.True);
 
         area.TextWrapping = TextWrapping.NoWrap; // a log
         area.Text = new string('x', 400) + "\n" + Lines(40);
         Pump();
-        Assert.Equal(Visibility.Visible, Host(area).ComputedHorizontalScrollBarVisibility);
+        Assert.That(Host(area).ComputedHorizontalScrollBarVisibility, Is.EqualTo(Visibility.Visible));
     });
 
-    [Fact]
+    [Test]
     public void MaTextBox_leaves_room_below_descenders_instead_of_clipping_them() => Sta(window =>
     {
         // M.COMP-T241: MaTextBox's vertical padding was too tight (6,4) and the ScrollViewer clipped the tails
@@ -132,9 +132,8 @@ public sealed class MaTextBoxTests
             }
         }
 
-        Assert.True(lowestInk >= 0, "No rendered text found; the box drew nothing.");
-        Assert.True(lowestInk <= height - 3,
-            $"The lowest descender ink sits at row {lowestInk} of {height}: too close to (or clipped by) the bottom border.");
+        Assert.That(lowestInk >= 0, Is.True, "No rendered text found; the box drew nothing.");
+        Assert.That(lowestInk <= height - 3, Is.True, $"The lowest descender ink sits at row {lowestInk} of {height}: too close to (or clipped by) the bottom border.");
     });
 
     // ---- harness ----

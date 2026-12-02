@@ -1,6 +1,6 @@
 using System.IO;
 using System.Text.RegularExpressions;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
 
@@ -35,7 +35,7 @@ public sealed class TestWindowHygieneTests
             .Where(l => !l.line.TrimStart().StartsWith("//"))
             .SelectMany(l => Rules.Where(r => r.Pattern.IsMatch(l.line)).Select(r => $"{file}:{l.i + 1}: {r.Why}: {l.line.Trim()}"));
 
-    [Fact]
+    [Test]
     public void No_test_shows_a_window_except_off_screen_through_the_shared_helper()
     {
         var root = AppContext.BaseDirectory;
@@ -47,11 +47,11 @@ public sealed class TestWindowHygieneTests
             .Where(f => Path.GetFileName(f) is not (Helper or nameof(TestWindowHygieneTests) + ".cs"))
             .ToList();
 
-        Assert.Contains(files, f => f.EndsWith(nameof(DropdownMenuTests) + ".cs")); // the scan sees the window tests
-        Assert.Empty(files.SelectMany(f => Violations(Path.GetRelativePath(root, f), File.ReadAllText(f))));
+        Assert.That(files.Any(f => f.EndsWith(nameof(DropdownMenuTests) + ".cs")), Is.True); // the scan sees the window tests
+        Assert.That(files.SelectMany(f => Violations(Path.GetRelativePath(root, f), File.ReadAllText(f))), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public void The_scan_catches_the_windows_that_popped_up()
     {
         string[] bad =
@@ -68,7 +68,7 @@ public sealed class TestWindowHygieneTests
             "        var w = OffScreenWindow.Create(); w.ShowActivated = true;",
             "        var psi = new ProcessStartInfo(exe) { UseShellExecute = true };",
         ];
-        foreach (var line in bad) Assert.True(Violations("x.cs", line).Any(), line);
+        foreach (var line in bad) Assert.That(Violations("x.cs", line).Any(), Is.True, line);
 
         string[] fine =
         [
@@ -78,9 +78,9 @@ public sealed class TestWindowHygieneTests
             "        public Window Window { get; }",
             "        Assert.Equal(h.Window.FindResource(\"MaText\"), badge.Foreground);",
             "        h.Show(badge);",
-            "        Assert.True(now.Left >= Plot.Left);",
+            "        Assert.That(now.Left >= Plot.Left, Is.True);",
             "        var psi = new ProcessStartInfo(\"python\") { UseShellExecute = false, CreateNoWindow = true };",
         ];
-        foreach (var line in fine) Assert.False(Violations("x.cs", line).Any(), line);
+        foreach (var line in fine) Assert.That(Violations("x.cs", line).Any(), Is.False, line);
     }
 }
