@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 using MindAttic.Components.Tokens;
-using Xunit;
+using NUnit.Framework;
 
 namespace MindAttic.Components.Tokens.Tests;
 
@@ -24,37 +24,31 @@ public class XamlPaletteTests
             .ToDictionary(b => b.Key!, b => b.Color ?? throw new InvalidOperationException($"{file}: {b.Key} has no Color."));
     }
 
-    public static TheoryData<string, string> Themes => new()
-    {
-        { "Dark", "Theme.xaml" },
-        { "Light", "Light.xaml" },
-    };
-
-    [Theory]
-    [MemberData(nameof(Themes))]
+    [TestCase("Dark", "Theme.xaml")]
+    [TestCase("Light", "Light.xaml")]
     public void Every_xaml_brush_is_a_token_of_the_same_colour(string palette, string file)
     {
         var tokens = MaPalette.Get(palette);
         foreach (var (key, color) in XamlBrushes(file))
         {
-            Assert.True(tokens.Colors.ContainsKey(key), $"{file} has {key}, which isn't a token.");
-            Assert.Equal(tokens[key], MaColor.Parse(color));
+            Assert.That(tokens.Colors.ContainsKey(key), Is.True, $"{file} has {key}, which isn't a token.");
+            Assert.That(MaColor.Parse(color), Is.EqualTo(tokens[key]));
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Themes))]
+    [TestCase("Dark", "Theme.xaml")]
+    [TestCase("Light", "Light.xaml")]
     public void Every_token_is_a_xaml_brush(string palette, string file)
     {
         var brushes = XamlBrushes(file);
         var missing = MaPalette.Get(palette).Colors.Keys.Where(k => !brushes.ContainsKey(k)).ToList();
-        Assert.True(missing.Count == 0, $"{file} is missing {string.Join(", ", missing)}.");
+        Assert.That(missing.Count == 0, Is.True, $"{file} is missing {string.Join(", ", missing)}.");
     }
 
-    [Fact]
+    [Test]
     public void The_package_is_version_1()
     {
         var csproj = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Xaml", "MindAttic.Components.Tokens.csproj"));
-        Assert.Equal("1.0.0", csproj.Descendants("Version").Single().Value);
+        Assert.That(csproj.Descendants("Version").Single().Value, Is.EqualTo("1.0.0"));
     }
 }
