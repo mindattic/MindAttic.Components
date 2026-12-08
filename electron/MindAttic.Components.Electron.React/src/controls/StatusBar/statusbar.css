@@ -1,0 +1,74 @@
+/* StatusBar: a slim MaChrome bar along the window's bottom edge with muted text. */
+.ma-statusbar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ma-space-4);
+  height: 24px;
+  min-height: 24px;
+  padding: 0 var(--ma-space-3);
+  border-top: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  user-select: none;
+}
+
+.ma-statusbar__start,
+.ma-statusbar__middle,
+.ma-statusbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-width: 0;
+}
+
+.ma-statusbar__middle {
+  flex: 1;
+  justify-content: center;
+}
+
+.ma-statusbar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  height: 100%;
+  padding: 0 var(--ma-space-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ma-statusbar__item--button {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ma-statusbar__item--button:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.ma-statusbar__item--button:focus-visible {
+  outline-offset: -2px;
+}
+
+.ma-statusbar__item--good .ma-statusbar__icon {
+  color: var(--ma-good);
+}
+
+.ma-statusbar__item--warn .ma-statusbar__icon {
+  color: var(--ma-warn);
+}
+
+.ma-statusbar__item--bad {
+  color: var(--ma-bad);
+}
+
+.ma-statusbar__item--muted {
+  opacity: 0.8;
+}

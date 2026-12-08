@@ -1,0 +1,99 @@
+/* Sidebar: the app's side panel on MaChrome, its resize handle on the inner edge. */
+.ma-sidebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: 100%;
+  min-height: 0;
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  transition: width var(--ma-motion-normal) var(--ma-motion-ease-emphasized);
+}
+
+.ma-sidebar--start {
+  flex-direction: row;
+  border-right: 1px solid var(--ma-chrome-border);
+}
+
+.ma-sidebar--end {
+  flex-direction: row-reverse;
+  border-left: 1px solid var(--ma-chrome-border);
+}
+
+.ma-sidebar__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ma-sidebar__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  min-height: 36px;
+  padding: var(--ma-space-2) var(--ma-space-3);
+}
+
+.ma-sidebar__header-content {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--ma-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-sidebar--collapsed .ma-sidebar__header-content {
+  display: none;
+}
+
+.ma-sidebar__toggle {
+  flex: none;
+  width: 32px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-button);
+  background: transparent;
+  color: var(--ma-text);
+  font-size: var(--ma-text-lg);
+  cursor: pointer;
+}
+
+.ma-sidebar__toggle:hover {
+  background: var(--ma-hover);
+}
+
+.ma-sidebar__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ma-sidebar__footer {
+  padding: var(--ma-space-3);
+  border-top: 1px solid var(--ma-chrome-border);
+}
+
+/* The handle straddles the sidebar's border instead of adding a line of its own. */
+.ma-sidebar__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+}
+
+.ma-sidebar--start > .ma-sidebar__handle {
+  right: -3px;
+}
+
+.ma-sidebar--end > .ma-sidebar__handle {
+  left: -3px;
+}
+
+.ma-sidebar__handle::after {
+  background: transparent;
+}

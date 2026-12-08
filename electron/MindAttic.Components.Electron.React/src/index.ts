@@ -94,3 +94,6 @@ export {
   type TabStripProps,
 } from "./controls/TabStrip/TabStrip.js";
 export { Tabs, type TabsItem, type TabsProps } from "./controls/Tabs/Tabs.js";
+export { Sidebar, type SidebarProps } from "./controls/Sidebar/Sidebar.js";
+export { StatusBar, StatusBarItem, type StatusBarProps, type StatusBarItemProps } from "./controls/StatusBar/StatusBar.js";
+export { Splitter, type SplitterProps } from "./controls/Splitter/Splitter.js";
