@@ -521,4 +521,4 @@ _Nothing recorded yet._
 | M.COMP-T498 | 2026-12-07 | feature | open | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | — |
 | M.COMP-T499 | 2026-12-07 | feature | open | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | — |
 | M.COMP-T500 | 2026-12-07 | feature | open | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | — |
-| M.COMP-T501 | 2026-12-07 | chore | open | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | — |
+| M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
