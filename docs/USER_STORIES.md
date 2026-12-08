@@ -529,8 +529,13 @@ _Nothing recorded yet._
 | M.COMP-T506 | 2026-12-07 | feature | closed | The builder can read an app's version from a command when Directory.Build.props and vN tags are absent | 1fcb424 |
 | M.COMP-T507 | 2026-12-07 | fix | closed | A command bound in the window and shown on a native menu item runs once, not twice | 2bf2522 |
 | M.COMP-T508 | 2026-12-07 | feature | closed | Badge kinds and TabStrip statuses are registerable so apps add their own without wrappers | 7707c2b |
-| M.COMP-T509 | 2026-12-07 | feature | open | An app talks to several backends at once, each with its own discovery, lifecycle, bridge, hooks and banner | — |
+| M.COMP-T509 | 2026-12-07 | feature | closed | An app talks to several backends at once, each with its own discovery, lifecycle, bridge, hooks and banner | children done |
 | M.COMP-T510 | 2026-12-07 | feature | closed | createApp({ backends }) with per-backend discovery, supervisor, token, relay and preload transport | 917af35 |
-| M.COMP-T511 | 2026-12-07 | feature | open | createBridge({ backend }), hooks per contract, mountApp({ bridges }) and a banner per backend | — |
+| M.COMP-T511 | 2026-12-07 | feature | closed | createBridge({ backend }), hooks per contract, mountApp({ bridges }) and a banner per backend | b5aa4a8 |
 | M.COMP-T512 | 2026-12-07 | feature | open | A kit app's renderer also runs in a browser: Host session endpoint, web build preset and a shell-neutral platform API | — |
 | M.COMP-T513 | 2026-12-07 | feature | open | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | — |
+| M.COMP-T514 | 2026-12-07 | feature | open | A web build preset: static bundle, base path, browser targets, CSP as headers | — |
+| M.COMP-T515 | 2026-12-07 | feature | open | ShellApi with capability flags over Electron and browser; kit controls stop calling window.mindattic | — |
+| M.COMP-T516 | 2026-12-07 | feature | open | Secondary windows, native notifications, dropped file paths and zoom through the preload | — |
+| M.COMP-T517 | 2026-12-07 | feature | open | Preload calls to open a window on a route and to get and set zoom, saved with window state | — |
+| M.COMP-T518 | 2026-12-07 | feature | open | Preload calls for native notifications that route to a deep link, and dropped file paths | — |
