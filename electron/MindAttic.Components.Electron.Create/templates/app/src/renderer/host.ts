@@ -1,4 +1,5 @@
 import { createHostHooks } from "@mindattic/electron-react";
 import contract from "../../contract";
 
-export const { useHostState, useHostCall, useHostEvent } = createHostHooks(contract);
+/** The contract's typed hooks: host.useHostState, host.useHostCall, host.useHostEvent. */
+export const host = createHostHooks(contract);
