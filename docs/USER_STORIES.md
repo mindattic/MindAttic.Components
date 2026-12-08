@@ -325,3 +325,120 @@ _Nothing recorded yet._
 | M.COMP-T302 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | c328dc8 |
 | M.COMP-T303 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
 | M.COMP-T304 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| M.COMP-T305 | 2026-12-04 | fix | open | MaSpinner's own render thread throws unhandled when WPF composition fails (out of commit), killing the host app | — |
+| M.COMP-T306 | 2026-12-04 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| M.COMP-T307 | 2026-12-07 | feature | open | MindAttic.Components.Electron.*: a robust, reusable, extensible Electron kit (Tokens, Bridge, .NET Host, Main, React controls, Shell, Build, Testing, Gallery) every MindAttic app's Electron UI is built on (MAT-T587) | — |
+| M.COMP-T308 | 2026-12-07 | docs | closed | The kit's architecture, protocol and package boundaries are written down before code lands | children done |
+| M.COMP-T309 | 2026-12-07 | docs | closed | docs/electron/ARCHITECTURE.md: the package family, the app shape (Electron main/preload/renderer over a .NET UiHost on a JSON-RPC WebSocket), decisions and the apps in scope | ef55dd9 |
+| M.COMP-T310 | 2026-12-07 | feature | open | @mindattic/electron-tokens turns MindAttic.Components.Tokens into CSS custom properties, themes and a typed runtime theme API, so every Electron app shares the WPF and web palette from one source | — |
+| M.COMP-T311 | 2026-12-07 | feature | open | Every MaPalette colour reaches Electron as a CSS variable generated from the one tokens source | — |
+| M.COMP-T312 | 2026-12-07 | chore | closed | electron/ becomes one npm workspace with a strict TypeScript base and an empty @mindattic/electron-tokens package, and `npm run build` succeeds at electron/ | 74721133636b99570bc27dcb6b1d8d65874cb9f9 |
+| M.COMP-T313 | 2026-12-07 | chore | open | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | — |
+| M.COMP-T314 | 2026-12-07 | feature | open | The Tokens build turns palette.json into palette.css and a typed TokenName union | — |
+| M.COMP-T315 | 2026-12-07 | feature | open | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | — |
+| M.COMP-T316 | 2026-12-07 | feature | open | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | — |
+| M.COMP-T317 | 2026-12-07 | feature | open | Every web package theme and high contrast is a token set an app can switch to at runtime | — |
+| M.COMP-T318 | 2026-12-07 | feature | open | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | — |
+| M.COMP-T319 | 2026-12-07 | feature | open | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | — |
+| M.COMP-T320 | 2026-12-07 | feature | open | Membrane of Electron design tokens: its stories work together end to end | — |
+| M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
+| M.COMP-T322 | 2026-12-07 | feature | open | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | — |
+| M.COMP-T323 | 2026-12-07 | docs | open | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | — |
+| M.COMP-T324 | 2026-12-07 | feature | open | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | — |
+| M.COMP-T325 | 2026-12-07 | feature | open | The @mindattic/electron-bridge package exists with TypeScript types for every PROTOCOL.md message, code and capability | — |
+| M.COMP-T326 | 2026-12-07 | feature | open | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | — |
+| M.COMP-T327 | 2026-12-07 | feature | open | The renderer holds a live mirror of backend state from a snapshot plus JSON Patch updates, and receives named events | — |
+| M.COMP-T328 | 2026-12-07 | feature | open | StateMirror subscribes to paths, applies RFC 6902 patches by sequence with snapshot fallback, and an events emitter delivers named events | — |
+| M.COMP-T329 | 2026-12-07 | feature | open | When the backend restarts or the socket drops, the client reconnects with backoff and resumes from its last sequence | — |
+| M.COMP-T330 | 2026-12-07 | feature | open | The client reconnects with capped jittered backoff, resumes subscriptions from their last seq, and exposes an observable connection state | — |
+| M.COMP-T331 | 2026-12-07 | feature | open | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | — |
+| M.COMP-T332 | 2026-12-07 | feature | open | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | — |
+| M.COMP-T333 | 2026-12-07 | feature | open | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | — |
+| M.COMP-T334 | 2026-12-07 | feature | open | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | — |
+| M.COMP-T335 | 2026-12-07 | feature | open | An app with no .NET backend registers methods, state and events in the main process under the same protocol | — |
+| M.COMP-T336 | 2026-12-07 | feature | open | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | — |
+| M.COMP-T337 | 2026-12-07 | feature | open | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | — |
+| M.COMP-T338 | 2026-12-07 | feature | open | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | — |
+| M.COMP-T339 | 2026-12-07 | feature | open | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | — |
+| M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
+| M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
+| M.COMP-T342 | 2026-12-07 | feature | open | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | — |
+| M.COMP-T343 | 2026-12-07 | feature | open | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | — |
+| M.COMP-T344 | 2026-12-07 | feature | open | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | — |
+| M.COMP-T345 | 2026-12-07 | feature | open | Authenticated sessions call registered .NET methods with typed errors and cancellation | — |
+| M.COMP-T346 | 2026-12-07 | feature | open | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | — |
+| M.COMP-T347 | 2026-12-07 | feature | open | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | — |
+| M.COMP-T348 | 2026-12-07 | feature | open | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | — |
+| M.COMP-T349 | 2026-12-07 | feature | open | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | — |
+| M.COMP-T350 | 2026-12-07 | feature | open | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | — |
+| M.COMP-T351 | 2026-12-07 | feature | open | The host logs into MindAttic.Log and shuts down gracefully on request or signal | — |
+| M.COMP-T352 | 2026-12-07 | feature | open | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | — |
+| M.COMP-T353 | 2026-12-07 | feature | open | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | — |
+| M.COMP-T354 | 2026-12-07 | feature | open | AddContract<TMethods>() maps a generated methods interface onto the registry by its [HostMethod] names | — |
+| M.COMP-T355 | 2026-12-07 | feature | open | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | — |
+| M.COMP-T356 | 2026-12-07 | feature | open | Membrane of .NET Electron host: its stories work together end to end | — |
+| M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
+| M.COMP-T358 | 2026-12-07 | feature | open | createApp gives one instance, a locked-down window and restored window state with no app code | — |
+| M.COMP-T359 | 2026-12-07 | feature | open | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | — |
+| M.COMP-T360 | 2026-12-07 | feature | open | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | — |
+| M.COMP-T361 | 2026-12-07 | feature | open | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | — |
+| M.COMP-T362 | 2026-12-07 | feature | open | Deep links, tray, native menus and shortcuts come from declarative options | — |
+| M.COMP-T363 | 2026-12-07 | feature | open | createApp registers <app>:// (dev args included), parses second-instance and open-url links and sends a validated route event to the renderer | — |
+| M.COMP-T364 | 2026-12-07 | feature | open | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | — |
+| M.COMP-T365 | 2026-12-07 | feature | open | Apps declare global and focused shortcuts; conflicts are reported and fired shortcuts reach the renderer | — |
+| M.COMP-T366 | 2026-12-07 | feature | open | The main process finds, reuses or starts the app's backend and keeps it alive | — |
+| M.COMP-T367 | 2026-12-07 | feature | open | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | — |
+| M.COMP-T368 | 2026-12-07 | feature | open | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | — |
+| M.COMP-T369 | 2026-12-07 | feature | open | Main and renderer logs and crashes are recorded locally with no secrets | — |
+| M.COMP-T370 | 2026-12-07 | feature | open | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | — |
+| M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
+| M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
+| M.COMP-T373 | 2026-12-07 | feature | open | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | — |
+| M.COMP-T374 | 2026-12-07 | chore | open | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | — |
+| M.COMP-T375 | 2026-12-07 | feature | open | Apps bundle and run in dev with the kit's Vite presets and one CLI | — |
+| M.COMP-T376 | 2026-12-07 | feature | open | Vite presets build main (node), preload (single sandbox-safe file) and renderer (React, CSP-friendly) for any app | — |
+| M.COMP-T377 | 2026-12-07 | feature | open | The mindattic-electron CLI runs build and dev: Vite dev server, Electron launch, main restart on change | — |
+| M.COMP-T378 | 2026-12-07 | feature | open | Release builds <App>.Electron.exe into a flat folder /release copies beside the old UI | — |
+| M.COMP-T379 | 2026-12-07 | feature | open | An electron-builder preset produces an unpacked <App>.Electron.exe with asar, icon and the repo's whole-number version | — |
+| M.COMP-T380 | 2026-12-07 | feature | open | `mindattic-electron release` writes a flat Release folder with the backend publish output beside it and checks for file collisions with the old UI | — |
+| M.COMP-T381 | 2026-12-07 | feature | open | npm create @mindattic/electron-app scaffolds a complete app on the kit | — |
+| M.COMP-T382 | 2026-12-07 | feature | open | @mindattic/create-electron-app copies and fills the app template (main, preload, renderer on defineApp, contract) and the app builds | — |
+| M.COMP-T383 | 2026-12-07 | feature | open | The --dotnet flag adds a <App>.UiHost project using AddElectronHost and AddContract with the generated contract wired into its build | — |
+| M.COMP-T384 | 2026-12-07 | feature | open | Membrane of Electron build and scaffolder: its stories work together end to end | — |
+| M.COMP-T385 | 2026-12-07 | feature | open | @mindattic/electron-react core: one configurable control per kind, themed from Tokens, accessible, with host hooks | — |
+| M.COMP-T386 | 2026-12-07 | feature | open | A provider themes every control and hooks let components read and call the backend | — |
+| M.COMP-T387 | 2026-12-07 | feature | open | @mindattic/electron-react exists with KitProvider, useTheme, base CSS and the a11y primitives every control uses | — |
+| M.COMP-T388 | 2026-12-07 | feature | open | BridgeProvider plus useHostState, useHostCall, useHostEvent, useConnectionState, usePersistedState and useShortcut | — |
+| M.COMP-T389 | 2026-12-07 | feature | open | One Button control carries every variant and the WPF MaButton presets by name | — |
+| M.COMP-T390 | 2026-12-07 | feature | open | Button with variant, size, icon, toggle, busy and named presets mirroring WPF MaButton, plus IconButton and ToolButton as presets | — |
+| M.COMP-T391 | 2026-12-07 | feature | open | Text, number, select, combo, check, toggle, radio, range and chip inputs with labelled rows | — |
+| M.COMP-T392 | 2026-12-07 | feature | open | Text inputs with placeholder, clear, secret mode and number stepping, and FormRow for label, hint and error | — |
+| M.COMP-T393 | 2026-12-07 | feature | open | Select and editable Combo on shared Popover (flip positioning) and Listbox primitives | — |
+| M.COMP-T394 | 2026-12-07 | feature | open | Checkbox (with indeterminate), Toggle switch, Radio and RadioGroup, Range slider and Chip | — |
+| M.COMP-T395 | 2026-12-07 | feature | open | Tabs, tree, list, menus and toolbar with full keyboard, virtualization and drag and drop | — |
+| M.COMP-T396 | 2026-12-07 | feature | open | Tabs and a TabStrip with drag reorder, close, lock, vertical placement, trailing content and a status light | — |
+| M.COMP-T397 | 2026-12-07 | feature | open | Shared virtualization, selection and drag-and-drop primitives, and ListView built on them | — |
+| M.COMP-T398 | 2026-12-07 | feature | open | A virtualized TreeView with expand/collapse, group-expands/leaf-selects, checkboxes, dividers, aria-tree keyboard, multi-select and drag and drop | — |
+| M.COMP-T399 | 2026-12-07 | feature | open | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | — |
+| M.COMP-T400 | 2026-12-07 | feature | open | Toolbar with roving focus and overflow of items into a menu | — |
+| M.COMP-T401 | 2026-12-07 | feature | open | Title bar, sidebar, status bar and splitter make a frameless app window | — |
+| M.COMP-T402 | 2026-12-07 | feature | open | A frameless TitleBar with drag region, title, menu slot and caption buttons wired to the preload's window API | — |
+| M.COMP-T403 | 2026-12-07 | feature | open | Sidebar (collapsible, persisted width), StatusBar (left and right items) and Splitter with persisted pane sizes | — |
+| M.COMP-T404 | 2026-12-07 | feature | open | Modal and dialogs, toasts, tooltips, progress and small display pieces | — |
+| M.COMP-T405 | 2026-12-07 | feature | wont-do | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | duplicate of M.COMP-T406 (planner refiled it with its parent) |
+| M.COMP-T406 | 2026-12-07 | feature | open | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | — |
+| M.COMP-T407 | 2026-12-07 | feature | open | ToastHost with a toast() API, flipping Tooltip, ProgressBar and Spinner | — |
+| M.COMP-T408 | 2026-12-07 | feature | open | Card, EmptyState, Badge (busy, asking, idle and status kinds) and Avatar | — |
+| M.COMP-T409 | 2026-12-07 | feature | open | Membrane of React core controls: its stories work together end to end | — |
+| M.COMP-T410 | 2026-12-07 | feature | open | @mindattic/electron-shell: defineApp gives every app its frame, routing, commands, About, Settings and connection banner from contributions | — |
+| M.COMP-T411 | 2026-12-07 | feature | open | Apps and plugins contribute pages, commands, menus, panels, settings and status items as plain objects | — |
+| M.COMP-T412 | 2026-12-07 | feature | open | @mindattic/electron-shell exports defineApp, the contribution types, the merged registry and mountApp with Kit and Bridge providers | — |
+| M.COMP-T413 | 2026-12-07 | feature | wont-do | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | duplicate of M.COMP-T414 (planner refiled it with its parent) |
+| M.COMP-T414 | 2026-12-07 | feature | open | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | — |
+| M.COMP-T415 | 2026-12-07 | feature | wont-do | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | duplicate of M.COMP-T416 (planner refiled it with its parent) |
+| M.COMP-T416 | 2026-12-07 | feature | open | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | — |
+| M.COMP-T417 | 2026-12-07 | feature | wont-do | AppFrame composes TitleBar, SidebarNav, the routed page area, StatusItems, PanelHost and the toast host | duplicate of M.COMP-T418 (planner refiled it with its parent) |
+| M.COMP-T418 | 2026-12-07 | feature | open | AppFrame composes TitleBar, SidebarNav, the routed page area, StatusItems, PanelHost and the toast host | — |
+| M.COMP-T419 | 2026-12-07 | feature | open | Menu contributions render in the TitleBar and are sent to Main as the native app and tray menu model; command events come back | — |
+| M.COMP-T420 | 2026-12-07 | feature | open | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | — |
+| M.COMP-T421 | 2026-12-07 | feature | wont-do | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | duplicate of M.COMP-T420 |
