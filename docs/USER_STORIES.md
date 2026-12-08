@@ -460,7 +460,7 @@ _Nothing recorded yet._
 | M.COMP-T437 | 2026-12-07 | feature | closed | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | b2c48f9 |
 | M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
 | M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
-| M.COMP-T440 | 2026-12-07 | feature | open | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | — |
+| M.COMP-T440 | 2026-12-07 | feature | closed | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | 96cde79 |
 | M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
 | M.COMP-T442 | 2026-12-07 | feature | open | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | — |
 | M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
@@ -506,7 +506,7 @@ _Nothing recorded yet._
 | M.COMP-T483 | 2026-12-07 | feature | open | LogView: a virtualized log list with level colouring, controlled filters and row selection | — |
 | M.COMP-T484 | 2026-12-07 | feature | open | The host exits when idle, runs one instance per app, logs with a component and keeps app loggers, and serves the socket path its discovery file names | — |
 | M.COMP-T485 | 2026-12-07 | feature | closed | HostSessions raises SessionsChanged and IdleExitAfter shuts an idle host down | 7bf9fab |
-| M.COMP-T486 | 2026-12-07 | feature | open | ElectronHostOptions.SingleInstance keeps one host per app and user | — |
+| M.COMP-T486 | 2026-12-07 | feature | closed | ElectronHostOptions.SingleInstance keeps one host per app and user | cc18507 |
 | M.COMP-T487 | 2026-12-07 | feature | open | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | — |
 | M.COMP-T488 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(parse-error) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T489 | 2026-12-07 | feature | open | Main's relay connects to the socket path uihost.json names, so a host at /ui works | — |
@@ -515,3 +515,4 @@ _Nothing recorded yet._
 | M.COMP-T492 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractCallReturnsItsTypedResult — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T493 | 2026-12-07 | feature | open | Membrane of Electron kit: a scaffolded app on every kit package works end to end | — |
 | M.COMP-T494 | 2026-12-07 | chore | open | Publish MindAttic.Components.Electron.Host 2.0.0 to C:\LocalNuGet with the binder fix and lifecycle options | — |
+| M.COMP-T495 | 2026-12-07 | feature | open | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | — |
