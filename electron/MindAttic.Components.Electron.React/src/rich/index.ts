@@ -29,3 +29,21 @@ export {
 } from "./Charts/thresholds.js";
 export { Terminal, type TerminalProps, type TerminalHandle, type TerminalSize } from "./Terminal/Terminal.js";
 export { readTerminalTheme } from "./Terminal/xtermTheme.js";
+export { LogView, type LogViewProps } from "./LogView/LogView.js";
+export {
+  logLevels,
+  filterLogRows,
+  matchesLogFilter,
+  logSources,
+  formatLogTime,
+  formatLogRow,
+  type LogLevel,
+  type LogRow,
+  type LogFilter,
+} from "./LogView/filter.js";
+export {
+  useTerminalSession,
+  type TerminalSessionOptions,
+  type TerminalSessionBinding,
+} from "./Terminal/useTerminalSession.js";
+export { TerminalSession, type TerminalSessionSink } from "./Terminal/TerminalSession.js";

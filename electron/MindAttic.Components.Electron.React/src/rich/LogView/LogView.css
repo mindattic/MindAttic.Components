@@ -1,0 +1,124 @@
+/* LogView: a virtualized grid of one-line rows (time, level, source, message) in fixed columns. Each level takes a status token: the level cell carries its colour, warn and worse tint the row, fatal fills the
+   level cell. Selected rows take the accent bar as ListView rows do. */
+.ma-logview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-logview__viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ma-logview__viewport:focus-visible {
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-logview__content {
+  position: relative;
+  width: 100%;
+}
+
+.ma-logview__row {
+  --ma-logview-level: var(--ma-muted);
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 92px 48px minmax(60px, 140px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ma-space-4);
+  padding: 0 var(--ma-space-4);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.ma-logview__row:not(:has(.ma-logview__source)) {
+  grid-template-columns: 92px 48px minmax(0, 1fr);
+}
+
+.ma-logview__row:hover {
+  background: var(--ma-hover);
+}
+
+.ma-logview__row--trace {
+  --ma-logview-level: var(--ma-disabled-text);
+  color: var(--ma-muted);
+}
+
+.ma-logview__row--debug {
+  --ma-logview-level: var(--ma-other);
+}
+
+.ma-logview__row--info {
+  --ma-logview-level: var(--ma-accent);
+}
+
+.ma-logview__row--warn {
+  --ma-logview-level: var(--ma-warn);
+  background: color-mix(in srgb, var(--ma-warn) 8%, transparent);
+}
+
+.ma-logview__row--error,
+.ma-logview__row--fatal {
+  --ma-logview-level: var(--ma-bad);
+  background: color-mix(in srgb, var(--ma-bad) 10%, transparent);
+}
+
+.ma-logview__row--selected,
+.ma-logview__row--selected:hover {
+  background: var(--ma-hover-strong);
+  box-shadow: inset 3px 0 0 var(--ma-accent);
+}
+
+.ma-logview__viewport:focus-visible .ma-logview__row--active {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-logview__time {
+  color: var(--ma-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-logview__level {
+  color: var(--ma-logview-level);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+  text-transform: uppercase;
+}
+
+.ma-logview__row--fatal .ma-logview__level {
+  justify-self: start;
+  padding: 0 var(--ma-space-2);
+  border-radius: var(--ma-radius-xs);
+  background: var(--ma-bad);
+  color: var(--ma-chrome);
+}
+
+.ma-logview__source {
+  overflow: hidden;
+  color: var(--ma-muted);
+  text-overflow: ellipsis;
+}
+
+.ma-logview__message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ma-logview__empty {
+  padding: var(--ma-space-5);
+  color: var(--ma-muted);
+  text-align: center;
+}
