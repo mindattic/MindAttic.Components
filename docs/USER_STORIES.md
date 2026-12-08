@@ -546,7 +546,7 @@ _Nothing recorded yet._
 | M.COMP-T523 | 2026-12-08 | feature | closed | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | 9f30edb |
 | M.COMP-T524 | 2026-12-08 | feature | closed | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | 246f867 |
 | M.COMP-T525 | 2026-12-08 | feature | open | Top-level areas switched by a tab strip, keep-alive pages, and AppFrame slots through mountApp | — |
-| M.COMP-T526 | 2026-12-08 | feature | open | defineApp({ areas }) with per-area pages, panels and sidebar, switched by a top tab strip | — |
+| M.COMP-T526 | 2026-12-08 | feature | closed | defineApp({ areas }) with per-area pages, panels and sidebar, switched by a top tab strip | 2e5fa00 |
 | M.COMP-T527 | 2026-12-08 | feature | open | Keep-alive pages and areas, and mountApp frame slots such as sidebarFooter | — |
 | M.COMP-T528 | 2026-12-08 | feature | closed | Main relays a second binary-capable socket to a backend path through a MessagePort, token kept on the main side | 9553681 |
 | M.COMP-T529 | 2026-12-08 | feature | closed | createApp registers its protocol with the OS only when registerProtocol allows | 89cc177 |
