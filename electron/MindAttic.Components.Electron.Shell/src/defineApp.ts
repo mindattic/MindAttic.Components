@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Contributions, ShellPlugin } from "./contributions.js";
+import { menuModel } from "./menus/menuBridge.js";
 import { createRegistry, type Registry } from "./registry.js";
 
 /** An app: its own contributions plus its plugins'. */
@@ -25,12 +26,15 @@ export interface AppDefinition {
 
 /**
  * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two
- * contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page.
+ * contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page; a menu
+ * naming a parent no menu contribution has fails it the same way (UnknownMenuParentError).
  */
 export function defineApp({ name, title, icon, plugins = [], ...contributions }: AppConfig): AppDefinition {
   const registry = createRegistry([
     { name: `app "${name}"`, contributions },
     ...plugins.map((plugin) => ({ name: `plugin "${plugin.name}"`, contributions: plugin })),
   ]);
+  menuModel(registry, "app");
+  menuModel(registry, "tray");
   return { name, title: title ?? name, icon, plugins: plugins.map((plugin) => plugin.name), registry };
 }

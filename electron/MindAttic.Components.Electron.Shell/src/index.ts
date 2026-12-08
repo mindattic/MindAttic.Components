@@ -66,3 +66,11 @@ export {
   type PanelHostProps,
   type PanelsProviderProps,
 } from "./layout/PanelHost.js";
+export {
+  menuModel,
+  runCommand,
+  connectNativeMenus,
+  UnknownMenuParentError,
+  type NativeMenuOptions,
+} from "./menus/menuBridge.js";
+export { TitleBarMenu, type TitleBarMenuProps } from "./menus/TitleBarMenu.js";

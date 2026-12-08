@@ -1,5 +1,6 @@
 import { Sidebar, TitleBar } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
+import { TitleBarMenu } from "../menus/TitleBarMenu.js";
 import { PageView } from "../routing/router.js";
 import { useShell } from "../ShellContext.js";
 import { PanelHost, PanelsProvider, PanelToggles } from "./PanelHost.js";
@@ -7,7 +8,7 @@ import { SidebarNav } from "./SidebarNav.js";
 import { StatusItems } from "./StatusItems.js";
 
 export interface AppFrameProps {
-  /** The TitleBar's menu slot. */
+  /** The TitleBar's menu slot. Default: the app menu contributions (TitleBarMenu), also sent to Main as native menus. */
   readonly menu?: ReactNode;
   /** The TitleBar's actions slot, before the caption buttons. */
   readonly actions?: ReactNode;
@@ -20,7 +21,7 @@ export interface AppFrameProps {
 }
 
 /**
- * The standard layout every app gets: TitleBar (title, icon, menu), the Sidebar with the contributed pages, the routed
+ * The standard layout every app gets: TitleBar (title, icon, the contributed menus), the Sidebar with the contributed pages, the routed
  * page area with its side and bottom panels, and the StatusBar with the contributed items and a toggle per panel.
  * DialogHost and ToastHost are mounted once by ShellRoot around it.
  */
@@ -28,7 +29,7 @@ export function AppFrame({ menu, actions, sidebarFooter, notFound, persistKey = 
   const { title, icon } = useShell();
   return (
     <div className="ma-shell">
-      <TitleBar title={title} icon={icon} menu={menu} actions={actions} />
+      <TitleBar title={title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions} />
       <PanelsProvider persistKey={`${persistKey}.panels.open`}>
         <div className="ma-shell__body">
           <Sidebar label="Navigation" persistKey={`${persistKey}.sidebar`} footer={sidebarFooter}>
