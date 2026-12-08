@@ -1,0 +1,32 @@
+{
+  "name": "@mindattic/electron-gallery",
+  "productName": "MindAttic Gallery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MindAttic.Components.Electron.Gallery: a kit app built only from createApp, defineApp and the kit's controls that shows every control in every state and theme.",
+  "type": "module",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "dev": "mindattic-electron dev",
+    "build": "mindattic-electron build",
+    "release": "mindattic-electron release",
+    "typecheck": "tsc --noEmit -p src/main && tsc --noEmit -p src/preload && tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "@mindattic/electron-bridge": "1.0.0",
+    "@mindattic/electron-build": "1.0.0",
+    "@mindattic/electron-main": "1.0.0",
+    "@mindattic/electron-react": "1.0.0",
+    "@mindattic/electron-shell": "1.0.0",
+    "@mindattic/electron-tokens": "1.0.0",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}
