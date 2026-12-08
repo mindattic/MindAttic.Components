@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npm create @mindattic/electron-app <App> [options]: writes a new Electron app on the MindAttic kit (README.md).
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +42,12 @@ const usageText = `Usage: create-electron-app <App> [options]
   --exe-name <name>       The executable, without .exe. Default: <App>.Electron.
   --scheme <scheme>       The deep-link scheme (<scheme>://path opens the app). Default: the short name.
   --no-scheme             No deep-link scheme.
+  --dotnet                Add a .NET backend: <App>.UiHost (AddElectronHost, AddContract with the C# generated from
+                          contract.ts on each build), in --ui-host-dir.
+  --ui-host-dir <folder>  Where --dotnet writes <App>.UiHost. Default: <App>.UiHost beside --dir.
+  --ui-host <folder>      Use an existing UiHost project instead: Main starts its exe, and npm run contract writes
+                          the contract's C# into its Contract folder.
+                          Without --dotnet or --ui-host, main hosts the contract in-process (Node).
   --kit <folder>          A kit checkout's electron/ folder: its packages are packed into <dir>/kit and the app
                           depends on those. Default: the checkout this scaffolder runs from, when it is one.
   --kit-version <range>   Depend on the published kit packages at this version instead. Default: ^1.0.0.
@@ -67,6 +73,9 @@ const { values: flags, positionals } = (() => {
         'exe-name': { type: 'string' },
         scheme: { type: 'string' },
         'no-scheme': { type: 'boolean' },
+        dotnet: { type: 'boolean' },
+        'ui-host-dir': { type: 'string' },
+        'ui-host': { type: 'string' },
         kit: { type: 'string' },
         'kit-version': { type: 'string' },
         force: { type: 'boolean' },
@@ -89,6 +98,8 @@ if (!/^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$/.test(appName)) {
 }
 if (flags.scheme !== undefined && flags['no-scheme']) fail('--scheme and --no-scheme cannot both be given.');
 if (flags.kit !== undefined && flags['kit-version'] !== undefined) fail('--kit and --kit-version cannot both be given.');
+if (flags.dotnet && flags['ui-host'] !== undefined) fail('--dotnet and --ui-host cannot both be given.');
+if (flags['ui-host-dir'] !== undefined && !flags.dotnet) fail('--ui-host-dir needs --dotnet.');
 
 const shortName = flags.name ?? appName.split('.').at(-1).toLowerCase();
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(shortName)) fail(`--name "${shortName}" must be lower-case letters, digits and dashes.`);
@@ -100,6 +111,27 @@ if (/[\\/:*?"<>|]/.test(exeName) || exeName.endsWith('.exe')) fail(`--exe-name "
 const contractName = appName.split('.').map((part) => part[0].toUpperCase() + part.slice(1)).join('');
 const target = resolve(flags.dir ?? appName);
 
+/** Forward slashes, for paths written into TypeScript and package.json. */
+const slashed = (path) => path.replaceAll('\\', '/');
+
+/** The .NET backend: its project folder, exe name and target framework; undefined for none. */
+function uiHost() {
+  if (flags.dotnet) {
+    const folder = resolve(flags['ui-host-dir'] ?? join(dirname(target), `${appName}.UiHost`));
+    return { folder, exe: `${appName}.UiHost`, targetFramework: 'net10.0', generated: true };
+  }
+  if (flags['ui-host'] === undefined) return undefined;
+  const folder = resolve(flags['ui-host']);
+  const project = existsSync(folder) ? readdirSync(folder).find((name) => name.endsWith('.csproj')) : undefined;
+  if (!project) fail(`--ui-host ${folder} holds no .csproj.`);
+  const text = readFileSync(join(folder, project), 'utf8');
+  const exe = /<AssemblyName>([^<]+)<\/AssemblyName>/.exec(text)?.[1] ?? project.slice(0, -'.csproj'.length);
+  const targetFramework = /<TargetFramework>([^<]+)<\/TargetFramework>/.exec(text)?.[1];
+  if (!targetFramework) fail(`${join(folder, project)} names no single <TargetFramework>.`);
+  return { folder, exe, targetFramework, generated: false };
+}
+const backend = uiHost();
+
 const values = {
   __APP__: appName,
   __NAME__: shortName,
@@ -109,12 +141,19 @@ const values = {
   __EXE__: exeName,
   __CONTRACT__: contractName,
   __PACKAGE__: exeName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-'),
+  __SCHEME__: scheme,
+  __UIHOST_EXE__: backend && backend.exe !== `${appName}.UiHost` ? `${backend.exe}.exe` : undefined,
+  __UIHOST_DEV_PATH__: backend
+    ? slashed(relative(target, join(backend.folder, 'bin', 'Debug', backend.targetFramework, `${backend.exe}.exe`)))
+    : undefined,
+  __ELECTRON_DIR__: backend ? relative(backend.folder, target) : undefined,
 };
 
-/** Fills the placeholders; a line naming __SCHEME__ is dropped when the app has no scheme. */
+/** Fills the placeholders; a line naming one with no value (no scheme, the default exe name) is dropped. */
 function fill(text) {
-  const lines = text.split('\n').filter((line) => scheme !== undefined || !line.includes('__SCHEME__'));
-  return lines.join('\n').replace(/__[A-Z_]+__/g, (key) => (key === '__SCHEME__' ? scheme : (values[key] ?? key)));
+  const unset = Object.keys(values).filter((key) => values[key] === undefined);
+  const lines = text.split('\n').filter((line) => !unset.some((key) => line.includes(key)));
+  return lines.join('\n').replace(/__[A-Z_]+__/g, (key) => values[key] ?? key);
 }
 
 function copyTemplate(from, to) {
@@ -142,10 +181,11 @@ function kitFolder() {
   return undefined;
 }
 
-/** Runs npm; on Windows as one quoted command line through the shell, since npm is npm.cmd there. */
+/** Runs npm's own CLI script with this Node (npm create sets npm_execpath), so no shell or npm.cmd is involved. */
 function npm(args, cwd) {
-  if (process.platform !== 'win32') return execFileSync('npm', args, { cwd, encoding: 'utf8' });
-  return execSync(['npm', ...args].map((arg) => `"${arg}"`).join(' '), { cwd, encoding: 'utf8' });
+  const cli = process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  if (!existsSync(cli)) return execFileSync('npm', args, { cwd, encoding: 'utf8' });
+  return execFileSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
 }
 
 /** Packs each kit package into <target>/kit and returns its file: dependency spec. */
@@ -163,12 +203,15 @@ function packKit(folder) {
   return specs;
 }
 
-if (existsSync(target) && readdirSync(target).length > 0 && !flags.force) {
-  fail(`${target} is not empty; pass --force to write into it.`);
+for (const folder of [target, ...(backend?.generated ? [backend.folder] : [])]) {
+  if (existsSync(folder) && readdirSync(folder).length > 0 && !flags.force) {
+    fail(`${folder} is not empty; pass --force to write into it.`);
+  }
 }
 
 copyTemplate(join(templates, 'app'), target);
-writeFilled('main/node.ts', join(target, 'src', 'main', 'index.ts'));
+writeFilled(backend ? 'main/uihost.ts' : 'main/node.ts', join(target, 'src', 'main', 'index.ts'));
+if (backend?.generated) copyTemplate(join(templates, 'uihost'), backend.folder);
 
 const kit = kitFolder();
 const kitSpecs = kit
@@ -177,6 +220,7 @@ const kitSpecs = kit
 const packageFile = join(target, 'package.json');
 const pkg = JSON.parse(readFileSync(packageFile, 'utf8'));
 pkg.devDependencies = Object.fromEntries(Object.entries({ ...kitSpecs, ...toolPackages }).sort(([a], [b]) => a.localeCompare(b)));
+if (backend) pkg.scripts.contract = `mindattic-contract contract.ts --out ${slashed(relative(target, join(backend.folder, 'Contract')))}`;
 writeFileSync(packageFile, `${JSON.stringify(pkg, null, 2)}\n`);
 
 const shown = relative(process.cwd(), target) || '.';
@@ -185,3 +229,11 @@ console.log('');
 console.log(`  cd ${shown}`);
 console.log('  npm install');
 console.log('  npm run build      (npm run dev to run it, npm run release for the Release folder)');
+if (backend?.generated) {
+  console.log(`  dotnet build ${slashed(relative(target, backend.folder))}   (generates its Contract/*.g.cs from contract.ts first)`);
+} else if (backend) {
+  console.log('');
+  console.log(`Main starts ${backend.exe}. npm run contract writes ${contractName}.Contract.g.cs and ${contractName}.Methods.g.cs`);
+  console.log(`into its Contract folder: implement I${contractName}Methods and register it with`);
+  console.log(`builder.AddContract<I${contractName}Methods, YourMethods>() before app.MapElectronHost().`);
+}
