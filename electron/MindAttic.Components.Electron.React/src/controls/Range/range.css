@@ -1,0 +1,119 @@
+/* Range (WPF MaSlider): a 4px MaSurface rail in MaControlBorder, filled with MaAccent up to a round thumb.
+   --ma-range-fill is the filled share, set by the component. Vertical runs bottom (min) to top (max). */
+.ma-range {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-6);
+  --ma-range-track: var(--ma-accent);
+}
+
+.ma-range--horizontal {
+  min-width: 120px;
+}
+
+.ma-range--vertical {
+  flex-direction: column-reverse;
+  min-height: 120px;
+}
+
+.ma-range__input {
+  flex: 1 1 auto;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.ma-range--horizontal .ma-range__input {
+  height: 18px;
+}
+
+.ma-range--vertical .ma-range__input {
+  width: 18px;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+
+.ma-range__input::-webkit-slider-runnable-track {
+  border: 1px solid var(--ma-control-border);
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ma-range-track) var(--ma-range-fill), var(--ma-surface) var(--ma-range-fill));
+}
+
+.ma-range--horizontal .ma-range__input::-webkit-slider-runnable-track {
+  height: 4px;
+}
+
+.ma-range--vertical .ma-range__input::-webkit-slider-runnable-track {
+  width: 4px;
+  background: linear-gradient(to top, var(--ma-range-track) var(--ma-range-fill), var(--ma-surface) var(--ma-range-fill));
+}
+
+.ma-range__input::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ma-surface);
+  border-radius: 50%;
+  background: var(--ma-range-track);
+  appearance: none;
+  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-range--horizontal .ma-range__input::-webkit-slider-thumb {
+  margin-top: -5px;
+}
+
+.ma-range--vertical .ma-range__input::-webkit-slider-thumb {
+  margin-left: -5px;
+}
+
+.ma-range__input:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.ma-range__input::-moz-range-track {
+  height: 4px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: 2px;
+  background: var(--ma-surface);
+}
+
+.ma-range__input::-moz-range-progress {
+  height: 4px;
+  background: var(--ma-range-track);
+}
+
+.ma-range__input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ma-surface);
+  border-radius: 50%;
+  background: var(--ma-range-track);
+}
+
+.ma-range--invalid {
+  --ma-range-track: var(--ma-bad);
+}
+
+.ma-range--disabled {
+  --ma-range-track: var(--ma-disabled-text);
+  opacity: 0.5;
+}
+
+.ma-range--disabled .ma-range__input {
+  cursor: default;
+}
+
+.ma-range__value {
+  min-width: 56px;
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ma-range--vertical .ma-range__value {
+  min-width: 0;
+  text-align: center;
+}

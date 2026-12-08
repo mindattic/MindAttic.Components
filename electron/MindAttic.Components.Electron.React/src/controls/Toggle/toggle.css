@@ -1,0 +1,92 @@
+/* Toggle: a 36 by 20 track that fills MaAccent when on, with a thumb that slides across. */
+.ma-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  min-height: 24px;
+  color: var(--ma-text);
+  cursor: pointer;
+}
+
+.ma-toggle__track {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 20px;
+}
+
+.ma-toggle__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1px solid var(--ma-field-border);
+  border-radius: var(--ma-radius-badge);
+  background: var(--ma-surface);
+  appearance: none;
+  cursor: inherit;
+  transition:
+    background-color var(--ma-motion-normal) var(--ma-motion-ease-standard),
+    border-color var(--ma-motion-normal) var(--ma-motion-ease-standard);
+}
+
+.ma-toggle__input:focus-visible {
+  outline-offset: 2px;
+}
+
+.ma-toggle:hover .ma-toggle__input {
+  border-color: var(--ma-text);
+}
+
+.ma-toggle__thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ma-text);
+  pointer-events: none;
+  transition: transform var(--ma-motion-normal) var(--ma-motion-ease-emphasized);
+}
+
+.ma-toggle--on .ma-toggle__input,
+.ma-toggle--on:hover .ma-toggle__input {
+  border-color: var(--ma-accent);
+  background: var(--ma-accent);
+}
+
+.ma-toggle--on .ma-toggle__thumb {
+  background: var(--ma-on-accent);
+  transform: translateX(16px);
+}
+
+.ma-toggle--invalid .ma-toggle__input {
+  border-color: var(--ma-bad);
+}
+
+.ma-toggle--disabled {
+  color: var(--ma-disabled-text);
+  cursor: default;
+}
+
+.ma-toggle--disabled .ma-toggle__input,
+.ma-toggle--disabled:hover .ma-toggle__input {
+  border-color: var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.ma-toggle--disabled .ma-toggle__thumb {
+  background: var(--ma-disabled-text);
+}
+
+.ma-toggle--disabled.ma-toggle--on .ma-toggle__input {
+  border-color: var(--ma-accent-disabled);
+  background: var(--ma-accent-disabled);
+}
+
+.ma-toggle--disabled.ma-toggle--on .ma-toggle__thumb {
+  background: var(--ma-on-accent-disabled);
+}

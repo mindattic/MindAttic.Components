@@ -1,0 +1,80 @@
+/* Radio and RadioGroup: an 18px circle outlined in MaFieldBorder with an MaAccent dot when chosen. */
+.ma-radio-group {
+  display: flex;
+  gap: var(--ma-space-3);
+}
+
+.ma-radio-group--vertical {
+  flex-direction: column;
+}
+
+.ma-radio-group--horizontal {
+  flex-wrap: wrap;
+  gap: var(--ma-space-8);
+}
+
+.ma-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  min-height: 24px;
+  color: var(--ma-text);
+  cursor: pointer;
+}
+
+.ma-radio__input {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--ma-field-border);
+  border-radius: 50%;
+  background: var(--ma-surface);
+  appearance: none;
+  cursor: inherit;
+  transition: border-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-radio__input::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ma-accent);
+  transform: scale(0);
+  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-emphasized);
+}
+
+.ma-radio:hover .ma-radio__input {
+  border-color: var(--ma-text);
+}
+
+.ma-radio--checked .ma-radio__input,
+.ma-radio--checked:hover .ma-radio__input {
+  border-color: var(--ma-accent);
+}
+
+.ma-radio--checked .ma-radio__input::before {
+  transform: scale(1);
+}
+
+.ma-radio--invalid .ma-radio__input {
+  border-color: var(--ma-bad);
+}
+
+.ma-radio--disabled {
+  color: var(--ma-disabled-text);
+  cursor: default;
+}
+
+.ma-radio--disabled .ma-radio__input,
+.ma-radio--disabled:hover .ma-radio__input {
+  border-color: var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.ma-radio--disabled .ma-radio__input::before {
+  background: var(--ma-disabled-text);
+}

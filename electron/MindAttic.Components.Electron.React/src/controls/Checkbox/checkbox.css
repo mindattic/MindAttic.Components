@@ -1,0 +1,77 @@
+/* Checkbox (WPF MaCheck): an 18px MaSurface box outlined in MaFieldBorder that fills MaAccent with an MaOnAccent
+   check, or a dash when indeterminate. The native input covers the box, so clicks, Space and labels are native. */
+.ma-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  min-height: 24px;
+  color: var(--ma-text);
+  cursor: pointer;
+}
+
+.ma-check__box {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+.ma-check__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1px solid var(--ma-field-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-surface);
+  appearance: none;
+  cursor: inherit;
+  transition:
+    background-color var(--ma-motion-fast) var(--ma-motion-ease-standard),
+    border-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-check:hover .ma-check__input {
+  border-color: var(--ma-text);
+}
+
+.ma-check--checked .ma-check__input,
+.ma-check--mixed .ma-check__input {
+  border-color: var(--ma-accent);
+  background: var(--ma-accent);
+}
+
+.ma-check--invalid .ma-check__input {
+  border-color: var(--ma-bad);
+}
+
+.ma-check__glyph {
+  position: absolute;
+  inset: 0;
+  color: var(--ma-on-accent);
+  font-size: var(--ma-text-sm);
+  pointer-events: none;
+}
+
+.ma-check--disabled {
+  color: var(--ma-disabled-text);
+  cursor: default;
+}
+
+.ma-check--disabled .ma-check__input,
+.ma-check--disabled:hover .ma-check__input {
+  border-color: var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.ma-check--disabled.ma-check--checked .ma-check__input,
+.ma-check--disabled.ma-check--mixed .ma-check__input {
+  background: var(--ma-accent-disabled);
+  border-color: var(--ma-accent-disabled);
+}
+
+.ma-check--disabled .ma-check__glyph {
+  color: var(--ma-on-accent-disabled);
+}

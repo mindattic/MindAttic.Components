@@ -1,0 +1,94 @@
+/* Chip: the WPF pill look (MaPillChoice items) small enough for tags and filters. Hover tints it, selected fills it
+   with MaAccent, and the remove button sits inside its right end. */
+.ma-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-pill);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+  vertical-align: middle;
+  transition:
+    background-color var(--ma-motion-fast) var(--ma-motion-ease-standard),
+    border-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-chip__main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  margin: 0;
+  padding: var(--ma-space-1) var(--ma-space-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.ma-chip--interactive .ma-chip__main {
+  cursor: pointer;
+}
+
+.ma-chip--interactive:hover:not(.ma-chip--disabled) {
+  background: var(--ma-hover);
+}
+
+.ma-chip--removable .ma-chip__main {
+  padding-right: var(--ma-space-1);
+}
+
+.ma-chip__icon {
+  color: var(--ma-muted);
+}
+
+.ma-chip--selected,
+.ma-chip--selected:hover:not(.ma-chip--disabled) {
+  border-color: var(--ma-accent);
+  background: var(--ma-accent);
+  color: var(--ma-on-accent);
+}
+
+.ma-chip--selected .ma-chip__icon {
+  color: inherit;
+}
+
+.ma-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 var(--ma-space-2) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.ma-chip__remove:hover:not(:disabled) {
+  background: var(--ma-hover-strong);
+  opacity: 1;
+}
+
+.ma-chip--disabled {
+  border-color: var(--ma-chrome-border);
+  color: var(--ma-disabled-text);
+}
+
+.ma-chip--disabled .ma-chip__main,
+.ma-chip--disabled .ma-chip__remove {
+  cursor: default;
+}
+
+.ma-chip--disabled.ma-chip--selected {
+  border-color: var(--ma-accent-disabled);
+  background: var(--ma-accent-disabled);
+  color: var(--ma-on-accent-disabled);
+}
