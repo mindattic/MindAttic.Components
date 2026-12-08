@@ -1,0 +1,211 @@
+/* TabStrip: the WPF MaTabControl look. Flat labels on the chrome; the selected tab is lifted onto the surface and
+   underlined in its own accent (--ma-tab-accent, default --ma-accent). Placed left, the tabs stack down a sidebar
+   column and the accent bar moves to the left edge. A drag shows the drop indicator before or after a tab. */
+.ma-tabstrip {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.ma-tabstrip__list {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.ma-tabstrip__trailing {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--ma-space-2);
+}
+
+.ma-tabstrip--left {
+  flex-direction: column;
+  border-right: 1px solid var(--ma-chrome-border);
+  border-bottom: 0;
+}
+
+.ma-tabstrip--left .ma-tabstrip__list {
+  flex-direction: column;
+  overflow: hidden auto;
+}
+
+.ma-tabstrip--left .ma-tabstrip__trailing {
+  padding: var(--ma-space-2) 0;
+}
+
+.ma-tab {
+  --ma-tab-accent: var(--ma-accent);
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ma-space-3);
+  max-width: 240px;
+  padding: var(--ma-space-3) var(--ma-space-5);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-md);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--ma-motion-fast) var(--ma-motion-ease-standard),
+    color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-tab:hover:not(.ma-tab--disabled) {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.ma-tab--selected,
+.ma-tab--selected:hover:not(.ma-tab--disabled) {
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  box-shadow: inset 0 -2px 0 var(--ma-tab-accent);
+}
+
+.ma-tabstrip--left .ma-tab--selected {
+  box-shadow: inset 3px 0 0 var(--ma-tab-accent);
+}
+
+.ma-tab--disabled {
+  color: var(--ma-disabled-text);
+  cursor: default;
+}
+
+.ma-tab:focus-visible {
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-tab--dragging {
+  opacity: 0.5;
+}
+
+.ma-tab--drop-before::before,
+.ma-tab--drop-after::before {
+  position: absolute;
+  top: var(--ma-space-1);
+  bottom: var(--ma-space-1);
+  width: 2px;
+  background: var(--ma-panel-drop-indicator);
+  content: "";
+}
+
+.ma-tab--drop-before::before {
+  left: -1px;
+}
+
+.ma-tab--drop-after::before {
+  right: -1px;
+}
+
+.ma-tabstrip--left .ma-tab--drop-before::before,
+.ma-tabstrip--left .ma-tab--drop-after::before {
+  right: var(--ma-space-1);
+  left: var(--ma-space-1);
+  width: auto;
+  height: 2px;
+}
+
+.ma-tabstrip--left .ma-tab--drop-before::before {
+  top: -1px;
+  bottom: auto;
+}
+
+.ma-tabstrip--left .ma-tab--drop-after::before {
+  top: auto;
+  bottom: -1px;
+}
+
+.ma-tab__status {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ma-tab__status--good {
+  background: var(--ma-good);
+}
+
+.ma-tab__status--warning {
+  background: var(--ma-warn);
+}
+
+.ma-tab__status--bad {
+  background: var(--ma-bad);
+}
+
+.ma-tab__status--other {
+  background: var(--ma-other);
+}
+
+.ma-tab__icon {
+  width: 16px;
+}
+
+.ma-tab__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ma-tab__trailing {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-tab__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: calc(-1 * var(--ma-space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.ma-tab:hover .ma-tab__close,
+.ma-tab--selected .ma-tab__close,
+.ma-tab:focus-visible .ma-tab__close {
+  opacity: 0.75;
+}
+
+.ma-tab__close:hover:not(:disabled) {
+  background: var(--ma-hover-strong);
+  opacity: 1;
+}
+
+.ma-tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ma-tabs--left {
+  flex-direction: row;
+}
+
+.ma-tabs__panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--ma-surface);
+}
+
+.ma-tabs__panel:focus-visible {
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
