@@ -1,0 +1,64 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import electronBuilder, { type Configuration } from "electron-builder";
+import { readRepoVersion, type RepoVersion } from "./version.js";
+
+export { findRepoRoot, parseWholeVersion, readRepoVersion, type RepoVersion } from "./version.js";
+
+export interface BuilderPresetOptions {
+  /** The app folder (holding package.json and dist/). Default: the current directory. */
+  root?: string;
+  /** `<App>`: the exe is `<App>.Electron.exe`. Default: package.json productName. */
+  appName?: string;
+  /** Default: the repo's whole-number version (readRepoVersion). */
+  version?: RepoVersion;
+  /** The Windows icon (.ico), relative to root. Default: build/icon.ico when it exists. */
+  icon?: string;
+  /** Default: com.mindattic.<app name, lower case>. */
+  appId?: string;
+  /** Where electron-builder writes, relative to root. Default: artifacts/electron-builder. */
+  outDir?: string;
+  /** Merged over the preset last. */
+  config?: Configuration;
+}
+
+/** package.json productName of the app at `root`; throws when it has none. */
+export function readAppName(root: string): string {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { productName?: string };
+  if (!pkg.productName) {
+    throw new Error(`${join(root, "package.json")} has no productName; set it (or appName in the config) to <App>.`);
+  }
+  return pkg.productName;
+}
+
+/**
+ * electron-builder config for an unpacked Windows build: `<App>.Electron.exe` with dist/ in an asar, the app's icon,
+ * and the repo's whole-number version as the package version and the exe's file version.
+ */
+export function builderPreset(options: BuilderPresetOptions = {}): Configuration {
+  const root = resolve(options.root ?? process.cwd());
+  const appName = options.appName ?? readAppName(root);
+  const version = options.version ?? readRepoVersion(root);
+  const icon = options.icon ?? (existsSync(join(root, "build", "icon.ico")) ? "build/icon.ico" : undefined);
+  const preset: Configuration = {
+    appId: options.appId ?? `com.mindattic.${appName.toLowerCase()}`,
+    productName: appName,
+    executableName: `${appName}.Electron`,
+    directories: { output: options.outDir ?? "artifacts/electron-builder", buildResources: "build" },
+    files: ["dist/**/*", "package.json"],
+    asar: true,
+    extraMetadata: { version: version.semver },
+    buildVersion: version.semver,
+    win: { target: [{ target: "dir", arch: ["x64"] }], ...(icon ? { icon } : {}) },
+  };
+  return { ...preset, ...options.config };
+}
+
+/** Runs electron-builder with the preset and returns the unpacked folder holding `<App>.Electron.exe`. */
+export async function buildUnpacked(options: BuilderPresetOptions = {}): Promise<string> {
+  const root = resolve(options.root ?? process.cwd());
+  const config = builderPreset({ ...options, root });
+  const { build, Platform, Arch } = electronBuilder;
+  await build({ projectDir: root, config, targets: Platform.WINDOWS.createTarget("dir", Arch.x64) });
+  return resolve(root, config.directories?.output ?? "artifacts/electron-builder", "win-unpacked");
+}

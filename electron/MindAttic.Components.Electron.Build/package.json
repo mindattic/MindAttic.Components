@@ -1,7 +1,7 @@
 {
   "name": "@mindattic/electron-build",
   "version": "1.0.0",
-  "description": "Shared build config for the MindAttic Electron kit and its apps: strict tsconfig presets, the ESLint flat config, the Prettier config and Vite presets for main, preload and renderer.",
+  "description": "Shared build config for the MindAttic Electron kit and its apps: strict tsconfig presets, the ESLint flat config, the Prettier config, Vite presets for main, preload and renderer, and the electron-builder preset for <App>.Electron.exe.",
   "type": "module",
   "exports": {
     "./tsconfig": "./tsconfig/base.json",
@@ -14,6 +14,10 @@
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "import": "./dist/vite/index.js"
+    },
+    "./builder": {
+      "types": "./dist/builder/config.d.ts",
+      "import": "./dist/builder/config.js"
     },
     "./package.json": "./package.json"
   },
@@ -36,6 +40,7 @@
     "@eslint/js": "9.39.5",
     "@types/node": "24.19.4",
     "@vitejs/plugin-react": "6.3.1",
+    "electron-builder": "26.18.0",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-react": "7.37.5",
