@@ -349,8 +349,8 @@ _Nothing recorded yet._
 | M.COMP-T326 | 2026-12-07 | feature | closed | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | b9bac6a |
 | M.COMP-T327 | 2026-12-07 | feature | closed | The renderer holds a live mirror of backend state from a snapshot plus JSON Patch updates, and receives named events | children done |
 | M.COMP-T328 | 2026-12-07 | feature | closed | StateMirror subscribes to paths, applies RFC 6902 patches by sequence with snapshot fallback, and an events emitter delivers named events | b9e2036 |
-| M.COMP-T329 | 2026-12-07 | feature | open | When the backend restarts or the socket drops, the client reconnects with backoff and resumes from its last sequence | — |
-| M.COMP-T330 | 2026-12-07 | feature | open | The client reconnects with capped jittered backoff, resumes subscriptions from their last seq, and exposes an observable connection state | — |
+| M.COMP-T329 | 2026-12-07 | feature | closed | When the backend restarts or the socket drops, the client reconnects with backoff and resumes from its last sequence | children done |
+| M.COMP-T330 | 2026-12-07 | feature | closed | The client reconnects with capped jittered backoff, resumes subscriptions from their last seq, and exposes an observable connection state | 21a1e3b |
 | M.COMP-T331 | 2026-12-07 | feature | open | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | — |
 | M.COMP-T332 | 2026-12-07 | feature | open | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | — |
 | M.COMP-T333 | 2026-12-07 | feature | open | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | — |
@@ -452,3 +452,5 @@ _Nothing recorded yet._
 | M.COMP-T429 | 2026-12-07 | feature | open | AboutPage with app, backend, protocol, Electron and kit versions and Copy diagnostics, under Help and the palette | — |
 | M.COMP-T430 | 2026-12-07 | feature | open | A banner shows while the backend is connecting, reconnecting or down, offers retry and clears itself on resume | — |
 | M.COMP-T431 | 2026-12-07 | feature | open | ConnectionBanner for connecting, reconnecting and down states with Retry, mounted by AppFrame | — |
+| M.COMP-T432 | 2026-12-07 | feature | open | @mindattic/electron-react rich controls: MarkdownView, Terminal, Charts, NotificationCenter, DataGrid, PropertyGrid and dockable panes under the ./rich entry | — |
+| M.COMP-T433 | 2026-12-07 | feature | open | @mindattic/electron-testing: Playwright-for-Electron fixtures and a fake Host speaking the Bridge protocol, so apps test their UI without their real backend | — |
