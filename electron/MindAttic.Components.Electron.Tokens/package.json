@@ -11,7 +11,8 @@
       "import": "./dist/index.js"
     },
     "./palette.css": "./dist/palette.css",
-    "./scale.css": "./dist/scale.css"
+    "./scale.css": "./dist/scale.css",
+    "./themes/*.css": "./dist/themes/*.css"
   },
   "files": [
     "dist"
@@ -20,7 +21,7 @@
     "*.css"
   ],
   "scripts": {
-    "prebuild": "node scripts/generate.mjs",
+    "prebuild": "node scripts/generate.mjs && node scripts/import-web-themes.mjs",
     "build": "tsc -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   }

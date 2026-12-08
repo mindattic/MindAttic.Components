@@ -1,0 +1,53 @@
+{
+  "name": "cyberspace",
+  "label": "Cyberspace",
+  "kind": "dark",
+  "source": "web/themes/Cyberspace/theme.css",
+  "tokens": {
+    "MaChrome": "#07090b",
+    "MaSurface": "rgba(10, 14, 18, 0.78)",
+    "MaHover": "rgba(255, 255, 255, 0.03)",
+    "MaHoverStrong": "rgba(255, 255, 255, 0.04)",
+    "MaChromeBorder": "rgba(214, 221, 226, 0.18)",
+    "MaText": "#d6dde2",
+    "MaMuted": "#8a949c",
+    "MaRec": "#FF7A7D",
+    "MaStar": "#F5C542",
+    "MaAccent": "#ff8c00",
+    "MaAccentHover": "#ffb347",
+    "MaOnAccent": "#07090b",
+    "MaTileHover": "#ff8c00",
+    "MaAccentBorder": "#ffb347",
+    "MaAccentDisabled": "#3A4A5C",
+    "MaOnAccentDisabled": "#9AA7B4",
+    "MaControlBorder": "rgba(214, 221, 226, 0.18)",
+    "MaFieldBorder": "rgba(214, 221, 226, 0.18)",
+    "MaFocus": "#ffd089",
+    "MaDisabledText": "#7A7C85",
+    "MaGood": "#2FBF71",
+    "MaWarn": "#F5A524",
+    "MaBad": "#FF7A7D",
+    "MaOther": "#B48CFF",
+    "MaLink": "#ffb347",
+    "MaChartGrid": "rgba(214, 221, 226, 0.14)",
+    "MaBackdrop": "#00000099",
+    "MaPanelDropIndicator": "#ff8c00"
+  },
+  "fromPalette": [
+    "MaRec",
+    "MaStar",
+    "MaAccentDisabled",
+    "MaOnAccentDisabled",
+    "MaDisabledText",
+    "MaGood",
+    "MaWarn",
+    "MaBad",
+    "MaOther",
+    "MaBackdrop"
+  ],
+  "unmapped": [
+    "--content-bg",
+    "--code-border",
+    "--max-width"
+  ]
+}

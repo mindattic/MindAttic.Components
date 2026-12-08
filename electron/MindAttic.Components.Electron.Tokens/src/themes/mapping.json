@@ -1,0 +1,62 @@
+{
+  "$comment": "How each web/themes/<Name> palette becomes the --ma-* tokens. 'palettes' maps a MaPalette name to the web variable that fills it; a theme uses the palette named in 'themes' (default 'web'). A token with no mapping takes the MaPalette value for the theme's kind (dark or light, from its MaChrome luminance). 'skip' names web themes the kit does not import. 'forcedColors' is MindAttic.Components.Wpf/Controls/MaHighContrast.cs: each role's tokens take that CSS system colour under forced-colors.",
+  "skip": {
+    "Dark": "MaPalette.Dark is the kit's dark theme (palette.css).",
+    "Light": "MaPalette.Light is the kit's light theme (palette.css)."
+  },
+  "themes": {
+    "Cyberspace": "cyberspace"
+  },
+  "palettes": {
+    "web": {
+      "MaChrome": "--bg",
+      "MaSurface": "--bg2",
+      "MaHover": "--bg3",
+      "MaHoverStrong": "--tag-bg",
+      "MaChromeBorder": "--border",
+      "MaText": "--text",
+      "MaMuted": "--text2",
+      "MaDisabledText": "--text3",
+      "MaAccent": "--accent",
+      "MaAccentHover": "--accent2",
+      "MaOnAccent": "--tag-hover-text",
+      "MaTileHover": "--tag-hover-bg",
+      "MaAccentBorder": "--tag-border",
+      "MaControlBorder": "--rule",
+      "MaFieldBorder": "--rule",
+      "MaFocus": "--accent2",
+      "MaLink": "--tag-text",
+      "MaChartGrid": "--border",
+      "MaPanelDropIndicator": "--accent"
+    },
+    "cyberspace": {
+      "MaChrome": "--bg",
+      "MaSurface": "--card-bg",
+      "MaHover": "--table-stripe",
+      "MaHoverStrong": "--code-bg",
+      "MaChromeBorder": "--border",
+      "MaText": "--fg",
+      "MaMuted": "--muted",
+      "MaAccent": "--accent",
+      "MaAccentHover": "--link",
+      "MaOnAccent": "--accent-fg",
+      "MaTileHover": "--accent",
+      "MaAccentBorder": "--link",
+      "MaControlBorder": "--border",
+      "MaFieldBorder": "--border",
+      "MaFocus": "--link-hover",
+      "MaLink": "--link",
+      "MaChartGrid": "--table-border",
+      "MaPanelDropIndicator": "--accent"
+    }
+  },
+  "forcedColors": {
+    "Canvas": ["MaChrome", "MaSurface", "MaHover", "MaHoverStrong", "MaAccentDisabled"],
+    "CanvasText": [
+      "MaText", "MaMuted", "MaRec", "MaStar", "MaChromeBorder", "MaControlBorder", "MaFieldBorder",
+      "MaGood", "MaWarn", "MaBad", "MaOther", "MaLink", "MaChartGrid", "MaDisabledText", "MaOnAccentDisabled"
+    ],
+    "Highlight": ["MaAccent", "MaAccentHover", "MaAccentBorder", "MaFocus", "MaTileHover"],
+    "HighlightText": ["MaOnAccent"]
+  }
+}

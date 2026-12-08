@@ -128,6 +128,8 @@ function generateScale() {
   console.log(`[electron-tokens] scale.css: ${vars.length} variables, ${reduced.length} reduced-motion overrides`);
 }
 
-exportPalette();
-generatePalette();
-generateScale();
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  exportPalette();
+  generatePalette();
+  generateScale();
+}
