@@ -393,8 +393,8 @@ _Nothing recorded yet._
 | M.COMP-T370 | 2026-12-07 | feature | open | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | — |
 | M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
 | M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
-| M.COMP-T373 | 2026-12-07 | feature | open | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | — |
-| M.COMP-T374 | 2026-12-07 | chore | open | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | — |
+| M.COMP-T373 | 2026-12-07 | feature | closed | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | children done |
+| M.COMP-T374 | 2026-12-07 | chore | closed | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | 1f21ff7 |
 | M.COMP-T375 | 2026-12-07 | feature | open | Apps bundle and run in dev with the kit's Vite presets and one CLI | — |
 | M.COMP-T376 | 2026-12-07 | feature | open | Vite presets build main (node), preload (single sandbox-safe file) and renderer (React, CSP-friendly) for any app | — |
 | M.COMP-T377 | 2026-12-07 | feature | open | The mindattic-electron CLI runs build and dev: Vite dev server, Electron launch, main restart on change | — |
@@ -445,3 +445,6 @@ _Nothing recorded yet._
 | M.COMP-T422 | 2026-12-07 | feature | open | Ctrl+Shift+P opens a command palette over every contributed command, and command shortcuts bind once with conflicts caught | — |
 | M.COMP-T423 | 2026-12-07 | feature | open | CommandPalette: a modal combobox with fuzzy match highlighting, groups, accelerator text, recent-first order and full keyboard | — |
 | M.COMP-T424 | 2026-12-07 | feature | open | Command shortcuts bind once through useShortcut with conflicts caught, and Ctrl+Shift+P opens the palette over the registry | — |
+| M.COMP-T425 | 2026-12-07 | feature | open | Settings contributions become a Settings page with typed fields, and a theme picker switches the app theme live and remembers it | — |
+| M.COMP-T426 | 2026-12-07 | feature | open | SettingsPage from settings contributions with typed fields, search, validation, local or backend storage and useSetting | — |
+| M.COMP-T427 | 2026-12-07 | feature | open | Appearance section with a live ThemePicker, a Change theme command and the saved theme restored before first paint | — |
