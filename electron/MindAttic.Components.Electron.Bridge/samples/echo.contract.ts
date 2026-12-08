@@ -6,7 +6,7 @@ const message = t.object({
   level: t.enum(['info', 'warning', 'error']),
   sentAt: t.string().describe('ISO 8601 UTC time.'),
   repeat: t.optional(t.integer()),
-});
+}).named('EchoMessage');
 
 /** The sample contract: an echo backend with one state path and one event. */
 export default defineContract({

@@ -1,27 +1,33 @@
 #!/usr/bin/env node
-// mindattic-contract <contract.ts> [--out <dir>] [--namespace <ns>]
-// Loads the contract with esbuild and writes <App>.Contract.g.cs and contract.schema.json (default: beside it).
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+// mindattic-contract <contract.ts> [--out <dir>] [--records-out <dir>] [--methods-out <dir>] [--namespace <ns>]
+// Loads the contract with esbuild and writes <App>.Contract.g.cs (records, enums and name constants; needs only
+// System.Text.Json) and contract.schema.json to --records-out, and <App>.Methods.g.cs (I<App>Methods with
+// [HostMethod]) to --methods-out. Both default to --out, which defaults to the contract's folder; missing folders are made.
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { generateCSharp } from '../dist/contract/codegen/csharp.js';
+import { generateCSharp, generateCSharpMethods } from '../dist/contract/codegen/csharp.js';
 import { formatJsonSchema } from '../dist/contract/codegen/jsonSchema.js';
 
 function usage(message) {
   if (message) console.error(message);
-  console.error('Usage: mindattic-contract <contract.ts> [--out <dir>] [--namespace <ns>]');
+  console.error('Usage: mindattic-contract <contract.ts> [--out <dir>] [--records-out <dir>] [--methods-out <dir>] [--namespace <ns>]');
   process.exit(2);
 }
 
 const args = process.argv.slice(2);
 let input;
 let outDir;
+let recordsDir;
+let methodsDir;
 let namespace;
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
   if (arg === '--out') outDir = args[++i] ?? usage('--out needs a directory.');
+  else if (arg === '--records-out') recordsDir = args[++i] ?? usage('--records-out needs a directory.');
+  else if (arg === '--methods-out') methodsDir = args[++i] ?? usage('--methods-out needs a directory.');
   else if (arg === '--namespace') namespace = args[++i] ?? usage('--namespace needs a value.');
   else if (arg.startsWith('-')) usage(`Unknown option ${arg}.`);
   else if (input === undefined) input = arg;
@@ -53,9 +59,16 @@ if (!contract || typeof contract.name !== 'string' || typeof contract.methods !=
 }
 
 const target = resolve(outDir ?? dirname(entry));
-const csharpFile = join(target, `${contract.name}.Contract.g.cs`);
-const schemaFile = join(target, 'contract.schema.json');
-await writeFile(csharpFile, generateCSharp(contract, { namespace, source: basename(entry) }));
-await writeFile(schemaFile, formatJsonSchema(contract));
-console.log(`Wrote ${csharpFile}`);
-console.log(`Wrote ${schemaFile}`);
+const recordsTarget = recordsDir === undefined ? target : resolve(recordsDir);
+const methodsTarget = methodsDir === undefined ? target : resolve(methodsDir);
+const options = { namespace, source: basename(entry) };
+const outputs = [
+  [join(recordsTarget, `${contract.name}.Contract.g.cs`), generateCSharp(contract, options)],
+  [join(recordsTarget, 'contract.schema.json'), formatJsonSchema(contract)],
+  [join(methodsTarget, `${contract.name}.Methods.g.cs`), generateCSharpMethods(contract, options)],
+];
+for (const [file, text] of outputs) {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, text);
+  console.log(`Wrote ${file}`);
+}

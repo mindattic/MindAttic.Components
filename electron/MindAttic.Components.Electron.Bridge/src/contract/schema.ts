@@ -7,10 +7,14 @@ export type SchemaKind = 'string' | 'number' | 'integer' | 'boolean' | 'literal'
 export interface Schema<T = unknown, K extends SchemaKind = SchemaKind> {
   readonly kind: K;
   readonly description?: string;
+  /** The C# type name an object or enum schema is declared under, wherever it is used. */
+  readonly name?: string;
   readonly '~type': T;
   toJsonSchema(): JsonSchema;
   /** A copy with a description, emitted into JSON Schema and as a C# doc comment. */
   describe(description: string): this;
+  /** A copy declared in C# as `name` (an object or enum), instead of being named after the first place it is met. */
+  named(name: string): this;
 }
 
 export type Infer<S> = S extends Schema<infer T> ? T : never;
@@ -99,7 +103,7 @@ function jsonSchemaOf(node: SchemaNode): JsonSchema {
   }
 }
 
-function make<S extends Schema>(fields: Omit<S, '~type' | 'toJsonSchema' | 'describe'>): S {
+function make<S extends Schema>(fields: Omit<S, '~type' | 'toJsonSchema' | 'describe' | 'named'>): S {
   const node = {
     ...fields,
     toJsonSchema(this: Schema) {
@@ -107,6 +111,9 @@ function make<S extends Schema>(fields: Omit<S, '~type' | 'toJsonSchema' | 'desc
     },
     describe(this: Schema, description: string) {
       return { ...this, description };
+    },
+    named(this: Schema, name: string) {
+      return { ...this, name };
     },
   };
   return Object.freeze(node) as unknown as S;

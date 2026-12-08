@@ -7,9 +7,6 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using System.Threading;
-using System.Threading.Tasks;
-using MindAttic.Components.Electron.Host;
 
 namespace Echo.Contract;
 
@@ -26,8 +23,8 @@ public sealed record EchoSayParams(
     [property: JsonPropertyName("level"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EchoSayParamsLevel? Level = null,
     [property: JsonPropertyName("repeat"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Repeat = null);
 
-[JsonConverter(typeof(JsonStringEnumConverter<EchoSayResultLevel>))]
-public enum EchoSayResultLevel
+[JsonConverter(typeof(JsonStringEnumConverter<EchoMessageLevel>))]
+public enum EchoMessageLevel
 {
     [JsonStringEnumMemberName("info")] Info,
     [JsonStringEnumMemberName("warning")] Warning,
@@ -35,10 +32,10 @@ public enum EchoSayResultLevel
 }
 
 /// <param name="SentAt">ISO 8601 UTC time.</param>
-public sealed record EchoSayResult(
+public sealed record EchoMessage(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("text")] string Text,
-    [property: JsonPropertyName("level")] EchoSayResultLevel Level,
+    [property: JsonPropertyName("level")] EchoMessageLevel Level,
     [property: JsonPropertyName("sentAt")] string SentAt,
     [property: JsonPropertyName("repeat"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Repeat = null);
 
@@ -59,25 +56,11 @@ public sealed record EchoStatsGetResult(
 
 public sealed record EchoHistoryState(
     [property: JsonPropertyName("count")] long Count,
-    [property: JsonPropertyName("messages")] IReadOnlyList<EchoSayResult> Messages);
+    [property: JsonPropertyName("messages")] IReadOnlyList<EchoMessage> Messages);
 
 public sealed record SaidEvent(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("text")] string Text);
-
-/// <summary>The Echo host methods. Register an implementation in DI and map it with MapHostMethods&lt;IEchoMethods&gt;().</summary>
-public interface IEchoMethods
-{
-    /// <summary>Echoes the text back as a message and appends it to the history.</summary>
-    [HostMethod(EchoMethodNames.Say)]
-    Task<EchoSayResult> SayAsync(EchoSayParams parameters, CancellationToken cancellationToken);
-
-    [HostMethod(EchoMethodNames.HistoryClear)]
-    Task<EchoHistoryClearResult> HistoryClearAsync(EchoHistoryClearParams parameters, CancellationToken cancellationToken);
-
-    [HostMethod(EchoMethodNames.StatsGet)]
-    Task<EchoStatsGetResult> StatsGetAsync(EchoStatsGetParams parameters, CancellationToken cancellationToken);
-}
 
 /// <summary>The wire name of each method.</summary>
 public static class EchoMethodNames

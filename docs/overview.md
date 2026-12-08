@@ -415,6 +415,7 @@ Publish only with `dotnet/tools/publish-wpf.ps1`, never a bare `dotnet pack -o C
 git fetch origin; git rebase origin/main; git push origin HEAD:main   # land the version bump first
 powershell -File dotnet/tools/publish-wpf.ps1                         # then publish it
 powershell -File dotnet/tools/publish-wpf.ps1 -Ref <sha>              # or an older main commit whose package is missing
+powershell -File dotnet/tools/publish-wpf.ps1 -Package MindAttic.Components.Electron.Host   # the Electron host package, the same way
 ```
 
 The script fetches origin and refuses unless the commit (`-Ref`, default `HEAD`) is on `origin/main`. It takes the version from that commit's csproj, not from the working tree, and refuses if `MindAttic.Components.Wpf.<version>.nupkg` is already in the feed (`-Feed`, default `C:\LocalNuGet`). It packs a clean export of the commit (`git archive`), so uncommitted edits never get in, and copies the package into the feed without overwriting. This exists because parallel tickets used to pack from their own branch before rebasing: on 2026-10-20 M.COMP-T31 packed 8.0.0 over M.COMP-T36's package and M.COMP-T30 packed 10.0.0 over M.COMP-T31's, and both originals had to be rebuilt from their commits. If the script refuses an existing version, don't delete the package to get past it. Rebase, bump to the next free major, land that, and publish again.

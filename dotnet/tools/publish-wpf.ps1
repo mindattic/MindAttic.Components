@@ -17,6 +17,10 @@
          temp folder, and copies the one expected .nupkg into the feed without overwriting
          (a racing publisher of the same version fails instead of replacing it).
 
+.PARAMETER Package
+    The package to publish, one project under dotnet/src: MindAttic.Components.Wpf (default) or
+    MindAttic.Components.Electron.Host.
+
 .PARAMETER Feed
     The NuGet feed folder. Default C:\LocalNuGet. Tests pass a temp folder.
 
@@ -31,9 +35,14 @@
 
 .EXAMPLE
     powershell -File dotnet/tools/publish-wpf.ps1
+
+.EXAMPLE
+    powershell -File dotnet/tools/publish-wpf.ps1 -Package MindAttic.Components.Electron.Host
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host')]
+    [string]$Package = 'MindAttic.Components.Wpf',
     [string]$Feed = 'C:\LocalNuGet',
     [string]$Ref = 'HEAD',
     [string]$RepoRoot = '',
@@ -43,9 +52,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$PackageId = 'MindAttic.Components.Wpf'
-$ProjectDir = 'dotnet/src/MindAttic.Components.Wpf'
-$Csproj = "$ProjectDir/MindAttic.Components.Wpf.csproj"
+$PackageId = $Package
+$ProjectDir = "dotnet/src/$Package"
+$Csproj = "$ProjectDir/$Package.csproj"
 
 function Invoke-Git {
     # Plain (non-advanced) function so git switches like -o reach git instead of PowerShell.

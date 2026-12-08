@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace MindAttic.Components.Electron.Host.Tests;
 
-/// <summary>The generated echo contract (Echo.Contract.g.cs, from samples/echo.contract.ts) bound to the host.</summary>
+/// <summary>The generated echo contract (Echo.Contract.g.cs and Echo.Methods.g.cs, from samples/echo.contract.ts) bound to the host.</summary>
 [TestFixture]
 public sealed class ContractBindingTests
 {
@@ -64,11 +64,11 @@ public sealed class ContractBindingTests
 
     private sealed class EchoMethods : IEchoMethods
     {
-        public Task<EchoSayResult> SayAsync(EchoSayParams parameters, CancellationToken cancellationToken) =>
-            Task.FromResult(new EchoSayResult(
+        public Task<EchoMessage> SayAsync(EchoSayParams parameters, CancellationToken cancellationToken) =>
+            Task.FromResult(new EchoMessage(
                 "m-1",
                 parameters.Text,
-                (EchoSayResultLevel)(int)(parameters.Level ?? EchoSayParamsLevel.Info),
+                (EchoMessageLevel)(int)(parameters.Level ?? EchoSayParamsLevel.Info),
                 "2026-12-07T10:00:00Z",
                 parameters.Repeat));
 
