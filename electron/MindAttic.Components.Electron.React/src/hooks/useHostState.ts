@@ -8,7 +8,12 @@ import { useBridge } from "./BridgeProvider.js";
 export function useHostState<T = unknown>(path: string): T | undefined;
 export function useHostState<T = unknown>(path: string, fallback: T): T;
 export function useHostState<T = unknown>(path: string, fallback?: T): T | undefined {
-  const { bridge, api } = useBridge();
+  return useBackendState(undefined, path, fallback);
+}
+
+/** useHostState on the BridgeProvider named `backend` (the nearest when undefined). */
+export function useBackendState<T = unknown>(backend: string | undefined, path: string, fallback?: T): T | undefined {
+  const { bridge, api } = useBridge(backend);
   const subscribe = useCallback((onChange: () => void) => api.state(path as never, onChange), [api, path]);
   const getSnapshot = useCallback(() => bridge.mirror.get<T>(path), [bridge, path]);
   const value = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

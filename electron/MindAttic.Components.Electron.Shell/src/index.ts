@@ -31,7 +31,7 @@ export {
 } from "./registry.js";
 export { defineApp, type AppConfig, type AppDefinition } from "./defineApp.js";
 export { ShellContext, useShell } from "./ShellContext.js";
-export { mountApp, ShellRoot, type MountedApp, type ShellOptions, type ShellRootProps } from "./mountApp.js";
+export { mountApp, ShellRoot, type MountedApp, type ShellBridgeOptions, type ShellOptions, type ShellRootProps } from "./mountApp.js";
 export {
   Router,
   PageView,
@@ -87,6 +87,7 @@ export {
   operatingSystem,
   runtimeVersions,
   type AboutInfo,
+  type BackendFacts,
   type Diagnostics,
   type RuntimeVersions,
 } from "./about/diagnostics.js";

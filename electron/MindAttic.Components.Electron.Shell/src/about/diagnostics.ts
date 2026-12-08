@@ -47,11 +47,16 @@ export async function mainAppInfo(): Promise<AppInfo | undefined> {
   }
 }
 
+/** A connected backend's hello. */
+export type BackendFacts = Pick<HelloResult, "host" | "hostVersion" | "protocolVersion">;
+
 /** Everything the About page shows. */
 export interface Diagnostics {
   readonly app: { readonly name: string; readonly version?: string; readonly copyright?: string };
   /** The backend's hello, or undefined when none is connected. */
-  readonly backend?: Pick<HelloResult, "host" | "hostVersion" | "protocolVersion">;
+  readonly backend?: BackendFacts;
+  /** Each backend by its label, when the app has more than one; replaces `backend`. */
+  readonly backends?: readonly { readonly label: string; readonly backend?: BackendFacts }[];
   readonly runtime: RuntimeVersions;
   readonly kit: string;
   readonly os: string;
@@ -64,12 +69,16 @@ export interface Diagnostics {
  * session id or any setting.
  */
 export function formatDiagnostics(diagnostics: Diagnostics): string {
-  const { app, backend, runtime, kit, os, platform, logFolder } = diagnostics;
+  const { app, backend, backends, runtime, kit, os, platform, logFolder } = diagnostics;
+  const describe = (facts: BackendFacts | undefined) =>
+    facts ? `${facts.host} ${facts.hostVersion} (protocol ${facts.protocolVersion})` : "not connected";
   const lines = [
     `${app.name} ${app.version ?? "(version unknown)"}`,
     ...(app.copyright ? [app.copyright] : []),
     "",
-    backend ? `Backend: ${backend.host} ${backend.hostVersion} (protocol ${backend.protocolVersion})` : "Backend: not connected",
+    ...(backends && backends.length > 1
+      ? backends.map((entry) => `Backend ${entry.label}: ${describe(entry.backend)}`)
+      : [`Backend: ${describe(backend)}`]),
     `Electron: ${runtime.electron ?? "unknown"}`,
     `Chromium: ${runtime.chromium ?? "unknown"}`,
     ...(runtime.node ? [`Node: ${runtime.node}`] : []),

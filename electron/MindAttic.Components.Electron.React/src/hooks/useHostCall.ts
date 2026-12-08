@@ -31,7 +31,16 @@ export function useHostCall<P extends object = object, R = unknown>(
   method: string,
   defaults?: ConnectionCallOptions,
 ): HostCall<P, R> {
-  const { api } = useBridge();
+  return useBackendCall<P, R>(undefined, method, defaults);
+}
+
+/** useHostCall on the BridgeProvider named `backend` (the nearest when undefined). */
+export function useBackendCall<P extends object = object, R = unknown>(
+  backend: string | undefined,
+  method: string,
+  defaults?: ConnectionCallOptions,
+): HostCall<P, R> {
+  const { api } = useBridge(backend);
   const [state, setState] = useState<CallState<R>>({ loading: false });
   const latest = useRef(0);
   const mounted = useRef(true);

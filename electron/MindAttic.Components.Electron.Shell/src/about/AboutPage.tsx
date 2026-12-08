@@ -1,5 +1,5 @@
-import { Button, BridgeContext, toast, useConnectionState, type BridgeContextValue } from "@mindattic/electron-react";
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { Button, toast, useBridges } from "@mindattic/electron-react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useShell } from "../ShellContext.js";
 import {
   formatDiagnostics,
@@ -7,14 +7,33 @@ import {
   mainAppInfo,
   operatingSystem,
   runtimeVersions,
+  type BackendFacts,
   type Diagnostics,
 } from "./diagnostics.js";
 import type { AppInfo } from "@mindattic/electron-bridge";
 
-function Backend({ bridge, children }: { readonly bridge: BridgeContextValue; readonly children: (backend: Diagnostics["backend"]) => ReactNode }) {
-  const { state } = useConnectionState();
-  const hello = state === "open" ? bridge.bridge.client.hello : undefined;
-  return children(hello && { host: hello.host, hostVersion: hello.hostVersion, protocolVersion: hello.protocolVersion });
+/** Each enclosing backend's label and hello (while its connection is open), re-rendering as their states change. */
+function useBackends(): readonly { readonly label: string; readonly backend?: BackendFacts }[] {
+  const bridges = useBridges();
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const stops = [...bridges.values()].map((entry) => entry.bridge.connection.status.subscribe(onChange));
+      return () => stops.forEach((stop) => stop());
+    },
+    [bridges],
+  );
+  const getSnapshot = useCallback(
+    () => [...bridges.values()].map((entry) => entry.bridge.connection.status.getSnapshot().state).join("|"),
+    [bridges],
+  );
+  useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return [...bridges.values()].map((entry) => {
+    const hello = entry.bridge.connection.status.getSnapshot().state === "open" ? entry.bridge.client.hello : undefined;
+    return {
+      label: entry.label ?? entry.name,
+      backend: hello && { host: hello.host, hostVersion: hello.hostVersion, protocolVersion: hello.protocolVersion },
+    };
+  });
 }
 
 function Row({ label, value }: { readonly label: string; readonly value: string }) {
@@ -32,7 +51,7 @@ function Row({ label, value }: { readonly label: string; readonly value: string 
  */
 export function AboutPage() {
   const { name, title, icon, about = {} } = useShell();
-  const bridge = useContext(BridgeContext);
+  const backends = useBackends();
   const [info, setInfo] = useState<AppInfo | undefined>(undefined);
 
   useEffect(() => {
@@ -43,60 +62,70 @@ export function AboutPage() {
     };
   }, []);
 
-  const render = (backend: Diagnostics["backend"]) => {
-    const diagnostics: Diagnostics = {
-      app: { name: title || name, version: about.version ?? info?.version, copyright: about.copyright },
-      backend,
-      runtime: runtimeVersions(),
-      kit: kitVersion,
-      os: operatingSystem(),
-      platform: info?.platform,
-      logFolder: about.logFolder,
-    };
-    const copy = () =>
-      navigator.clipboard
-        .writeText(formatDiagnostics(diagnostics))
-        .then(() => toast({ kind: "success", message: "Diagnostics copied to the clipboard." }))
-        .catch(() => toast({ kind: "error", message: "Copying the diagnostics failed." }));
-    return (
-      <div className="ma-about">
-        <header className="ma-about__header">
-          {(about.icon ?? icon) != null && (
-            <span className="ma-about__icon ma-icon" aria-hidden="true">
-              {about.icon ?? icon}
-            </span>
-          )}
-          <div>
-            <h1 className="ma-about__name">{diagnostics.app.name}</h1>
-            <p className="ma-about__version">{diagnostics.app.version ? `Version ${diagnostics.app.version}` : "Version unknown"}</p>
-          </div>
-        </header>
-        {about.description && <p className="ma-about__description">{about.description}</p>}
-        <dl className="ma-about__facts">
-          <Row label="Backend" value={backend ? `${backend.host} ${backend.hostVersion}` : "Not connected"} />
-          {backend && <Row label="Protocol" value={String(backend.protocolVersion)} />}
-          <Row label="Electron" value={diagnostics.runtime.electron ?? "Unknown"} />
-          <Row label="Chromium" value={diagnostics.runtime.chromium ?? "Unknown"} />
-          <Row label="MindAttic kit" value={kitVersion} />
-        </dl>
-        {about.links && about.links.length > 0 && (
-          <ul className="ma-about__links">
-            {about.links.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} target="_blank" rel="noreferrer">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {about.copyright && <p className="ma-about__copyright">{about.copyright}</p>}
-        <div>
-          <Button onClick={() => void copy()}>Copy diagnostics</Button>
-        </div>
-      </div>
-    );
+  const backend = backends.length === 1 ? backends[0]?.backend : undefined;
+  const diagnostics: Diagnostics = {
+    app: { name: title || name, version: about.version ?? info?.version, copyright: about.copyright },
+    backend,
+    ...(backends.length > 1 ? { backends } : {}),
+    runtime: runtimeVersions(),
+    kit: kitVersion,
+    os: operatingSystem(),
+    platform: info?.platform,
+    logFolder: about.logFolder,
   };
-
-  return bridge ? <Backend bridge={bridge}>{render}</Backend> : render(undefined);
+  const copy = () =>
+    navigator.clipboard
+      .writeText(formatDiagnostics(diagnostics))
+      .then(() => toast({ kind: "success", message: "Diagnostics copied to the clipboard." }))
+      .catch(() => toast({ kind: "error", message: "Copying the diagnostics failed." }));
+  return (
+    <div className="ma-about">
+      <header className="ma-about__header">
+        {(about.icon ?? icon) != null && (
+          <span className="ma-about__icon ma-icon" aria-hidden="true">
+            {about.icon ?? icon}
+          </span>
+        )}
+        <div>
+          <h1 className="ma-about__name">{diagnostics.app.name}</h1>
+          <p className="ma-about__version">{diagnostics.app.version ? `Version ${diagnostics.app.version}` : "Version unknown"}</p>
+        </div>
+      </header>
+      {about.description && <p className="ma-about__description">{about.description}</p>}
+      <dl className="ma-about__facts">
+        {backends.length > 1 ? (
+          backends.map((entry) => (
+            <Row
+              key={entry.label}
+              label={`Backend ${entry.label}`}
+              value={entry.backend ? `${entry.backend.host} ${entry.backend.hostVersion} (protocol ${entry.backend.protocolVersion})` : "Not connected"}
+            />
+          ))
+        ) : (
+          <>
+            <Row label="Backend" value={backend ? `${backend.host} ${backend.hostVersion}` : "Not connected"} />
+            {backend && <Row label="Protocol" value={String(backend.protocolVersion)} />}
+          </>
+        )}
+        <Row label="Electron" value={diagnostics.runtime.electron ?? "Unknown"} />
+        <Row label="Chromium" value={diagnostics.runtime.chromium ?? "Unknown"} />
+        <Row label="MindAttic kit" value={kitVersion} />
+      </dl>
+      {about.links && about.links.length > 0 && (
+        <ul className="ma-about__links">
+          {about.links.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} target="_blank" rel="noreferrer">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {about.copyright && <p className="ma-about__copyright">{about.copyright}</p>}
+      <div>
+        <Button onClick={() => void copy()}>Copy diagnostics</Button>
+      </div>
+    </div>
+  );
 }

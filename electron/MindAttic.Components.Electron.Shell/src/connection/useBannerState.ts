@@ -10,6 +10,10 @@ export type BannerState =
   | { readonly kind: "down"; readonly message?: string };
 
 export interface BannerOptions {
+  /** The backend whose connection it shows, by its BridgeProvider name. Default: the nearest. */
+  readonly backend?: string;
+  /** The backend's name in the banner and toast. Default: "the backend". */
+  readonly label?: string;
   /** How long a first connect may take before the connecting banner shows, in ms. Default 1000. */
   readonly graceMs?: number;
   /** Toast when the connection opens again after reconnecting or down. Default true. */
@@ -34,9 +38,11 @@ export function bannerFor(status: ConnectionStatus, now: number, graceMs = 1000)
  * The connection banner's state from useConnectionState, re-evaluated each second while a countdown or the grace
  * period runs, with retry() (the connection's retry-now) and a "Reconnected" toast when it opens again.
  */
-export function useBannerState({ graceMs = 1000, toastOnReconnect = true }: BannerOptions = {}): BannerState & { readonly retry: () => void } {
-  const { connection } = useBridge().bridge;
-  const status = useConnectionState();
+export function useBannerState({ backend, label, graceMs = 1000, toastOnReconnect = true }: BannerOptions = {}): BannerState & {
+  readonly retry: () => void;
+} {
+  const { connection } = useBridge(backend).bridge;
+  const status = useConnectionState(backend);
   const [now, setNow] = useState(() => Date.now());
   const lost = useRef(false);
 
@@ -52,9 +58,9 @@ export function useBannerState({ graceMs = 1000, toastOnReconnect = true }: Bann
     if (status.state === "reconnecting" || status.state === "down") lost.current = true;
     else if (status.state === "open" && lost.current) {
       lost.current = false;
-      if (toastOnReconnect) toast({ kind: "success", message: "Reconnected to the backend." });
+      if (toastOnReconnect) toast({ kind: "success", message: `Reconnected to ${label ?? "the backend"}.` });
     }
-  }, [status.state, toastOnReconnect]);
+  }, [status.state, toastOnReconnect, label]);
 
   const retry = useCallback(() => connection.retryNow(), [connection]);
   return { ...bannerFor(status, now, graceMs), retry };

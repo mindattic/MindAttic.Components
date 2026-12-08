@@ -6,7 +6,12 @@ import { useBridge } from "./BridgeProvider.js";
  * The handler may change between renders without resubscribing.
  */
 export function useHostEvent<T = Record<string, unknown>>(name: string, handler: (payload: T) => void): void {
-  const { api } = useBridge();
+  useBackendEvent(undefined, name, handler);
+}
+
+/** useHostEvent on the BridgeProvider named `backend` (the nearest when undefined). */
+export function useBackendEvent<T = Record<string, unknown>>(backend: string | undefined, name: string, handler: (payload: T) => void): void {
+  const { api } = useBridge(backend);
   const handlerRef = useRef(handler);
 
   useEffect(() => {
