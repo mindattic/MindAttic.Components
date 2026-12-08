@@ -5,3 +5,6 @@ export * from './protocol/errors.js';
 export * from './protocol/messages.js';
 export * from './client/transport.js';
 export * from './client/BridgeClient.js';
+export * from './client/jsonPatch.js';
+export * from './client/StateMirror.js';
+export * from './client/events.js';
