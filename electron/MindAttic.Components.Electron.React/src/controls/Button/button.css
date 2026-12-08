@@ -1,0 +1,278 @@
+/* Button: the WPF MaButton family on the --ma-* tokens. Each variant sets the --ma-btn-* state colours; the base
+   rule draws every state from them, so a registered app variant only sets variables. */
+.ma-btn {
+  --ma-btn-bg: var(--ma-surface);
+  --ma-btn-fg: var(--ma-text);
+  --ma-btn-border: var(--ma-control-border);
+  --ma-btn-hover-bg: var(--ma-hover);
+  --ma-btn-hover-fg: var(--ma-btn-fg);
+  --ma-btn-hover-border: var(--ma-muted);
+  --ma-btn-pressed-bg: var(--ma-accent);
+  --ma-btn-pressed-fg: var(--ma-on-accent);
+  --ma-btn-pressed-border: var(--ma-accent);
+  --ma-btn-disabled-bg: var(--ma-chrome);
+  --ma-btn-disabled-fg: var(--ma-disabled-text);
+  --ma-btn-disabled-border: var(--ma-chrome-border);
+  --ma-btn-radius: var(--ma-radius-button);
+  --ma-btn-pad-y: var(--ma-space-3);
+  --ma-btn-pad-x: var(--ma-space-8);
+  --ma-btn-accent: var(--ma-accent);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ma-space-3);
+  margin: 0;
+  padding: var(--ma-btn-pad-y) var(--ma-btn-pad-x);
+  border: 1px solid var(--ma-btn-border);
+  border-radius: var(--ma-btn-radius);
+  background: var(--ma-btn-bg);
+  color: var(--ma-btn-fg);
+  font: inherit;
+  font-size: var(--ma-text-base);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--ma-motion-fast) var(--ma-motion-ease-standard),
+    border-color var(--ma-motion-fast) var(--ma-motion-ease-standard),
+    color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-btn:hover:not(:disabled) {
+  background: var(--ma-btn-hover-bg);
+  border-color: var(--ma-btn-hover-border);
+  color: var(--ma-btn-hover-fg);
+}
+
+.ma-btn:focus-visible {
+  outline: var(--ma-focus-ring);
+  outline-offset: var(--ma-focus-ring-offset);
+}
+
+.ma-btn--pressed,
+.ma-btn--pressed:hover:not(:disabled) {
+  background: var(--ma-btn-pressed-bg);
+  border-color: var(--ma-btn-pressed-border);
+  color: var(--ma-btn-pressed-fg);
+}
+
+.ma-btn:disabled {
+  background: var(--ma-btn-disabled-bg);
+  border-color: var(--ma-btn-disabled-border);
+  color: var(--ma-btn-disabled-fg);
+  cursor: default;
+}
+
+.ma-btn--selected {
+  border-color: var(--ma-focus);
+  box-shadow: inset 0 0 0 1px var(--ma-focus);
+}
+
+/* Sizes */
+.ma-btn--sm {
+  --ma-btn-pad-y: var(--ma-space-1);
+  --ma-btn-pad-x: var(--ma-space-5);
+  font-size: var(--ma-text-md);
+}
+
+.ma-btn--lg {
+  --ma-btn-pad-y: var(--ma-space-4);
+  --ma-btn-pad-x: var(--ma-space-10);
+  font-size: var(--ma-text-lg);
+}
+
+.ma-btn--icon-only {
+  --ma-btn-pad-x: var(--ma-btn-pad-y);
+}
+
+.ma-btn__icon {
+  font-size: 1.1em;
+}
+
+.ma-btn__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Busy: the content stays for layout, hidden under a spinner. */
+.ma-btn--busy {
+  cursor: progress;
+}
+
+.ma-btn--busy > .ma-btn__icon,
+.ma-btn--busy > .ma-btn__label {
+  visibility: hidden;
+}
+
+.ma-btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ma-btn-spin var(--ma-motion-spin) linear infinite;
+}
+
+@keyframes ma-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-btn__spinner {
+    animation-duration: 2400ms;
+  }
+}
+
+/* MaPrimaryButton */
+.ma-btn--primary {
+  --ma-btn-bg: var(--ma-accent);
+  --ma-btn-fg: var(--ma-on-accent);
+  --ma-btn-border: var(--ma-accent-border);
+  --ma-btn-hover-bg: var(--ma-accent-hover);
+  --ma-btn-hover-border: var(--ma-accent-border);
+  --ma-btn-disabled-bg: var(--ma-accent-disabled);
+  --ma-btn-disabled-fg: var(--ma-on-accent-disabled);
+  --ma-btn-disabled-border: var(--ma-accent-disabled);
+  --ma-btn-radius: var(--ma-radius-lg);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+/* MaTextButton */
+.ma-btn--text {
+  --ma-btn-bg: var(--ma-hover);
+  --ma-btn-border: transparent;
+  --ma-btn-hover-bg: var(--ma-hover-strong);
+  --ma-btn-hover-border: transparent;
+  --ma-btn-disabled-bg: var(--ma-hover);
+  --ma-btn-disabled-border: transparent;
+  --ma-btn-radius: var(--ma-radius-md);
+  --ma-btn-pad-x: var(--ma-space-7);
+}
+
+/* MaToolButton: 34 by 30, flat, an icon-font glyph. */
+.ma-btn--tool {
+  --ma-btn-bg: transparent;
+  --ma-btn-border: transparent;
+  --ma-btn-hover-border: transparent;
+  --ma-btn-disabled-bg: transparent;
+  --ma-btn-disabled-border: transparent;
+  --ma-btn-pressed-bg: var(--ma-hover-strong);
+  --ma-btn-pressed-fg: var(--ma-text);
+  --ma-btn-pressed-border: transparent;
+  --ma-btn-radius: var(--ma-radius-md);
+  --ma-btn-pad-y: var(--ma-space-3);
+  --ma-btn-pad-x: var(--ma-space-4);
+  min-width: 34px;
+  min-height: 30px;
+  font-size: var(--ma-text-lg);
+}
+
+.ma-btn--tool:disabled,
+.ma-btn--pin:disabled {
+  opacity: 0.35;
+}
+
+/* MaPillChoice and MaPillToggle */
+.ma-btn--pill {
+  --ma-btn-radius: var(--ma-radius-pill);
+  --ma-btn-pad-y: var(--ma-space-2);
+  --ma-btn-pad-x: var(--ma-space-7);
+  min-height: 32px;
+}
+
+/* MaPinToggle: 24 by 24 inside a menu row. */
+.ma-btn--pin {
+  --ma-btn-bg: transparent;
+  --ma-btn-border: transparent;
+  --ma-btn-hover-bg: var(--ma-hover-strong);
+  --ma-btn-hover-border: transparent;
+  --ma-btn-pressed-bg: transparent;
+  --ma-btn-pressed-fg: var(--ma-accent-border);
+  --ma-btn-pressed-border: transparent;
+  --ma-btn-disabled-bg: transparent;
+  --ma-btn-disabled-border: transparent;
+  --ma-btn-radius: var(--ma-radius-md);
+  --ma-btn-pad-y: 0;
+  width: 24px;
+  height: 24px;
+  font-size: var(--ma-text-md);
+}
+
+/* MaTileButton, MaAccentTile and MaStatCard */
+.ma-btn--tile,
+.ma-btn--accent-tile,
+.ma-btn--stat-tile {
+  --ma-btn-hover-bg: var(--ma-tile-hover);
+  --ma-btn-hover-fg: var(--ma-on-accent);
+  --ma-btn-hover-border: var(--ma-tile-hover);
+  --ma-btn-radius: var(--ma-radius-md);
+  justify-content: flex-start;
+  min-height: 64px;
+  font-size: var(--ma-text-lg);
+  text-align: left;
+  white-space: normal;
+}
+
+.ma-btn--tile {
+  --ma-btn-pad-x: var(--ma-space-8);
+}
+
+.ma-btn--tile:active:not(:disabled),
+.ma-btn--accent-tile:active:not(:disabled),
+.ma-btn--stat-tile:active:not(:disabled) {
+  opacity: 0.85;
+}
+
+.ma-btn--accent-tile {
+  --ma-btn-pad-y: var(--ma-space-4);
+  --ma-btn-pad-x: var(--ma-space-6);
+  padding-left: calc(var(--ma-btn-pad-x) + 4px);
+  overflow: hidden;
+}
+
+.ma-btn--accent-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--ma-btn-accent);
+}
+
+.ma-btn--stat-tile {
+  --ma-btn-pad-x: var(--ma-space-7);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--ma-space-1);
+  min-width: 150px;
+  min-height: 74px;
+}
+
+/* A stat tile's label: its first child is the big value, the rest the caption under it. */
+.ma-btn--stat-tile > .ma-btn__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-1);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-btn--stat-tile > .ma-btn__label > :first-child {
+  font-size: var(--ma-text-stat);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-btn--tile.ma-btn--selected,
+.ma-btn--accent-tile.ma-btn--selected,
+.ma-btn--stat-tile.ma-btn--selected {
+  border-color: var(--ma-focus);
+  box-shadow: inset 0 0 0 1px var(--ma-focus);
+}

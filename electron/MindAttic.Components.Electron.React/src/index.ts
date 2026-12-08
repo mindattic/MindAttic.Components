@@ -33,3 +33,23 @@ export { useConnectionState } from "./hooks/useConnectionState.js";
 export { createHostHooks, type HostHooks } from "./hooks/createHostHooks.js";
 export { usePersistedState, type PersistedStateOptions } from "./hooks/usePersistedState.js";
 export { useShortcut, parseShortcut, matchesShortcut, type ShortcutOptions } from "./hooks/useShortcut.js";
+export { useControllableState } from "./useControllableState.js";
+export { Button, type ButtonProps } from "./controls/Button/Button.js";
+export { IconButton, type IconButtonProps } from "./controls/Button/IconButton.js";
+export { ToolButton, type ToolButtonProps } from "./controls/Button/ToolButton.js";
+export {
+  registerButtonVariant,
+  buttonVariant,
+  buttonVariantNames,
+  type ButtonVariant,
+  type ButtonVariants,
+  type ButtonVariantSpec,
+} from "./controls/Button/variants.js";
+export {
+  registerButtonPreset,
+  buttonPreset,
+  type ButtonPreset,
+  type ButtonPresets,
+  type ButtonPresetSpec,
+  type ButtonSize,
+} from "./controls/Button/presets.js";
