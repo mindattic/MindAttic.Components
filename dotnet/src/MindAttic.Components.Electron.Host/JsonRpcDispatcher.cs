@@ -25,16 +25,49 @@ public sealed class HostCallContext
     /// <summary>The JSON-RPC method name.</summary>
     public string Method { get; }
 
+    /// <summary>The role the calling session declared in hello, or "" (<see cref="HostSession.Role"/>).</summary>
+    public string Role => Session.Role;
+
     /// <summary>The call's DI scope.</summary>
     public IServiceProvider Services { get; }
 
     /// <summary>Cancelled by <c>$/cancel</c> or when the session closes.</summary>
     public CancellationToken CancellationToken { get; }
 
+    /// <summary>
+    /// Throws <see cref="HostMethodException"/> with <see cref="JsonRpcErrorCodes.Forbidden"/> unless the calling
+    /// session declared one of <paramref name="roles"/> (compared ignoring case).
+    /// </summary>
+    public void RequireRole(params string[] roles)
+    {
+        if (!roles.Contains(Role, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new HostMethodException(
+                JsonRpcErrorCodes.Forbidden,
+                $"{Method} is not allowed for this caller.",
+                new { role = Role, allowed = roles });
+        }
+    }
+
     /// <summary>Runs <paramref name="action"/> right after the response is queued, so its notifications follow it.</summary>
     internal void AfterResponse(Action action) => (_afterResponse ??= []).Add(action);
 
     internal void RunAfterResponse() => _afterResponse?.ForEach(action => action());
+}
+
+/// <summary>
+/// The call a scoped service runs for: a contract implementation (<c>AddContract&lt;TMethods, TImpl&gt;</c>) or any
+/// service resolved from the call's scope takes this in its constructor to reach the calling session and its role.
+/// </summary>
+public interface IHostCallContextAccessor
+{
+    /// <summary>The call this scope serves; null in a scope that is not a host call's.</summary>
+    HostCallContext? Context { get; }
+}
+
+internal sealed class HostCallContextAccessor : IHostCallContextAccessor
+{
+    public HostCallContext? Context { get; set; }
 }
 
 /// <summary>
@@ -119,6 +152,10 @@ internal sealed class JsonRpcDispatcher
             {
                 await using var scope = _scopes.CreateAsyncScope();
                 var context = new HostCallContext(_session, method, scope.ServiceProvider, token);
+                if (scope.ServiceProvider.GetService<HostCallContextAccessor>() is { } accessor)
+                {
+                    accessor.Context = context;
+                }
                 var result = await handler(context, parameters);
                 Reply(JsonRpcFrames.Result(id, result));
                 context.RunAfterResponse();

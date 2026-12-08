@@ -64,6 +64,12 @@ public sealed class HostSession
     /// <summary>The client name and version from hello.</summary>
     public string Client { get; private set; } = "";
 
+    /// <summary>
+    /// The role the client declared in hello (<c>role</c>, e.g. <c>electron</c>, <c>chathost</c>, <c>test</c>), or ""
+    /// when it declared none. Self-declared by a client that passed the token check.
+    /// </summary>
+    public string Role { get; private set; } = "";
+
     /// <summary>Cancelled when the session ends.</summary>
     public CancellationToken Closed => _closed.Token;
 
@@ -254,6 +260,7 @@ public sealed class HostSession
         var offered = capabilities.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null);
         Capabilities = HostProtocol.Capabilities.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
         Client = $"{(string?)parameters["client"]} {(string?)parameters["clientVersion"]}".Trim();
+        Role = parameters["role"] is JsonValue roleValue && roleValue.TryGetValue<string>(out var role) ? role.Trim() : "";
 
         Send(JsonRpcFrames.Result(hello["id"], new JsonObject
         {
@@ -266,7 +273,7 @@ public sealed class HostSession
             ["epoch"] = _info.Epoch,
             ["capabilities"] = new JsonArray([.. HostProtocol.Capabilities.Select(c => (JsonNode)c)]),
         }));
-        _logger.LogInformation("Session {SessionId} opened by {Client}, protocol {Version}", Id, Client, version);
+        _logger.LogInformation("Session {SessionId} opened by {Client} (role {Role}), protocol {Version}", Id, Client, Role, version);
         return true;
     }
 
@@ -433,6 +440,9 @@ public static class JsonRpcErrorCodes
 
     /// <summary>The target is mid-operation.</summary>
     public const int Busy = 1005;
+
+    /// <summary>The caller is not authenticated, or its role may not call the method.</summary>
+    public const int Forbidden = 1006;
 }
 
 internal static class JsonRpcFrames

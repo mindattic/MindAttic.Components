@@ -175,6 +175,7 @@ The first frame on every connection is the `session.hello` request.
 | `client` | string | client name, e.g. `electron-bridge` |
 | `clientVersion` | string | client package version |
 | `capabilities` | string[] | the flags the client supports |
+| `role` | string | optional: the caller's role, e.g. `electron`, `chathost`, `test` (BridgeClient's `role` option). A host may restrict methods by it and answer 1006 `forbidden`; it is self-declared by a client that already passed the token check, so it scopes callers, it does not authenticate them. A host that ignores roles ignores it |
 
 | `session.hello` result | Type | |
 |---|---|---|
@@ -543,6 +544,7 @@ S-> close 4429 "send queue full"
 | 1003 | conflict | the target changed since the client's seq; `data` carries the current value |
 | 1004 | refused | a rule refused it; `message` is shown as is |
 | 1005 | busy | the target is mid-operation |
+| 1006 | forbidden | the caller is not authenticated, or its hello `role` may not call the method; `data.role` and `data.allowed` name them |
 
 Apps may define their own codes from 2000 up; -32000 to -32099 are reserved for this protocol.
 

@@ -53,6 +53,8 @@ export interface HelloParams {
   readonly client: string;
   readonly clientVersion: string;
   readonly capabilities: readonly string[];
+  /** The caller's role, e.g. `electron`, `chathost`, `test`; hosts that check roles read it (section 3). */
+  readonly role?: string;
 }
 
 export interface HelloResult {

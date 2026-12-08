@@ -27,6 +27,8 @@ export interface BridgeClientOptions {
   readonly token?: string | (() => string | undefined | Promise<string | undefined>);
   readonly client?: string;
   readonly clientVersion?: string;
+  /** The role sent in hello (`role`), e.g. `electron`; left out when not set. */
+  readonly role?: string;
   /** The flags this client offers; defaults to every flag this package supports. */
   readonly capabilities?: readonly Capability[];
   /** The timeout of a call that names none. */
@@ -152,6 +154,7 @@ export class BridgeClient {
       client: this.#options.client ?? 'electron-bridge',
       clientVersion: this.#options.clientVersion ?? '1.0.0',
       capabilities: this.#offered(),
+      ...(this.#options.role === undefined ? {} : { role: this.#options.role }),
     };
     const closed = new Promise<never>((_, reject) => {
       const stop = transport.onClose((code, reason) => {

@@ -11,6 +11,7 @@ export const RpcErrorCode = {
   conflict: 1003,
   refused: 1004,
   busy: 1005,
+  forbidden: 1006,
 } as const;
 
 export type RpcErrorName = keyof typeof RpcErrorCode;
