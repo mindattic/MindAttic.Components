@@ -331,10 +331,10 @@ _Nothing recorded yet._
 | M.COMP-T308 | 2026-12-07 | docs | closed | The kit's architecture, protocol and package boundaries are written down before code lands | children done |
 | M.COMP-T309 | 2026-12-07 | docs | closed | docs/electron/ARCHITECTURE.md: the package family, the app shape (Electron main/preload/renderer over a .NET UiHost on a JSON-RPC WebSocket), decisions and the apps in scope | ef55dd9 |
 | M.COMP-T310 | 2026-12-07 | feature | open | @mindattic/electron-tokens turns MindAttic.Components.Tokens into CSS custom properties, themes and a typed runtime theme API, so every Electron app shares the WPF and web palette from one source | — |
-| M.COMP-T311 | 2026-12-07 | feature | open | Every MaPalette colour reaches Electron as a CSS variable generated from the one tokens source | — |
+| M.COMP-T311 | 2026-12-07 | feature | closed | Every MaPalette colour reaches Electron as a CSS variable generated from the one tokens source | children done |
 | M.COMP-T312 | 2026-12-07 | chore | closed | electron/ becomes one npm workspace with a strict TypeScript base and an empty @mindattic/electron-tokens package, and `npm run build` succeeds at electron/ | 74721133636b99570bc27dcb6b1d8d65874cb9f9 |
 | M.COMP-T313 | 2026-12-07 | chore | closed | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | 53390f5 |
-| M.COMP-T314 | 2026-12-07 | feature | open | The Tokens build turns palette.json into palette.css and a typed TokenName union | — |
+| M.COMP-T314 | 2026-12-07 | feature | closed | The Tokens build turns palette.json into palette.css and a typed TokenName union | ce7f18a |
 | M.COMP-T315 | 2026-12-07 | feature | open | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | — |
 | M.COMP-T316 | 2026-12-07 | feature | open | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | — |
 | M.COMP-T317 | 2026-12-07 | feature | open | Every web package theme and high contrast is a token set an app can switch to at runtime | — |
@@ -442,3 +442,6 @@ _Nothing recorded yet._
 | M.COMP-T419 | 2026-12-07 | feature | open | Menu contributions render in the TitleBar and are sent to Main as the native app and tray menu model; command events come back | — |
 | M.COMP-T420 | 2026-12-07 | feature | open | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | — |
 | M.COMP-T421 | 2026-12-07 | feature | wont-do | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | duplicate of M.COMP-T420 |
+| M.COMP-T422 | 2026-12-07 | feature | open | Ctrl+Shift+P opens a command palette over every contributed command, and command shortcuts bind once with conflicts caught | — |
+| M.COMP-T423 | 2026-12-07 | feature | open | CommandPalette: a modal combobox with fuzzy match highlighting, groups, accelerator text, recent-first order and full keyboard | — |
+| M.COMP-T424 | 2026-12-07 | feature | open | Command shortcuts bind once through useShortcut with conflicts caught, and Ctrl+Shift+P opens the palette over the registry | — |
