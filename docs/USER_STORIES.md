@@ -431,10 +431,10 @@ _Nothing recorded yet._
 | M.COMP-T408 | 2026-12-07 | feature | closed | Card, EmptyState, Badge (busy, asking, idle and status kinds) and Avatar | cb52cea |
 | M.COMP-T409 | 2026-12-07 | feature | open | Membrane of React core controls: its stories work together end to end | — |
 | M.COMP-T410 | 2026-12-07 | feature | open | @mindattic/electron-shell: defineApp gives every app its frame, routing, commands, About, Settings and connection banner from contributions | — |
-| M.COMP-T411 | 2026-12-07 | feature | open | Apps and plugins contribute pages, commands, menus, panels, settings and status items as plain objects | — |
+| M.COMP-T411 | 2026-12-07 | feature | closed | Apps and plugins contribute pages, commands, menus, panels, settings and status items as plain objects | children done |
 | M.COMP-T412 | 2026-12-07 | feature | closed | @mindattic/electron-shell exports defineApp, the contribution types, the merged registry and mountApp with Kit and Bridge providers | 98f103c |
 | M.COMP-T413 | 2026-12-07 | feature | wont-do | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | duplicate of M.COMP-T414 (planner refiled it with its parent) |
-| M.COMP-T414 | 2026-12-07 | feature | open | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | — |
+| M.COMP-T414 | 2026-12-07 | feature | closed | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | ddd9cef |
 | M.COMP-T415 | 2026-12-07 | feature | wont-do | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | duplicate of M.COMP-T416 (planner refiled it with its parent) |
 | M.COMP-T416 | 2026-12-07 | feature | open | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | — |
 | M.COMP-T417 | 2026-12-07 | feature | wont-do | AppFrame composes TitleBar, SidebarNav, the routed page area, StatusItems, PanelHost and the toast host | duplicate of M.COMP-T418 (planner refiled it with its parent) |
@@ -473,7 +473,7 @@ _Nothing recorded yet._
 | M.COMP-T450 | 2026-12-07 | feature | open | One Chart wrapper draws line, area, bar and sparkline series from tokens, streams points and marks thresholds | — |
 | M.COMP-T451 | 2026-12-07 | feature | closed | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | b48db7b |
 | M.COMP-T452 | 2026-12-07 | feature | open | Gallery package with createApp, a Node-host demo backend and a defineApp renderer with a Home page | — |
-| M.COMP-T453 | 2026-12-07 | feature | open | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | — |
+| M.COMP-T453 | 2026-12-07 | feature | closed | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | 0ec27d9 |
 | M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
 | M.COMP-T455 | 2026-12-07 | feature | open | Chart threshold markers by severity and a sliding-window point stream | — |
 | M.COMP-T456 | 2026-12-07 | feature | open | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | — |
