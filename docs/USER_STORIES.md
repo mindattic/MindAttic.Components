@@ -357,9 +357,9 @@ _Nothing recorded yet._
 | M.COMP-T334 | 2026-12-07 | feature | closed | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | 18298d3 |
 | M.COMP-T335 | 2026-12-07 | feature | closed | An app with no .NET backend registers methods, state and events in the main process under the same protocol | children done |
 | M.COMP-T336 | 2026-12-07 | feature | closed | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | e555a41 |
-| M.COMP-T337 | 2026-12-07 | feature | open | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | — |
+| M.COMP-T337 | 2026-12-07 | feature | closed | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | children done |
 | M.COMP-T338 | 2026-12-07 | feature | closed | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | 82e70f7 |
-| M.COMP-T339 | 2026-12-07 | feature | open | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | — |
+| M.COMP-T339 | 2026-12-07 | feature | closed | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | 007a54f |
 | M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
 | M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
 | M.COMP-T342 | 2026-12-07 | feature | closed | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | children done |
@@ -390,7 +390,7 @@ _Nothing recorded yet._
 | M.COMP-T367 | 2026-12-07 | feature | closed | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | 93fe5d1 |
 | M.COMP-T368 | 2026-12-07 | feature | closed | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | 6ae42b7 |
 | M.COMP-T369 | 2026-12-07 | feature | open | Main and renderer logs and crashes are recorded locally with no secrets | — |
-| M.COMP-T370 | 2026-12-07 | feature | open | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | — |
+| M.COMP-T370 | 2026-12-07 | feature | closed | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | 8e8b556 |
 | M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
 | M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
 | M.COMP-T373 | 2026-12-07 | feature | closed | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | children done |
@@ -492,3 +492,5 @@ _Nothing recorded yet._
 | M.COMP-T469 | 2026-12-07 | feature | open | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | — |
 | M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
 | M.COMP-T471 | 2026-12-07 | feature | open | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | — |
+| M.COMP-T472 | 2026-12-07 | feature | open | Drag a pane to drop targets to dock it beside or into another group | — |
+| M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
