@@ -10,7 +10,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./palette.css": "./dist/palette.css"
+    "./palette.css": "./dist/palette.css",
+    "./scale.css": "./dist/scale.css"
   },
   "files": [
     "dist"

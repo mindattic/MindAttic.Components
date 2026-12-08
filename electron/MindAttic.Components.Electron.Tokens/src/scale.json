@@ -1,0 +1,79 @@
+{
+  "$comment": "Non-colour tokens. Each group becomes --ma-<group>-<name> in dist/scale.css and the typed `scale` export. Every value names where it came from (WPF = dotnet/src/MindAttic.Components.Wpf/Theme.xaml, web = web/components) so a reviewer can check it. WPF device-independent pixels are CSS px.",
+  "font": {
+    "unit": "",
+    "tokens": {
+      "family": { "value": "'Outfit', system-ui, sans-serif", "source": "web/components/OutfitFont/outfit-font.json fontFamily + fallback" },
+      "icon": { "value": "'Segoe Fluent Icons', 'Segoe MDL2 Assets'", "source": "WPF MaToolButton FontFamily" },
+      "weight-regular": { "value": 400, "source": "WPF MaBadge glyph FontWeight Normal" },
+      "weight-semibold": { "value": 600, "source": "WPF MaHeading FontWeight SemiBold" }
+    }
+  },
+  "text": {
+    "unit": "px",
+    "tokens": {
+      "xs": { "value": 10, "source": "WPF MaDropdownMenuItem Chevron FontSize" },
+      "sm": { "value": 11, "source": "WPF MaSectionLabel / MaTileSubtitle / MaTag FontSize" },
+      "md": { "value": 12, "source": "WPF MaMutedText FontSize" },
+      "base": { "value": 13, "source": "WPF MaButton FontSize" },
+      "lg": { "value": 14, "source": "WPF MaTileButton / MaToolButton FontSize" },
+      "heading": { "value": 15, "source": "WPF MaHeading FontSize" },
+      "title": { "value": 17, "source": "WPF MaModal TitleText FontSize" },
+      "stat": { "value": 24, "source": "WPF MaStatValue FontSize" }
+    }
+  },
+  "space": {
+    "unit": "px",
+    "tokens": {
+      "1": { "value": 2, "source": "WPF MaScrollBar track Padding" },
+      "2": { "value": 4, "source": "WPF MaDropdownMenu Padding" },
+      "3": { "value": 6, "source": "WPF MaTextBox Padding" },
+      "4": { "value": 8, "source": "WPF MaDropdownMenuItem Padding (8,6) / MaDivider Margin" },
+      "5": { "value": 10, "source": "WPF MaCard Padding (12,10) / MaRowCard Padding (10,8)" },
+      "6": { "value": 12, "source": "WPF MaCard Padding (12,10)" },
+      "7": { "value": 14, "source": "WPF MaTextButton Padding (14,6)" },
+      "8": { "value": 16, "source": "WPF MaButton Padding (16,7)" },
+      "9": { "value": 20, "source": "WPF MaModal Padding (20,4,20,20)" },
+      "10": { "value": 24, "source": "WPF MaStatusBar Padding (24,6)" }
+    }
+  },
+  "radius": {
+    "unit": "px",
+    "tokens": {
+      "xs": { "value": 2, "source": "WPF MaSliderPage track CornerRadius" },
+      "sm": { "value": 3, "source": "WPF MaCheck box / MaTag CornerRadius" },
+      "md": { "value": 4, "source": "WPF MaTextBox / MaToolButton CornerRadius" },
+      "button": { "value": 5, "source": "WPF MaButton CornerRadius" },
+      "lg": { "value": 6, "source": "WPF MaCard / MaPrimaryButton / MaDropdownMenu CornerRadius" },
+      "xl": { "value": 8, "source": "WPF MaModal CornerRadius" },
+      "badge": { "value": 10, "source": "WPF MaBadge CornerRadius" },
+      "pill": { "value": 14, "source": "WPF MaPillToggle CornerRadius" }
+    }
+  },
+  "motion": {
+    "unit": "ms",
+    "reduce": true,
+    "tokens": {
+      "fast": { "value": 120, "source": "web/components/Cyberspace/frontpage.css transition 0.12s ease" },
+      "normal": { "value": 150, "source": "web/components/IconButton/icon-button.css transition 0.15s (the most common web duration)" },
+      "slow": { "value": 280, "source": "web/components/Button/button.css transition 0.28s" },
+      "spin": { "value": 1200, "source": "WPF Controls/MaSpinner.cs default Period 1.2s" },
+      "progress": { "value": 1400, "source": "WPF MaProgressBar indeterminate Duration 0:0:1.4" }
+    }
+  },
+  "motion-ease": {
+    "unit": "",
+    "tokens": {
+      "standard": { "value": "ease", "source": "web/components/Cyberspace/frontpage.css transition easing" },
+      "emphasized": { "value": "cubic-bezier(0.4, 0, 0.2, 1)", "source": "web/components/Button/button.css transition easing" }
+    }
+  },
+  "focus": {
+    "unit": "",
+    "tokens": {
+      "ring": { "value": "2px solid var(--ma-focus)", "source": "WPF MaFocusRing Border BorderThickness 2, BorderBrush MaFocus" },
+      "ring-offset": { "value": "1px", "source": "WPF MaFocusRing Margin -3 less its 2px border" },
+      "ring-radius": { "value": "7px", "source": "WPF MaFocusRing CornerRadius 7" }
+    }
+  }
+}
