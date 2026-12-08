@@ -524,3 +524,5 @@ _Nothing recorded yet._
 | M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
 | M.COMP-T502 | 2026-12-07 | feature | open | MindAttic.Components.Tauri: the Tauri 2 kit (shell, sidecar host launch, bridge to the UiHost protocol) reusing the Electron kit's React components and ShellApi seam, so the Orchestrator Tauri app is built only from kit components | — |
 | M.COMP-T503 | 2026-12-07 | feature | open | MindAttic.Components.Maui: the MAUI + Blazor Hybrid kit (Razor components matching the Electron kit set: layout shell, tabs, terminal view, chat view, charts, markdown, tree) and a UiHost protocol client, so the Orchestrator MAUI app is built only from kit components | — |
+| M.COMP-T504 | 2026-12-07 | fix | open | The scaffolder's app template passes its own lint: host hooks object, number formatting, eslint sees main and preload | — |
+| M.COMP-T505 | 2026-12-07 | feature | open | createApp and mountApp take a bridge role so apps declare their hello role without overriding createBridge | — |
