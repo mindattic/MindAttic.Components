@@ -34,6 +34,19 @@ export { createHostHooks, type HostHooks } from "./hooks/createHostHooks.js";
 export { usePersistedState, type PersistedStateOptions } from "./hooks/usePersistedState.js";
 export { useShortcut, parseShortcut, matchesShortcut, type ShortcutOptions } from "./hooks/useShortcut.js";
 export { useControllableState } from "./useControllableState.js";
+export { mergeRefs } from "./mergeRefs.js";
+export {
+  FormRow,
+  FormFieldContext,
+  useFormField,
+  type FormRowProps,
+  type FormField,
+  type FormFieldProps,
+  type FormFieldContextValue,
+} from "./controls/FormRow/FormRow.js";
+export { Textbox, type TextboxProps } from "./controls/Textbox/Textbox.js";
+export { TextArea, type TextAreaProps } from "./controls/TextArea/TextArea.js";
+export { NumberBox, type NumberBoxProps } from "./controls/NumberBox/NumberBox.js";
 export { Button, type ButtonProps } from "./controls/Button/Button.js";
 export { IconButton, type IconButtonProps } from "./controls/Button/IconButton.js";
 export { ToolButton, type ToolButtonProps } from "./controls/Button/ToolButton.js";

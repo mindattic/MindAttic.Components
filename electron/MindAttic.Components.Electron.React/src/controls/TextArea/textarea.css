@@ -1,0 +1,18 @@
+/* TextArea: a .ma-field holding a multi-line input. */
+.ma-textarea {
+  align-items: stretch;
+  padding-right: var(--ma-space-4);
+}
+
+.ma-textarea > .ma-field__input {
+  min-height: 0;
+  line-height: 1.4;
+}
+
+.ma-textarea__input--resize-vertical {
+  resize: vertical;
+}
+
+.ma-textarea__input--resize-none {
+  resize: none;
+}

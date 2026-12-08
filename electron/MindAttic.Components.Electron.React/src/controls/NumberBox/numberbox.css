@@ -1,0 +1,37 @@
+/* NumberBox: a .ma-field with a right-aligned number and a stacked up/down stepper. */
+.ma-numberbox {
+  padding-right: 0;
+}
+
+.ma-numberbox__input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ma-numberbox__stepper {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  border-left: 1px solid var(--ma-chrome-border);
+}
+
+.ma-numberbox__step {
+  flex: 1 1 0;
+  width: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+}
+
+.ma-numberbox__step:hover:not(:disabled) {
+  background: var(--ma-hover-strong);
+  color: var(--ma-text);
+}
+
+.ma-numberbox__step:disabled {
+  cursor: default;
+  opacity: 0.35;
+}

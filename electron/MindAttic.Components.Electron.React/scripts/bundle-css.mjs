@@ -1,5 +1,6 @@
-// Writes dist/styles.css (@mindattic/electron-react/styles.css): src/styles/base.css first, then every control's
-// own CSS file under src in path order. Each file is plain CSS on the --ma-* tokens; nothing is transformed.
+// Writes dist/styles.css (@mindattic/electron-react/styles.css): src/styles/base.css first, the other shared files in
+// src/styles next, then every control's own CSS file under src in path order, so a control's rules follow the shared
+// ones they refine. Each file is plain CSS on the --ma-* tokens; nothing is transformed.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +19,9 @@ function cssFiles(dir) {
     });
 }
 
-const files = [base, ...cssFiles(src).filter((path) => path !== base)];
+const styles = join(src, "styles");
+const shared = cssFiles(styles).filter((path) => path !== base);
+const files = [base, ...shared, ...cssFiles(src).filter((path) => path !== base && !shared.includes(path))];
 const css = files
   .map((path) => `/* ${relative(src, path).replaceAll("\\", "/")} */\n${readFileSync(path, "utf8").trim()}\n`)
   .join("\n");

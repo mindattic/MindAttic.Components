@@ -1,0 +1,51 @@
+/* FormRow: label, control, hint and error, named as the web package's .ma-form-row. */
+.ma-form-row {
+  display: flex;
+  gap: var(--ma-space-6);
+}
+
+.ma-form-row--horizontal {
+  align-items: flex-start;
+}
+
+.ma-form-row--vertical {
+  flex-direction: column;
+  gap: var(--ma-space-2);
+}
+
+.ma-form-row__label {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-md);
+}
+
+.ma-form-row--horizontal > .ma-form-row__label {
+  flex: 0 0 200px;
+  padding-top: var(--ma-space-3);
+}
+
+.ma-form-row--disabled > .ma-form-row__label {
+  color: var(--ma-disabled-text);
+}
+
+.ma-form-row__required {
+  margin-left: var(--ma-space-1);
+  color: var(--ma-bad);
+}
+
+.ma-form-row__control {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  min-width: 0;
+}
+
+.ma-form-row__hint {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-form-row__error {
+  color: var(--ma-bad);
+  font-size: var(--ma-text-sm);
+}
