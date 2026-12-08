@@ -361,7 +361,7 @@ _Nothing recorded yet._
 | M.COMP-T338 | 2026-12-07 | feature | closed | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | 82e70f7 |
 | M.COMP-T339 | 2026-12-07 | feature | closed | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | 007a54f |
 | M.COMP-T340 | 2026-12-07 | feature | closed | Membrane of Electron bridge protocol: its stories work together end to end | children done |
-| M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
+| M.COMP-T341 | 2026-12-07 | feature | closed | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | children done |
 | M.COMP-T342 | 2026-12-07 | feature | closed | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | children done |
 | M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
 | M.COMP-T344 | 2026-12-07 | feature | closed | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | d8418b0 |
@@ -376,7 +376,7 @@ _Nothing recorded yet._
 | M.COMP-T353 | 2026-12-07 | feature | closed | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | children done |
 | M.COMP-T354 | 2026-12-07 | feature | closed | AddContract<TMethods>() maps a generated methods interface onto the registry by its [HostMethod] names | 5198c9e |
 | M.COMP-T355 | 2026-12-07 | feature | closed | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | 9aaab36 |
-| M.COMP-T356 | 2026-12-07 | feature | open | Membrane of .NET Electron host: its stories work together end to end | — |
+| M.COMP-T356 | 2026-12-07 | feature | closed | Membrane of .NET Electron host: its stories work together end to end | children done |
 | M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
 | M.COMP-T358 | 2026-12-07 | feature | closed | createApp gives one instance, a locked-down window and restored window state with no app code | children done |
 | M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
@@ -520,5 +520,5 @@ _Nothing recorded yet._
 | M.COMP-T497 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | 79a09884a1787c7b95a709d4bc8ed184ab7677d9 |
 | M.COMP-T498 | 2026-12-07 | feature | closed | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | 0ec8cf7 |
 | M.COMP-T499 | 2026-12-07 | feature | closed | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | 29e60cd |
-| M.COMP-T500 | 2026-12-07 | feature | open | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | — |
+| M.COMP-T500 | 2026-12-07 | feature | closed | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | 762621c |
 | M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
