@@ -7,12 +7,16 @@ presets for main, preload and renderer, the electron-builder preset, and the `mi
 ## CLI
 
 ```text
-mindattic-electron build [app folder]   renderer, preload and main into dist/
-mindattic-electron dev   [app folder]   Vite dev server, preload and main rebuilt on change, Electron restarted
+mindattic-electron build   [app folder]   renderer, preload and main into dist/
+mindattic-electron dev     [app folder]   Vite dev server, preload and main rebuilt on change, Electron restarted
+mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]
+                                          build, package and write the flat Release folder (below)
 ```
 
 Options go in an optional `mindattic-electron.config.js` (or `.mjs`) in the app folder, exporting as default
-`{ main, preload, renderer }`: the options of each Vite preset.
+`{ appName, main, preload, renderer, builder, release }`: the app's `<App>` name, the options of each Vite preset,
+of the electron-builder preset and of `release`. Paths in the config are relative to the app folder; paths on the
+command line are relative to the current directory and override the config.
 
 ## electron-builder preset
 
@@ -38,3 +42,28 @@ version. `readRepoVersion(appFolder)` reads it from, in order:
 
 `N`, `N.0` and `N.0.0` are accepted; a version with a non-zero minor or patch, or none at all, stops the build.
 Pass `version` to override it.
+
+## Release layout
+
+`mindattic-electron release` runs `build`, packages with the preset, and writes one flat folder that `/release`
+copies as it is into `R:\Apps\<repo>\`, beside the old UI (WPF or web) until the Electron UI reaches parity:
+
+```text
+artifacts/Release/<App>.Electron/     under the repo root (the app folder outside a repo); release.outDir or --out
+  <App>.Electron.exe                  version N.0.0 from the repo (see Version)
+  *.dll, *.pak, *.bin, icudtl.dat,    Electron's runtime files
+  locales/
+  resources/
+    app.asar                          the app: dist/ and package.json
+    backend/                          the UiHost's dotnet publish folder, when release.uiHost or --ui-host is given
+      <App>.UiHost.exe
+```
+
+`@mindattic/electron-main` looks for `<App>.UiHost.exe` beside the exe first, then in `resources/backend`, so the old
+UI's own UiHost (when it ships one) wins over the bundled copy, and the bundled one keeps its .NET files apart from
+the old UI's.
+
+`release.beside` (or `--beside`) names the old UI's own Release output (its publish folder, not the deployed
+`R:\Apps\<repo>`, which already holds the last Electron release). Every file in the Release folder that the old UI
+also has (a folder both have is compared inside) is a collision: the release deletes its folder and fails, naming
+them, so a deploy can never overwrite one of the old UI's files. Without `beside` it says that nothing was checked.

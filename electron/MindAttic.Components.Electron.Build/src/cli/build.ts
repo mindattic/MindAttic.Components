@@ -2,15 +2,21 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
+import type { BuilderPresetOptions } from "../builder/config.js";
 import { mainPreset, type MainPresetOptions } from "../vite/main.js";
 import { preloadPreset, type PreloadPresetOptions } from "../vite/preload.js";
 import { rendererPreset, type RendererPresetOptions } from "../vite/renderer.js";
+import type { ReleaseOptions } from "./release.js";
 
 /** What an app's optional mindattic-electron.config.js exports as default: options for each preset. */
 export interface AppBuildOptions {
+  /** `<App>`: the exe is `<App>.Electron.exe` and Main looks for `<App>.UiHost.exe`. Default: package.json productName. */
+  appName?: string;
   main?: Omit<MainPresetOptions, "root">;
   preload?: Omit<PreloadPresetOptions, "root">;
   renderer?: Omit<RendererPresetOptions, "root">;
+  builder?: Omit<BuilderPresetOptions, "root" | "appName">;
+  release?: ReleaseOptions;
 }
 
 const configFiles = ["mindattic-electron.config.js", "mindattic-electron.config.mjs"];

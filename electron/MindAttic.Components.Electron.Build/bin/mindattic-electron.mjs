@@ -1,17 +1,29 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 
-const usage = "usage: mindattic-electron <build|dev> [app folder]";
-const [command, folder] = process.argv.slice(2);
-const root = resolve(folder ?? process.cwd());
+const usage =
+  "usage: mindattic-electron <build|dev> [app folder]\n" +
+  "       mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]";
 
 try {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { "ui-host": { type: "string" }, beside: { type: "string" }, out: { type: "string" } },
+  });
+  const [command, folder] = positionals;
+  const root = resolve(folder ?? process.cwd());
   if (command === "build") {
     const { runBuild } = await import("../dist/cli/build.js");
     await runBuild(root);
   } else if (command === "dev") {
     const { runDev } = await import("../dist/cli/dev.js");
     await runDev(root);
+  } else if (command === "release") {
+    const { runRelease } = await import("../dist/cli/release.js");
+    const absolute = (path) => (path === undefined ? undefined : resolve(path));
+    const overrides = { uiHost: absolute(values["ui-host"]), beside: absolute(values.beside), outDir: absolute(values.out) };
+    await runRelease(root, Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined)));
   } else {
     console.error(usage);
     process.exitCode = 1;
