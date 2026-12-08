@@ -483,7 +483,7 @@ _Nothing recorded yet._
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
 | M.COMP-T461 | 2026-12-07 | feature | closed | Gallery Buttons and Inputs pages with every preset, variant and state | 67730d5 |
 | M.COMP-T462 | 2026-12-07 | feature | closed | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | children done |
-| M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
+| M.COMP-T463 | 2026-12-07 | feature | closed | Gallery Navigation, Layout and Overlays pages for the remaining core controls | e9f5745 |
 | M.COMP-T464 | 2026-12-07 | feature | closed | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | 30376cf |
 | M.COMP-T465 | 2026-12-07 | feature | closed | DataGrid column resize and reorder with saved layout, and inline cell editing | d1bd508 |
 | M.COMP-T466 | 2026-12-07 | feature | closed | PropertyGrid edits an object's properties by category with the core inputs | 70cad61 |
@@ -532,3 +532,5 @@ _Nothing recorded yet._
 | M.COMP-T509 | 2026-12-07 | feature | open | An app talks to several backends at once, each with its own discovery, lifecycle, bridge, hooks and banner | — |
 | M.COMP-T510 | 2026-12-07 | feature | closed | createApp({ backends }) with per-backend discovery, supervisor, token, relay and preload transport | 917af35 |
 | M.COMP-T511 | 2026-12-07 | feature | open | createBridge({ backend }), hooks per contract, mountApp({ bridges }) and a banner per backend | — |
+| M.COMP-T512 | 2026-12-07 | feature | open | A kit app's renderer also runs in a browser: Host session endpoint, web build preset and a shell-neutral platform API | — |
+| M.COMP-T513 | 2026-12-07 | feature | open | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | — |
