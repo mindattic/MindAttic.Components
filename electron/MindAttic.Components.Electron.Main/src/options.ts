@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { TransportFactory } from "@mindattic/electron-bridge";
 import { app } from "electron";
 import type { BackendOptions } from "./backend/supervisor.js";
 import type { CspAdditions } from "./security/csp.js";
@@ -47,6 +48,11 @@ export interface CreateAppOptions {
    * Application). Default: the backend's appName, else the title.
    */
   readonly logName?: string;
+  /**
+   * Where each window's Bridge relay connects when there is no `backend`: an in-process Node host's `endpoint()`.
+   * With a `backend`, the relay connects to it and adds its token.
+   */
+  readonly bridgeEndpoint?: TransportFactory;
   /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. */
   readonly backend?: BackendOptions;
   /**

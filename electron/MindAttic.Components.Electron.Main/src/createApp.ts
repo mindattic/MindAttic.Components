@@ -1,4 +1,5 @@
-import { app, session, type BrowserWindow } from "electron";
+import { attachSocketRelay, loopbackEndpoint } from "@mindattic/electron-bridge/main";
+import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { BackendSupervisor } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
@@ -81,6 +82,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   registerWindowControls(origin);
   registerDialogs(origin);
 
+  const endpoint = resolved.bridgeEndpoint ?? (backend ? loopbackEndpoint(backend.target) : undefined);
   const states = new WindowStateStore();
   const open = (): BrowserWindow => {
     const window = createWindow({
@@ -91,6 +93,14 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       preload: resolved.preload,
       states,
     });
+    if (endpoint) {
+      attachSocketRelay({
+        ipcMain,
+        webContents: window.webContents,
+        endpoint,
+        ...(backend && !resolved.bridgeEndpoint ? { token: backend.token } : {}),
+      });
+    }
     window.on("closed", () => {
       if (mainWindow === window) mainWindow = undefined;
     });
