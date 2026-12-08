@@ -3,7 +3,7 @@ import { platform } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
 
 /** The kit's version: the build replaces this placeholder with package.json's version (scripts/inject-version.mjs). */
-export const kitVersion: string = "__MINDATTIC_KIT_VERSION__";
+export const kitVersion = "__MINDATTIC_KIT_VERSION__";
 
 /** What defineApp({ about }) says about the app; every field is optional. */
 export interface AboutInfo {
@@ -29,13 +29,16 @@ export interface RuntimeVersions {
 export function runtimeVersions(): RuntimeVersions {
   const exposed = platform().versions;
   if (exposed) return { electron: exposed.electron, chromium: exposed.chrome, node: exposed.node };
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
   const agent = globalThis.navigator?.userAgent ?? "";
   return { electron: /Electron\/([\d.]+)/.exec(agent)?.[1], chromium: /Chrome\/([\d.]+)/.exec(agent)?.[1] };
 }
 
 /** The operating system as the browser reports it, e.g. "Windows NT 10.0; Win64; x64". */
 export function operatingSystem(): string {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
   const agent = globalThis.navigator?.userAgent ?? "";
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
   return /\(([^)]+)\)/.exec(agent)?.[1] ?? globalThis.navigator?.platform ?? "unknown";
 }
 
@@ -68,7 +71,7 @@ export interface Diagnostics {
 export function formatDiagnostics(diagnostics: Diagnostics): string {
   const { app, backend, backends, runtime, kit, os, platform, logFolder } = diagnostics;
   const describe = (facts: BackendFacts | undefined) =>
-    facts ? `${facts.host} ${facts.hostVersion} (protocol ${facts.protocolVersion})` : "not connected";
+    facts ? `${facts.host} ${facts.hostVersion} (protocol ${String(facts.protocolVersion)})` : "not connected";
   const lines = [
     `${app.name} ${app.version ?? "(version unknown)"}`,
     ...(app.copyright ? [app.copyright] : []),

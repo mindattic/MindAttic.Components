@@ -60,7 +60,7 @@ export function electronShell(api: Partial<MindatticApi> & { readonly versions?:
       return paths.map((path) => ({ name: baseName(path), path }));
     },
     openExternal(url) {
-      globalThis.open?.(url, "_blank", "noopener,noreferrer");
+      globalThis.open(url, "_blank", "noopener,noreferrer");
     },
     async appInfo() {
       try {

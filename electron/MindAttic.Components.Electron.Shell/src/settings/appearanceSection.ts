@@ -10,12 +10,20 @@ export function changeTheme(): void {
     placeholder: "Select a theme",
     recent: [themeChoice()],
     items: [
-      { id: "system", title: "System", run: () => setThemeChoice("system") },
+      {
+        id: "system",
+        title: "System",
+        run: () => {
+          setThemeChoice("system");
+        },
+      },
       ...themes.map((theme) => ({
         id: theme.name,
         title: theme.label,
         group: theme.kind === "light" ? "Light themes" : "Dark themes",
-        run: () => setThemeChoice(theme.name),
+        run: () => {
+          setThemeChoice(theme.name);
+        },
       })),
     ],
   });

@@ -98,7 +98,9 @@ export function settingFields(registry: Registry): Map<string, RegisteredField> 
         );
       }
       if (field.secret && (section.storage ?? "local") === "local") {
-        throw new SettingsError(`Setting "${field.key}" in section "${section.id}" from ${section.source} is secret; store its section on the backend, not locally.`);
+        throw new SettingsError(
+          `Setting "${field.key}" in section "${section.id}" from ${section.source} is secret; store its section on the backend, not locally.`,
+        );
       }
       fields.set(field.key, { field, section });
     }
@@ -115,10 +117,11 @@ export function validateSetting(field: SettingField, value: unknown): string | u
   if (field.required && isEmpty(value)) return `${field.label} is required.`;
   if (field.type === "number") {
     if (typeof value !== "number" || Number.isNaN(value)) return `${field.label} must be a number.`;
-    if (field.min !== undefined && value < field.min) return `${field.label} must be at least ${field.min}.`;
-    if (field.max !== undefined && value > field.max) return `${field.label} must be at most ${field.max}.`;
+    if (field.min !== undefined && value < field.min) return `${field.label} must be at least ${String(field.min)}.`;
+    if (field.max !== undefined && value > field.max) return `${field.label} must be at most ${String(field.max)}.`;
   }
-  if (field.type === "enum" && !field.options.some((option) => option.value === value)) return `${field.label} must be one of the listed choices.`;
+  if (field.type === "enum" && !field.options.some((option) => option.value === value))
+    return `${field.label} must be one of the listed choices.`;
   return (field.validate as ((value: unknown) => string | undefined) | undefined)?.(value);
 }
 
@@ -146,7 +149,10 @@ function createSettingsStore(registry: Registry): SettingsStore {
   const fields = settingFields(registry);
   const local = new Map<string, unknown>();
   const listeners = new Map<string, Set<() => void>>();
-  const notify = (key: string) => listeners.get(key)?.forEach((listener) => listener());
+  const notify = (key: string) =>
+    listeners.get(key)?.forEach((listener) => {
+      listener();
+    });
 
   const lookup = (key: string): RegisteredField => {
     const found = fields.get(key);
@@ -158,7 +164,7 @@ function createSettingsStore(registry: Registry): SettingsStore {
     let value: unknown;
     try {
       const text = storage()?.getItem(LOCAL_PREFIX + key);
-      if (text != null) value = JSON.parse(text);
+      if (text !== null && text !== undefined) value = JSON.parse(text);
     } catch {
       // Unreadable: the default applies.
     }
@@ -166,6 +172,7 @@ function createSettingsStore(registry: Registry): SettingsStore {
     return value;
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
   globalThis.addEventListener?.("storage", (event: StorageEvent) => {
     if (!event.key?.startsWith(LOCAL_PREFIX)) return;
     const key = event.key.slice(LOCAL_PREFIX.length);
@@ -211,7 +218,7 @@ function createSettingsStore(registry: Registry): SettingsStore {
       }
       if (!bridge) return "The backend is not available, so this setting cannot be saved.";
       try {
-        await bridge.api.call(where.method as never, { key, value } as never);
+        await bridge.api.call(where.method as never, { key, value });
         return undefined;
       } catch (failure) {
         return failure instanceof Error ? failure.message : String(failure);

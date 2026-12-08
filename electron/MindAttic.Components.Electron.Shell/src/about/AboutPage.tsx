@@ -18,7 +18,11 @@ function useBackends(): readonly { readonly label: string; readonly backend?: Ba
   const subscribe = useCallback(
     (onChange: () => void) => {
       const stops = [...bridges.values()].map((entry) => entry.bridge.connection.status.subscribe(onChange));
-      return () => stops.forEach((stop) => stop());
+      return () => {
+        stops.forEach((stop) => {
+          stop();
+        });
+      };
     },
     [bridges],
   );
@@ -56,7 +60,9 @@ export function AboutPage() {
 
   useEffect(() => {
     let live = true;
-    void mainAppInfo().then((result) => live && setInfo(result));
+    void mainAppInfo().then((result) => {
+      if (live) setInfo(result);
+    });
     return () => {
       live = false;
     };
@@ -78,17 +84,20 @@ export function AboutPage() {
       .writeText(formatDiagnostics(diagnostics))
       .then(() => toast({ kind: "success", message: "Diagnostics copied to the clipboard." }))
       .catch(() => toast({ kind: "error", message: "Copying the diagnostics failed." }));
+  const shownIcon = about.icon ?? icon;
   return (
     <div className="ma-about">
       <header className="ma-about__header">
-        {(about.icon ?? icon) != null && (
+        {shownIcon !== undefined && shownIcon !== null && (
           <span className="ma-about__icon ma-icon" aria-hidden="true">
-            {about.icon ?? icon}
+            {shownIcon}
           </span>
         )}
         <div>
           <h1 className="ma-about__name">{diagnostics.app.name}</h1>
-          <p className="ma-about__version">{diagnostics.app.version ? `Version ${diagnostics.app.version}` : "Version unknown"}</p>
+          <p className="ma-about__version">
+            {diagnostics.app.version ? `Version ${diagnostics.app.version}` : "Version unknown"}
+          </p>
         </div>
       </header>
       {about.description && <p className="ma-about__description">{about.description}</p>}
@@ -98,7 +107,11 @@ export function AboutPage() {
             <Row
               key={entry.label}
               label={`Backend ${entry.label}`}
-              value={entry.backend ? `${entry.backend.host} ${entry.backend.hostVersion} (protocol ${entry.backend.protocolVersion})` : "Not connected"}
+              value={
+                entry.backend
+                  ? `${entry.backend.host} ${entry.backend.hostVersion} (protocol ${String(entry.backend.protocolVersion)})`
+                  : "Not connected"
+              }
             />
           ))
         ) : (

@@ -6,7 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type BannerState =
   | { readonly kind: "hidden" }
   | { readonly kind: "connecting" }
-  | { readonly kind: "reconnecting"; readonly attempt: number; /** Whole seconds to the next retry. */ readonly seconds: number }
+  | {
+      readonly kind: "reconnecting";
+      readonly attempt: number;
+      /** Whole seconds to the next retry. */ readonly seconds: number;
+    }
   | { readonly kind: "down"; readonly message?: string };
 
 export interface BannerOptions {
@@ -26,7 +30,11 @@ export function bannerFor(status: ConnectionStatus, now: number, graceMs = 1000)
     case "connecting":
       return now - status.since >= graceMs ? { kind: "connecting" } : { kind: "hidden" };
     case "reconnecting":
-      return { kind: "reconnecting", attempt: status.attempt, seconds: Math.max(0, Math.ceil(((status.retryAt ?? now) - now) / 1000)) };
+      return {
+        kind: "reconnecting",
+        attempt: status.attempt,
+        seconds: Math.max(0, Math.ceil(((status.retryAt ?? now) - now) / 1000)),
+      };
     case "down":
       return { kind: "down", message: status.error?.message };
     default:
@@ -38,7 +46,12 @@ export function bannerFor(status: ConnectionStatus, now: number, graceMs = 1000)
  * The connection banner's state from useConnectionState, re-evaluated each second while a countdown or the grace
  * period runs, with retry() (the connection's retry-now) and a "Reconnected" toast when it opens again.
  */
-export function useBannerState({ backend, label, graceMs = 1000, toastOnReconnect = true }: BannerOptions = {}): BannerState & {
+export function useBannerState({
+  backend,
+  label,
+  graceMs = 1000,
+  toastOnReconnect = true,
+}: BannerOptions = {}): BannerState & {
   readonly retry: () => void;
 } {
   const { connection } = useBridge(backend).bridge;
@@ -50,8 +63,15 @@ export function useBannerState({ backend, label, graceMs = 1000, toastOnReconnec
   useEffect(() => {
     setNow(Date.now());
     if (!ticking) return;
-    const timer = setInterval(() => setNow(Date.now()), status.state === "connecting" ? 100 : 1000);
-    return () => clearInterval(timer);
+    const timer = setInterval(
+      () => {
+        setNow(Date.now());
+      },
+      status.state === "connecting" ? 100 : 1000,
+    );
+    return () => {
+      clearInterval(timer);
+    };
   }, [ticking, status]);
 
   useEffect(() => {
@@ -62,6 +82,8 @@ export function useBannerState({ backend, label, graceMs = 1000, toastOnReconnec
     }
   }, [status.state, toastOnReconnect, label]);
 
-  const retry = useCallback(() => connection.retryNow(), [connection]);
+  const retry = useCallback(() => {
+    connection.retryNow();
+  }, [connection]);
   return { ...bannerFor(status, now, graceMs), retry };
 }

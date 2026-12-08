@@ -68,7 +68,17 @@ export interface ShellRootProps extends ShellOptions {
  * mounted once. Children default to the standard layout, AppFrame; import "@mindattic/electron-shell/styles.css" once.
  * The theme choice is the Shell's (ThemePicker, the Change Theme command and setThemeChoice share it) and is saved.
  */
-export function ShellRoot({ app, bridge, contract, bridges = {}, label, defaultTheme, deepLinks, frame, children }: ShellRootProps) {
+export function ShellRoot({
+  app,
+  bridge,
+  contract,
+  bridges = {},
+  label,
+  defaultTheme,
+  deepLinks,
+  frame,
+  children,
+}: ShellRootProps) {
   const theme = useThemeChoice(defaultTheme);
   const content = (
     <ShellContext value={app}>
@@ -114,14 +124,16 @@ export interface MountedApp {
 /** Renders the app into `container` (an element or a selector such as "#root"). */
 export function mountApp(app: AppDefinition, container: Element | string, options: ShellOptions = {}): MountedApp {
   const element = typeof container === "string" ? document.querySelector(container) : container;
-  if (!element) throw new Error(`mountApp: no element matches "${String(container)}".`);
+  if (!element)
+    throw new Error(`mountApp: no element matches "${typeof container === "string" ? container : container.tagName}".`);
   const owned = options.bridge === undefined;
   const bridge = options.bridge === undefined ? createBridge({ role: options.role }) : options.bridge || undefined;
   const created: Bridge[] = [];
   const bridges: Record<string, Bridge> = {};
   const specs: Record<string, ShellBridgeOptions> = {};
   for (const [name, spec] of Object.entries(options.bridges ?? {})) {
-    if (name === DEFAULT_BACKEND) throw new Error('mountApp: the "default" backend is the bridge, role and contract options.');
+    if (name === DEFAULT_BACKEND)
+      throw new Error('mountApp: the "default" backend is the bridge, role and contract options.');
     let own = spec.bridge;
     if (!own) {
       own = createBridge({ backend: name, role: spec.role });

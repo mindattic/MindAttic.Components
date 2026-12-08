@@ -1,11 +1,27 @@
 import { EmptyState } from "@mindattic/electron-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { AreaContribution, PageContribution } from "../contributions.js";
 import { areaPath, type Registered } from "../registry.js";
 import { areaIdOf, rememberAreaLocation } from "./areas.js";
 import { useShell } from "../ShellContext.js";
 import { listenForDeepLinks } from "./deepLinkRoute.js";
-import { currentLocation, navigateTo, pageLocation, pagePattern, type RouteLocation, type NavigateOptions } from "./navigate.js";
+import {
+  locationOfHash,
+  navigateTo,
+  pageLocation,
+  pagePattern,
+  type RouteLocation,
+  type NavigateOptions,
+} from "./navigate.js";
 
 /** The page on screen and its params (path params, then the query). */
 export interface Route {
@@ -24,7 +40,8 @@ export function matchPattern(pattern: string, path: string): Record<string, stri
   if (want.length !== have.length) return undefined;
   const params: Record<string, string> = {};
   for (const [index, segment] of want.entries()) {
-    const value = have[index] as string;
+    const value = have[index];
+    if (value === undefined) return undefined;
     if (segment.startsWith(":")) params[segment.slice(1)] = decodeURIComponent(value);
     else if (segment !== value) return undefined;
   }
@@ -59,7 +76,8 @@ export function resolveRoute(
   if (location.path === "/") {
     if (first && !pages.some((page) => pagePattern(page) === "/"))
       return { location, page: areaHome(inArea(first), first), area: first, params: query };
-    const home = pages.find((page) => pagePattern(page) === "/") ?? pages.find((page) => page.sidebar !== false) ?? pages[0];
+    const home =
+      pages.find((page) => pagePattern(page) === "/") ?? pages.find((page) => page.sidebar !== false) ?? pages[0];
     return { location, page: home, area: home && areaOf(home), params: query };
   }
   for (const page of pages) {
@@ -74,10 +92,13 @@ export function resolveRoute(
 
 function subscribe(onChange: () => void): () => void {
   globalThis.addEventListener("hashchange", onChange);
-  return () => globalThis.removeEventListener("hashchange", onChange);
+  return () => {
+    globalThis.removeEventListener("hashchange", onChange);
+  };
 }
 
 function hashSnapshot(): string {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
   return globalThis.location?.hash ?? "";
 }
 
@@ -93,7 +114,7 @@ export interface RouterProps {
 export function Router({ deepLinks = true, children }: RouterProps) {
   const { registry } = useShell();
   const hash = useSyncExternalStore(subscribe, hashSnapshot, () => "");
-  const route = useMemo(() => resolveRoute(registry.pages, currentLocation(), registry.areas), [registry, hash]);
+  const route = useMemo(() => resolveRoute(registry.pages, locationOfHash(hash), registry.areas), [registry, hash]);
 
   useEffect(() => {
     if (route.area) rememberAreaLocation(route.area.id, route.location);
@@ -101,7 +122,9 @@ export function Router({ deepLinks = true, children }: RouterProps) {
 
   useEffect(() => {
     if (!deepLinks) return;
-    return listenForDeepLinks((location) => navigateTo(location));
+    return listenForDeepLinks((location) => {
+      navigateTo(location);
+    });
   }, [deepLinks]);
 
   return <RouteContext value={route}>{children}</RouteContext>;
@@ -120,7 +143,11 @@ export function useRoute(): Route {
 }
 
 /** Navigates to a page by id with params (`:name` path params, the rest as query). Throws for an unknown page id. */
-export function useNavigate(): (pageId: string, params?: Readonly<Record<string, string>>, options?: NavigateOptions) => void {
+export function useNavigate(): (
+  pageId: string,
+  params?: Readonly<Record<string, string>>,
+  options?: NavigateOptions,
+) => void {
   const { registry } = useShell();
   return useCallback(
     (pageId, params, options) => {
@@ -144,7 +171,9 @@ export interface PageViewProps {
 export function PageView({ notFound }: PageViewProps) {
   const { registry } = useShell();
   const { page, params, location } = useRoute();
-  const [kept] = useState(() => new Map<string, { readonly page: Registered<PageContribution>; readonly params: Route["params"] }>());
+  const [kept] = useState(
+    () => new Map<string, { readonly page: Registered<PageContribution>; readonly params: Route["params"] }>(),
+  );
   if (page?.keepAlive) kept.set(page.id, { page, params });
   const missing = !page && <>{notFound ?? <EmptyState title="Page not found" description={location.path} />}</>;
   if (!registry.pages.some((candidate) => candidate.keepAlive)) {

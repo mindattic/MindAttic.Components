@@ -36,7 +36,10 @@ export function formatLocation({ path, query }: RouteLocation): string {
  * The location of a page with these params: `:name` segments of its pattern take their param (encoded); every other
  * param goes in the query. Throws when a `:name` segment has no param.
  */
-export function pageLocation(page: Pick<PageContribution, "id" | "path">, params: Readonly<Record<string, string>> = {}): RouteLocation {
+export function pageLocation(
+  page: Pick<PageContribution, "id" | "path">,
+  params: Readonly<Record<string, string>> = {},
+): RouteLocation {
   const used = new Set<string>();
   const segments = pagePattern(page)
     .split("/")
@@ -60,7 +63,13 @@ export function hashHref(location: RouteLocation): string {
 
 /** The location the window's hash names. */
 export function currentLocation(): RouteLocation {
-  return parseLocation(decodeHash(globalThis.location?.hash ?? ""));
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the DOM types claim this global, but it is missing outside a browser (Node, tests)
+  return locationOfHash(globalThis.location?.hash ?? "");
+}
+
+/** The location a window hash such as "#/projects/42?tab=log" names. */
+export function locationOfHash(hash: string): RouteLocation {
+  return parseLocation(decodeHash(hash));
 }
 
 function decodeHash(hash: string): string {

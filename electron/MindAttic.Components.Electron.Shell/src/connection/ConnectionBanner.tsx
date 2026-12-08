@@ -10,11 +10,15 @@ function Banner(props: ConnectionBannerProps) {
   let text = "";
   if (banner.kind === "connecting") text = `Connecting to ${label ?? "the backend"}…`;
   else if (banner.kind === "reconnecting") {
-    text = `${label ? `${label}: r` : "R"}econnecting (attempt ${banner.attempt}, next in ${banner.seconds} s)`;
+    text = `${label ? `${label}: r` : "R"}econnecting (attempt ${String(banner.attempt)}, next in ${String(banner.seconds)} s)`;
   } else if (banner.kind === "down") text = label ? `${label} is down.` : "The backend is down.";
   const shown = banner.kind !== "hidden";
   return (
-    <div role="status" aria-live="polite" className={shown ? `ma-connection-banner ma-connection-banner--${banner.kind}` : "ma-connection-banner--hidden"}>
+    <div
+      role="status"
+      aria-live="polite"
+      className={shown ? `ma-connection-banner ma-connection-banner--${banner.kind}` : "ma-connection-banner--hidden"}
+    >
       {shown && (
         <>
           {banner.kind !== "down" && <Spinner size="sm" />}

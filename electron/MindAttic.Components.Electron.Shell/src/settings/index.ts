@@ -13,8 +13,20 @@ export function openSettings(section?: string): void {
 /** The Shell's Settings page and its "Open Settings" command (CmdOrCtrl+,); defineApp adds them after the app's plugins. */
 export const settingsPlugin = definePlugin({
   name: "@mindattic/electron-shell settings",
-  pages: [{ id: "shell.settings", title: "Settings", icon: GEAR, path: "/settings", order: 10000, component: SettingsPage }],
-  commands: [{ id: "shell.openSettings", title: "Open Settings", category: "Preferences", accelerator: "CmdOrCtrl+,", run: () => openSettings() }],
+  pages: [
+    { id: "shell.settings", title: "Settings", icon: GEAR, path: "/settings", order: 10000, component: SettingsPage },
+  ],
+  commands: [
+    {
+      id: "shell.openSettings",
+      title: "Open Settings",
+      category: "Preferences",
+      accelerator: "CmdOrCtrl+,",
+      run: () => {
+        openSettings();
+      },
+    },
+  ],
 });
 
 export { SettingsPage, settingsSectionId } from "./SettingsPage.js";

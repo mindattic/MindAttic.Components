@@ -47,7 +47,9 @@ export const commandsPlugin = definePlugin({
       title: "Show All Commands",
       category: "View",
       accelerator: "CmdOrCtrl+Shift+P",
-      run: () => openPalette(),
+      run: () => {
+        openPalette();
+      },
     },
   ],
 });
@@ -93,7 +95,8 @@ export function PaletteHost({ persistKey = "ma-shell", maxRecent = 10 }: Palette
         recent={request?.recent ?? (commands ? recent : [])}
         placeholder={request?.placeholder}
         onRun={(item) => {
-          if (commands) setRecent((previous) => [item.id, ...previous.filter((id) => id !== item.id)].slice(0, maxRecent));
+          if (commands)
+            setRecent((previous) => [item.id, ...previous.filter((id) => id !== item.id)].slice(0, maxRecent));
         }}
       />
     </>

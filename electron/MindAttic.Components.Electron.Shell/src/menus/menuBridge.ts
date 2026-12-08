@@ -26,12 +26,17 @@ export class UnknownMenuParentError extends Error {
 export function menuModel(registry: Registry, location: MenuLocation): MenuItemModel[] {
   const ids = new Set(registry.menus.map((menu) => menu.id));
   for (const menu of registry.menus) {
-    if (menu.parent !== undefined && !ids.has(menu.parent)) throw new UnknownMenuParentError(menu.id, menu.parent, menu.source);
+    if (menu.parent !== undefined && !ids.has(menu.parent))
+      throw new UnknownMenuParentError(menu.id, menu.parent, menu.source);
   }
   const build = (menu: Registered<MenuContribution>, path: readonly string[]): MenuItemModel => {
-    if (path.includes(menu.id)) throw new Error(`Menu "${menu.id}" from ${menu.source} is its own ancestor (${[...path, menu.id].join(" > ")}).`);
-    const command = menu.item.id === undefined ? undefined : registry.commands.find((candidate) => candidate.id === menu.item.id);
-    const children = registry.menus.filter((child) => child.parent === menu.id).map((child) => build(child, [...path, menu.id]));
+    if (path.includes(menu.id))
+      throw new Error(`Menu "${menu.id}" from ${menu.source} is its own ancestor (${[...path, menu.id].join(" > ")}).`);
+    const command =
+      menu.item.id === undefined ? undefined : registry.commands.find((candidate) => candidate.id === menu.item.id);
+    const children = registry.menus
+      .filter((child) => child.parent === menu.id)
+      .map((child) => build(child, [...path, menu.id]));
     const accelerator = menu.item.accelerator ?? command?.accelerator;
     const item: MenuItemModel = {
       ...menu.item,
@@ -41,7 +46,9 @@ export function menuModel(registry: Registry, location: MenuLocation): MenuItemM
     };
     return children.length ? { ...item, submenu: [...(menu.item.submenu ?? []), ...children] } : item;
   };
-  return registry.menus.filter((menu) => menu.parent === undefined && (menu.location ?? "app") === location).map((menu) => build(menu, []));
+  return registry.menus
+    .filter((menu) => menu.parent === undefined && (menu.location ?? "app") === location)
+    .map((menu) => build(menu, []));
 }
 
 /** Runs the contributed command `id` unless it is disabled. False when no command has that id. */
@@ -51,7 +58,9 @@ export function runCommand(registry: Registry, id: string): boolean {
   if (command.enabled?.() === false) return true;
   void Promise.resolve()
     .then(() => command.run())
-    .catch((error: unknown) => console.error(`Command "${id}" from ${command.source} failed.`, error));
+    .catch((error: unknown) => {
+      console.error(`Command "${id}" from ${command.source} failed.`, error);
+    });
   return true;
 }
 
@@ -71,14 +80,19 @@ export interface NativeMenuOptions {
  * Sends the app and tray menu models to Main, which builds the native menus from them, and runs the contributed
  * command for each click Main sends back. Returns the unsubscribe.
  */
-export function connectNativeMenus(registry: Registry, { onCommand, desktop = shellMenus() }: NativeMenuOptions = {}): () => void {
-  if (!desktop) return () => {};
+export function connectNativeMenus(
+  registry: Registry,
+  { onCommand, desktop = shellMenus() }: NativeMenuOptions = {},
+): () => void {
+  if (!desktop) return () => undefined;
   const appMenu = menuModel(registry, "app");
   const trayMenu = menuModel(registry, "tray");
   if (appMenu.length || trayMenu.length) {
     void desktop
       .setMenus({ ...(appMenu.length ? { appMenu } : {}), ...(trayMenu.length ? { trayMenu } : {}) })
-      .catch((error: unknown) => console.error("Sending the menus to Main failed.", error));
+      .catch((error: unknown) => {
+        console.error("Sending the menus to Main failed.", error);
+      });
   }
   return desktop.onMenuCommand((command) => {
     if (!runCommand(registry, command.id)) onCommand?.(command);

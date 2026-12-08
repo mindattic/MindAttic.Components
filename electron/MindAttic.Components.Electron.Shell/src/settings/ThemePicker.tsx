@@ -31,14 +31,19 @@ export function ThemePicker({ label = "Theme", className }: ThemePickerProps) {
   return (
     <div role="radiogroup" aria-label={label} className={cx("ma-theme-picker", className)}>
       {options.map((option) => (
-        <label key={option.value} className={cx("ma-theme-picker__option", choice === option.value && "ma-theme-picker__option--checked")}>
+        <label
+          key={option.value}
+          className={cx("ma-theme-picker__option", choice === option.value && "ma-theme-picker__option--checked")}
+        >
           <input
             type="radio"
             className="ma-theme-picker__input"
             name={name}
             value={option.value}
             checked={choice === option.value}
-            onChange={() => setTheme(option.value)}
+            onChange={() => {
+              setTheme(option.value);
+            }}
           />
           {option.value === "system" ? (
             <span className="ma-theme-picker__system" aria-hidden="true">

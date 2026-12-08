@@ -41,7 +41,11 @@ function firstOpen(panels: readonly PanelContribution[]): Partial<Record<PanelAr
 function Panel({ panel, onClose }: { readonly panel: Registered<PanelContribution>; readonly onClose: () => void }) {
   const Content = panel.component;
   return (
-    <section className={`ma-shell-panel ma-shell-panel--${areaOf(panel)}`} aria-label={panel.title} data-panel={panel.id}>
+    <section
+      className={`ma-shell-panel ma-shell-panel--${areaOf(panel)}`}
+      aria-label={panel.title}
+      data-panel={panel.id}
+    >
       <header className="ma-shell-panel__header">
         <span className="ma-shell-panel__title">{panel.title}</span>
         <IconButton icon={CLOSE} label={`Close ${panel.title}`} onClick={onClose} />
@@ -62,7 +66,11 @@ export interface PanelsProviderProps {
 }
 
 /** Keeps which contributed panel is open per area (first start: the defaultOpen ones) for usePanels(). */
-export function PanelsProvider({ persistKey = "ma-shell.panels.open", panels: managed, children }: PanelsProviderProps) {
+export function PanelsProvider({
+  persistKey = "ma-shell.panels.open",
+  panels: managed,
+  children,
+}: PanelsProviderProps) {
   const { registry } = useShell();
   const available = managed ?? registry.panels;
   const [open, setOpen] = usePersistedState<Partial<Record<PanelArea, string>>>(persistKey, () => firstOpen(available));
@@ -81,7 +89,20 @@ export function PanelsProvider({ persistKey = "ma-shell.panels.open", panels: ma
         return rest;
       });
     };
-    return { available, open, isOpen, show: (id) => set(id, true), hide: (id) => set(id, false), toggle: (id) => set(id, !isOpen(id)) };
+    return {
+      available,
+      open,
+      isOpen,
+      show: (id) => {
+        set(id, true);
+      },
+      hide: (id) => {
+        set(id, false);
+      },
+      toggle: (id) => {
+        set(id, !isOpen(id));
+      },
+    };
   }, [available, open, setOpen]);
 
   return <PanelsContext value={panels}>{children}</PanelsContext>;
@@ -118,7 +139,18 @@ export function PanelHost({ persistKey = "ma-shell.panels", children }: PanelHos
         handleLabel="Resize bottom panel"
         collapsible={false}
       >
-        {[area, bottom && <Panel key={bottom.id} panel={bottom} onClose={() => panels.hide(bottom.id)} />]}
+        {[
+          area,
+          bottom && (
+            <Panel
+              key={bottom.id}
+              panel={bottom}
+              onClose={() => {
+                panels.hide(bottom.id);
+              }}
+            />
+          ),
+        ]}
       </Splitter>
     );
   }
@@ -131,7 +163,18 @@ export function PanelHost({ persistKey = "ma-shell.panels", children }: PanelHos
         handleLabel="Resize side panel"
         collapsible={false}
       >
-        {[area, side && <Panel key={side.id} panel={side} onClose={() => panels.hide(side.id)} />]}
+        {[
+          area,
+          side && (
+            <Panel
+              key={side.id}
+              panel={side}
+              onClose={() => {
+                panels.hide(side.id);
+              }}
+            />
+          ),
+        ]}
       </Splitter>
     );
   }
@@ -149,9 +192,11 @@ export function PanelToggles() {
           icon={panel.icon}
           title={panels.isOpen(panel.id) ? `Hide ${panel.title}` : `Show ${panel.title}`}
           aria-pressed={panels.isOpen(panel.id)}
-          onClick={() => panels.toggle(panel.id)}
+          onClick={() => {
+            panels.toggle(panel.id);
+          }}
         >
-          {panel.icon == null && panel.title}
+          {(panel.icon === undefined || panel.icon === null) && panel.title}
         </StatusBarItem>
       ))}
     </>
