@@ -133,3 +133,15 @@ export { useGridLayout, applyGridLayout, type GridLayout, type GridLayoutState }
 export { moveColumn, columnDropIndex, useColumnReorder, type ColumnReorder } from "./DataGrid/columnReorder.js";
 export { startColumnResize } from "./DataGrid/columnResize.js";
 export { CellEditor, type CellEditorProps } from "./DataGrid/cellEditors.js";
+export { PropertyGrid, type PropertyGridProps } from "./PropertyGrid/PropertyGrid.js";
+export {
+  resolveSchema,
+  inferSchema,
+  groupByCategory,
+  matchesPropertySearch,
+  humanizeKey,
+  type PropertyDescriptor,
+  type PropertyType,
+  type ResolvedProperty,
+  type PropertyCategory,
+} from "./PropertyGrid/propertySchema.js";

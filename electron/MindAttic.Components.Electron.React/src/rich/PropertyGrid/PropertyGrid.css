@@ -1,0 +1,89 @@
+/* PropertyGrid: a search box over collapsible categories of form rows, labels in a fixed column so the inputs line
+   up as in a desktop property grid. */
+.ma-propertygrid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-propertygrid__search {
+  flex: none;
+  padding: var(--ma-space-3);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.ma-propertygrid__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ma-propertygrid__heading {
+  margin: 0;
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-propertygrid__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--ma-space-2) var(--ma-space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ma-propertygrid__toggle:hover {
+  background: var(--ma-hover);
+}
+
+.ma-propertygrid__toggle:focus-visible {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-propertygrid__chevron {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-propertygrid__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-3);
+}
+
+.ma-propertygrid__row {
+  gap: var(--ma-space-4);
+}
+
+.ma-propertygrid__row.ma-form-row--horizontal > .ma-form-row__label {
+  flex: 0 0 40%;
+  min-width: 96px;
+  overflow-wrap: anywhere;
+}
+
+.ma-propertygrid__row > :not(.ma-form-row__label) {
+  flex: 1;
+  min-width: 0;
+}
+
+.ma-propertygrid__empty {
+  padding: var(--ma-space-8);
+  color: var(--ma-muted);
+  text-align: center;
+}
