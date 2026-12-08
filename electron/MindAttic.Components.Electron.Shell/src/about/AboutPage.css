@@ -1,0 +1,65 @@
+/* About page: the app's identity over a two-column list of versions, its links and copyright, and Copy diagnostics. */
+.ma-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-8);
+  max-width: 640px;
+  padding: var(--ma-space-10);
+}
+
+.ma-about__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-6);
+}
+
+.ma-about__icon {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.ma-about__name {
+  margin: 0;
+  font-size: var(--ma-text-heading);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-about__version,
+.ma-about__copyright {
+  margin: 0;
+  color: var(--ma-muted);
+}
+
+.ma-about__description {
+  margin: 0;
+}
+
+.ma-about__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--ma-space-3) var(--ma-space-8);
+  margin: 0;
+}
+
+.ma-about__term {
+  color: var(--ma-muted);
+}
+
+.ma-about__value {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.ma-about__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ma-about__links a {
+  color: var(--ma-accent);
+}

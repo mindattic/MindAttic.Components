@@ -1,0 +1,81 @@
+import type { AppInfo, HelloResult, MindatticApi } from "@mindattic/electron-bridge";
+import type { ReactNode } from "react";
+
+/** The kit's version: the build replaces this placeholder with package.json's version (scripts/inject-version.mjs). */
+export const kitVersion: string = "__MINDATTIC_KIT_VERSION__";
+
+/** What defineApp({ about }) says about the app; every field is optional. */
+export interface AboutInfo {
+  /** Default: the version Main reports (app.getVersion()). */
+  readonly version?: string;
+  /** e.g. "© 2026 MindAttic". */
+  readonly copyright?: string;
+  readonly description?: string;
+  /** Default: the app's title bar icon. */
+  readonly icon?: ReactNode;
+  readonly links?: readonly { readonly label: string; readonly href: string }[];
+  /** Where the app writes its logs, for support. */
+  readonly logFolder?: string;
+}
+
+/** The runtime versions: from window.mindattic when its preload exposes them, else parsed from the user agent. */
+export interface RuntimeVersions {
+  readonly electron?: string;
+  readonly chromium?: string;
+  readonly node?: string;
+}
+
+export function runtimeVersions(): RuntimeVersions {
+  const exposed = (globalThis as { mindattic?: { versions?: { electron?: string; chrome?: string; node?: string } } }).mindattic?.versions;
+  if (exposed) return { electron: exposed.electron, chromium: exposed.chrome, node: exposed.node };
+  const agent = globalThis.navigator?.userAgent ?? "";
+  return { electron: /Electron\/([\d.]+)/.exec(agent)?.[1], chromium: /Chrome\/([\d.]+)/.exec(agent)?.[1] };
+}
+
+/** The operating system as the browser reports it, e.g. "Windows NT 10.0; Win64; x64". */
+export function operatingSystem(): string {
+  const agent = globalThis.navigator?.userAgent ?? "";
+  return /\(([^)]+)\)/.exec(agent)?.[1] ?? globalThis.navigator?.platform ?? "unknown";
+}
+
+/** Main's app info (name, version, platform), or undefined outside Electron. */
+export async function mainAppInfo(): Promise<AppInfo | undefined> {
+  try {
+    return await (globalThis as { mindattic?: MindatticApi }).mindattic?.app.info();
+  } catch {
+    return undefined;
+  }
+}
+
+/** Everything the About page shows. */
+export interface Diagnostics {
+  readonly app: { readonly name: string; readonly version?: string; readonly copyright?: string };
+  /** The backend's hello, or undefined when none is connected. */
+  readonly backend?: Pick<HelloResult, "host" | "hostVersion" | "protocolVersion">;
+  readonly runtime: RuntimeVersions;
+  readonly kit: string;
+  readonly os: string;
+  readonly platform?: string;
+  readonly logFolder?: string;
+}
+
+/**
+ * The diagnostics as plain text for the clipboard. Only the listed fields go in: never the hello token, its hash, a
+ * session id or any setting.
+ */
+export function formatDiagnostics(diagnostics: Diagnostics): string {
+  const { app, backend, runtime, kit, os, platform, logFolder } = diagnostics;
+  const lines = [
+    `${app.name} ${app.version ?? "(version unknown)"}`,
+    ...(app.copyright ? [app.copyright] : []),
+    "",
+    backend ? `Backend: ${backend.host} ${backend.hostVersion} (protocol ${backend.protocolVersion})` : "Backend: not connected",
+    `Electron: ${runtime.electron ?? "unknown"}`,
+    `Chromium: ${runtime.chromium ?? "unknown"}`,
+    ...(runtime.node ? [`Node: ${runtime.node}`] : []),
+    `MindAttic kit: ${kit}`,
+    `OS: ${os}${platform ? ` (${platform})` : ""}`,
+    `Log folder: ${logFolder ?? "unknown"}`,
+  ];
+  return lines.join("\n");
+}

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { AboutInfo } from "./about/diagnostics.js";
+import { aboutPlugin } from "./about/aboutContribution.js";
 import { commandsPlugin } from "./commands/PaletteHost.js";
 import { shortcutBindings } from "./commands/shortcutRegistry.js";
 import type { Contributions, ShellPlugin } from "./contributions.js";
@@ -18,6 +20,8 @@ export interface AppConfig extends Contributions {
   readonly icon?: ReactNode;
   /** Plugin packages whose contributions merge in after the app's, in this order. */
   readonly plugins?: readonly ShellPlugin[];
+  /** What the About page (Help > About) shows besides the name and icon. */
+  readonly about?: AboutInfo;
 }
 
 /** The defined app: what mountApp renders. */
@@ -27,10 +31,11 @@ export interface AppDefinition {
   readonly icon?: ReactNode;
   readonly plugins: readonly string[];
   readonly registry: Registry;
+  readonly about?: AboutInfo;
 }
 
 /** The Shell's own contributions, merged after the app's plugins. */
-const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin, appearancePlugin];
+const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin, appearancePlugin, aboutPlugin];
 
 /**
  * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two
@@ -39,7 +44,7 @@ const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin, ap
  * setting key or a secret setting stored locally (SettingsError), and a menu
  * naming a parent no menu contribution has fails it the same way (UnknownMenuParentError).
  */
-export function defineApp({ name, title, icon, plugins = [], ...contributions }: AppConfig): AppDefinition {
+export function defineApp({ name, title, icon, plugins = [], about, ...contributions }: AppConfig): AppDefinition {
   const registry = createRegistry([
     { name: `app "${name}"`, contributions },
     ...[...plugins, ...shellPlugins].map((plugin) => ({ name: `plugin "${plugin.name}"`, contributions: plugin })),
@@ -48,5 +53,5 @@ export function defineApp({ name, title, icon, plugins = [], ...contributions }:
   settingFields(registry);
   menuModel(registry, "app");
   menuModel(registry, "tray");
-  return { name, title: title ?? name, icon, plugins: plugins.map((plugin) => plugin.name), registry };
+  return { name, title: title ?? name, icon, plugins: plugins.map((plugin) => plugin.name), registry, about };
 }

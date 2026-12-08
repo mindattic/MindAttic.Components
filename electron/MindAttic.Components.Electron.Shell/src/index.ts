@@ -77,3 +77,15 @@ export {
 export { TitleBarMenu, type TitleBarMenuProps } from "./menus/TitleBarMenu.js";
 export * from "./commands/index.js";
 export * from "./settings/index.js";
+export { AboutPage } from "./about/AboutPage.js";
+export { aboutPlugin, openAbout } from "./about/aboutContribution.js";
+export {
+  formatDiagnostics,
+  kitVersion,
+  mainAppInfo,
+  operatingSystem,
+  runtimeVersions,
+  type AboutInfo,
+  type Diagnostics,
+  type RuntimeVersions,
+} from "./about/diagnostics.js";

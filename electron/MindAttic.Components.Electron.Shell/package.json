@@ -19,7 +19,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/bundle-css.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/inject-version.mjs && node scripts/bundle-css.mjs",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
