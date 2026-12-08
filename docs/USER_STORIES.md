@@ -532,7 +532,7 @@ _Nothing recorded yet._
 | M.COMP-T509 | 2026-12-07 | feature | closed | An app talks to several backends at once, each with its own discovery, lifecycle, bridge, hooks and banner | children done |
 | M.COMP-T510 | 2026-12-07 | feature | closed | createApp({ backends }) with per-backend discovery, supervisor, token, relay and preload transport | 917af35 |
 | M.COMP-T511 | 2026-12-07 | feature | closed | createBridge({ backend }), hooks per contract, mountApp({ bridges }) and a banner per backend | b5aa4a8 |
-| M.COMP-T512 | 2026-12-07 | feature | open | A kit app's renderer also runs in a browser: Host session endpoint, web build preset and a shell-neutral platform API | — |
+| M.COMP-T512 | 2026-12-07 | feature | closed | A kit app's renderer also runs in a browser: Host session endpoint, web build preset and a shell-neutral platform API | children done |
 | M.COMP-T513 | 2026-12-07 | feature | closed | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | b51e5ef |
 | M.COMP-T514 | 2026-12-07 | feature | closed | A web build preset: static bundle, base path, browser targets, CSP as headers | b785dae |
 | M.COMP-T515 | 2026-12-07 | feature | closed | ShellApi with capability flags over Electron and browser; kit controls stop calling window.mindattic | 3fe15b3 |
@@ -542,6 +542,6 @@ _Nothing recorded yet._
 | M.COMP-T519 | 2026-12-07 | chore | closed | Publish Electron.Host 4.0.0 and Host.Testing 2.0.0 to C:\LocalNuGet | 66cf8c5 |
 | M.COMP-T520 | 2026-12-08 | fix | closed | npm run build at electron/ builds kit packages in dependency order so a clean checkout builds | 37ec74f |
 | M.COMP-T521 | 2026-12-08 | feature | closed | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | 1bcaf71 |
-| M.COMP-T522 | 2026-12-08 | feature | open | electronShell enables secondary windows, zoom, notifications and dropped paths from the preload | — |
+| M.COMP-T522 | 2026-12-08 | feature | closed | electronShell enables secondary windows, zoom, notifications and dropped paths from the preload | 864b786 |
 | M.COMP-T523 | 2026-12-08 | feature | open | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | — |
 | M.COMP-T524 | 2026-12-08 | feature | open | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | — |
