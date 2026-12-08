@@ -1,6 +1,10 @@
 import { app, BrowserWindow, session } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
+import { applyCspHeader, buildCsp } from "./security/csp.js";
+import { lockNavigation } from "./security/navigation.js";
+import { denyPermissionsByDefault } from "./security/permissions.js";
+import { secureWebPreferences } from "./security/webPreferences.js";
 import { acquireSingleInstance } from "./singleInstance.js";
 
 export interface MindAtticApp {
@@ -30,7 +34,15 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
-  handleAppProtocol(session.defaultSession, { name: resolved.name, rendererDir: resolved.rendererDir });
+  const policy = buildCsp({ devServerUrl: resolved.devServerUrl, additions: resolved.csp ?? {} });
+  handleAppProtocol(session.defaultSession, {
+    name: resolved.name,
+    rendererDir: resolved.rendererDir,
+    headers: () => ({ "Content-Security-Policy": policy }),
+  });
+  if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
+  denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
+  app.on("web-contents-created", (_event, contents) => lockNavigation(contents, origin, resolved.externalLinks ?? []));
 
   const open = (): BrowserWindow => {
     const windowOptions = resolved.window ?? {};
@@ -43,12 +55,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       frame: !windowOptions.frameless,
       show: false,
       ...(windowOptions.backgroundColor ? { backgroundColor: windowOptions.backgroundColor } : {}),
-      webPreferences: {
-        preload: resolved.preload,
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-      },
+      webPreferences: secureWebPreferences(resolved.preload),
     });
     window.once("ready-to-show", () => window.show());
     window.on("closed", () => {
