@@ -1,0 +1,110 @@
+---
+layer: design
+status: living
+ticket: MAT-T587
+---
+# MindAttic.Components.Electron — architecture
+
+> Owner, 2026-12-07: "make Electron the new standard, keep the old UIs but the future state of all applications
+> with a UI is electron which means MindAttic.Components.Electron.* needs to be build robustly and reusable and
+> extensible." (MAT-T587)
+
+## 1. The rule
+
+- **Every MindAttic application with a UI gets an Electron app.** That covers every WPF desktop app and every web
+  application (Blazor and ASP.NET UIs), Prose Writer, Prose Launcher and Prose Codex included.
+- **The old UI stays.** WPF and Blazor UIs are not deleted. Each one keeps building and running beside its Electron
+  app until the owner retires it. An app's Electron version becomes the default only after a recorded parity check.
+- **No Electron app writes its own shell, transport, theme or controls.** Those come from the packages below, the same
+  way WPF controls come from `MindAttic.Components.Wpf`. A control an app needs and the kit lacks is added to the kit
+  first, then used.
+- **Out of scope:** public websites (MindAttic.Web, the sites IdeaCms renders, the GLMZ wiki), games, mods, engine
+  editors, console and TUI apps (MindAttic.Launcher, Prose.Cli), and demo harnesses.
+
+## 2. The shape of every Electron app
+
+```
+ ┌──────────────── Electron app (<App>.Electron.exe) ────────────────┐
+ │ main process        @mindattic/electron-main                       │
+ │   windows, tray, menus, deep links, single instance, updates,     │
+ │   starts or reuses the backend, supervises it, logs               │
+ │ preload             @mindattic/electron-bridge/preload             │
+ │   window.mindattic: typed, contextIsolated, no Node in renderer    │
+ │ renderer (React)    @mindattic/electron-react + app pages          │
+ └──────────────┬─────────────────────────────────────────────────────┘
+                │ JSON-RPC 2.0 over an authenticated local WebSocket
+                │ (state.snapshot / state.patch / events / calls)
+ ┌──────────────┴──── backend: <App>.UiHost (.NET) ──────────────────┐
+ │ MindAttic.Components.Electron.Host: socket, auth token, discovery │
+ │ file, method registry, state store, patch publisher                │
+ │ the app's existing Core services and view models, now headless     │
+ └────────────────────────────────────────────────────────────────────┘
+```
+
+- **The backend stays in .NET.** A WPF app's logic already lives in services and view models. The port moves anything
+  WPF-only out of them into a UI-neutral model in the app's Core project, and hosts that model in `<App>.UiHost`.
+  The WPF app and the Electron app then read the same model. Nothing is rewritten in TypeScript that already works in
+  C#.
+- **Web apps use the same renderer twice.** The React renderer talks only to the Bridge client, which has two
+  transports: Electron IPC → local socket (desktop) and a direct WebSocket from the browser (web). A Blazor app's
+  Electron port therefore also yields a browser build of the same UI served by its existing ASP.NET host.
+- **Apps with no .NET backend** (pure web or Node tools) register Node-side methods on the same Bridge contract in the
+  main process instead of a UiHost.
+
+## 3. The packages
+
+The family lives in `MindAttic.Components/electron/` as one npm workspace plus one .NET project. npm names are
+lower-case; the folder and product name keep the `MindAttic.Components.Electron.*` form.
+
+| Package (folder) | npm / NuGet name | Owns |
+|---|---|---|
+| `MindAttic.Components.Electron.Tokens` | `@mindattic/electron-tokens` | CSS custom properties generated from `MindAttic.Components.Tokens` (the same palette WPF and web use), the Cyberspace theme and the web package's themes, type scale, spacing, motion, focus ring. One source: the tokens file, never hand-copied hex. |
+| `MindAttic.Components.Electron.Bridge` | `@mindattic/electron-bridge` | The protocol: JSON-RPC 2.0 framing, `hello` with protocol version and capabilities, token auth, request/response with timeouts and cancellation, server push (`state.snapshot`, `state.patch` as RFC 6902 JSON Patch with a sequence number, named events), resume from a sequence after reconnect, backoff. Ships the typed client, the preload script that exposes `window.mindattic`, and a schema-first contract generator (one `contract.ts` per app gives typed calls on both sides). |
+| `MindAttic.Components.Electron.Main` | `@mindattic/electron-main` | The main-process kit: `createApp({...})` with single instance, deep-link protocol registration (`<app>://`), window state save and restore, tray and native menus from a declarative model, global and local shortcuts, backend supervision (find the exe, reuse a live one from its discovery file when `hello` succeeds, else start it detached, restart with backoff, stop on quit unless it outlives the UI by design), crash dumps, logging into MindAttic.Log's folder and format, secure defaults (contextIsolation, sandbox, no nodeIntegration, strict CSP, navigation and new-window lockdown, permission handler), dev reload. |
+| `MindAttic.Components.Electron.React` | `@mindattic/electron-react` | The controls. One configurable control per kind, as in WPF: **one `Button`** (variant, size, icon, toggle, busy and the WPF `MaButton` presets by name), IconButton, ToolButton, Textbox, TextArea, NumberBox, Select, Combo, Chip, Checkbox, Toggle, Radio, Range, FormRow, Tabs and a TabStrip with drag reorder and close, TreeView and ListView (virtualized, keyboard, multi-select, drag and drop), DataGrid (virtualized, sort, filter, resize, reorder, inline edit), PropertyGrid, Menu and ContextMenu, Toolbar, TitleBar (frameless window controls), Sidebar, StatusBar, Splitter and dockable panes with saved layout, Modal and Dialog (confirm, prompt, file pickers through main), Toast and NotificationCenter, Tooltip, ProgressBar, Spinner, Card, EmptyState, Badge, Avatar, CommandPalette, MarkdownView, LogView (virtualized, levels, search), CodeEditor (Monaco), Terminal (xterm.js), Charts (one wrapper), Settings page builder. Hooks: `useHostState(path)`, `useHostCall`, `useHostEvent`, `useShortcut`, `useTheme`, `usePersistedState`. Accessibility (roles, focus order, keyboard) is part of every control's done line. |
+| `MindAttic.Components.Electron.Shell` | `@mindattic/electron-shell` | The app frame every app gets for free: `defineApp({ pages, commands, menus, panels, settings, statusItems })`, routing, the standard layout (title bar, sidebar, page area, status bar, toasts), command palette wiring, About and Settings pages, theme picker, connection banner when the backend is down. **The extension point:** apps contribute pages, commands, menu items, panels, settings sections and status items; a contribution is a plain object, so a plugin package can add to any app the same way. |
+| `MindAttic.Components.Electron.Host` (.NET) | NuGet `MindAttic.Components.Electron.Host` | The backend side of the Bridge for any .NET app: `builder.AddElectronHost()`, a Kestrel WebSocket bound to loopback, per-launch random token, discovery file (`%LOCALAPPDATA%\MindAttic\<App>\uihost.json`: port, pid, token hash, protocol), `[HostMethod]` registration or `MapMethod("name", handler)`, an observable state store that diffs and pushes patches, events, cancellation, protocol version check, MindAttic.Log logging. Netstandard-free: net10.0. |
+| `MindAttic.Components.Electron.Build` | `@mindattic/electron-build` | Shared tsconfig (strict), ESLint, Prettier, Vite configs for main, preload and renderer, electron-builder config producing `<App>.Electron.exe`, the version from the repo's `vN`, and a flat Release output that `/release` copies to `R:\Apps\<repo>\` beside the old UI. `npm create @mindattic/electron-app` scaffolds a new app with all of the above wired. |
+| `MindAttic.Components.Electron.Testing` | `@mindattic/electron-testing` | Playwright-for-Electron fixtures, a fake Host for renderer tests, contract tests for a Bridge pair. Run only when the owner asks (golden rule). |
+| `MindAttic.Components.Electron.Gallery` | (app) | A living catalog app built on the kit itself: every control in every state and theme. It is the kit's first consumer and its visual baseline. |
+
+## 4. Decisions
+
+- **Stack:** Electron (current stable), TypeScript strict, React 19, Vite, electron-builder, npm workspaces,
+  vitest + Playwright. Same choices as Orchestrator's plan (M.ORCH-T3575), so Orchestrator adopts the kit instead of
+  building its own.
+- **Robust:** every backend call has a timeout and a typed error; the renderer never blocks on the backend; reconnect
+  and resume are in the Bridge, not in apps; the main process supervises its children; logs go to MindAttic.Log; no
+  secret ever goes to the renderer or a log (Vault stays the only key store, read by the .NET backend).
+- **Reusable:** an app's own code is its pages, its contract and its UiHost methods. Anything a second app would copy
+  moves into the kit (the R14 rule).
+- **Extensible:** contributions (pages, commands, menus, panels, settings, status items), theme tokens, control
+  `variant` registries, and a versioned protocol with capability flags so an old Electron can talk to a newer host
+  and the reverse.
+- **Versioning:** the kit publishes whole-number versions like the rest of the portfolio. Apps pin a major.
+- **Security baseline:** contextIsolation on, sandbox on, nodeIntegration off, a CSP with no remote script, IPC
+  surface limited to the preload's typed API, loopback-only sockets with a per-launch token.
+
+## 5. Order of work
+
+1. **Kit foundation** (this repo): Tokens, Bridge, Host, Main, Build, a minimal React set (Button, Textbox, TreeView,
+   Tabs, Modal, Toast), Shell, Gallery. This unblocks every app.
+2. **Orchestrator** keeps its in-flight Electron plan (M.ORCH-T3575) but takes its generic pieces from the kit; what it
+   builds that is generic lands here.
+3. **Apps**, each in its own repo under one `level:epic` "Electron app" with features for: UiHost extraction, the
+   Electron app shell, each screen at parity, desktop integration, build and release, parity check and default
+   switch. Each app's tasks `require` the kit stories they use.
+4. **Kit growth** follows demand: a control is built when the first app asks for it, never speculatively beyond the
+   list above.
+
+## 6. Apps in scope (2026-12-07 inventory)
+
+WPF: MindAttic.Orchestrator (in progress), MindAttic.Tickets (Tickets.Desktop), MindAttic.Vault
+(Vault.Desktop.Wpf), MindAttic.Scheduler, MindAttic.Log (Log.Reader), MindAttic.Media.Capture, MindAttic.Media.Viewer,
+MindAttic.Browser, Prose (Prose.Writer, Prose.Launcher, KdpFilePicker), Android.Emulator.Suite, Automata,
+Convergence.Studio, SpaceGod.Studio, JobHunt, KdpPublish, MediaButler, Mods.MechWarrior5.SaveEditor, ProcessLogger,
+RusNet (RusNet.Viewer), Unstuck (UnstuckTaskbar).
+
+Web: Prose (Prose.Hub with ObserverUi and WriterUi, and the Prose Codex, rebuilt from its deleted Blazor pages),
+MindAttic.Vault (Vault.Dashboard), Cursory, Formicarium (dashboard), Gadfly, IdeaCms (the authoring app, not the sites
+it renders), IdiotProof, OpenCredentials, TaxRateCollector, ThinkTank, Tutor.
