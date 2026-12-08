@@ -3,6 +3,7 @@ import { cx } from "../../cx.js";
 import { useSelection, type SelectionMode } from "../../primitives/selection.js";
 import { useVirtualRows } from "../../primitives/useVirtualRows.js";
 import { filterLogRows, formatLogRow, formatLogTime, type LogFilter, type LogRow } from "./filter.js";
+import { FollowTail, useFollowTail } from "./FollowTail.js";
 
 export interface LogViewProps<R extends LogRow = LogRow> extends Omit<ComponentPropsWithRef<"div">, "children" | "onSelect"> {
   /** Every row, oldest first; LogView shows the ones that pass `filter`. */
@@ -29,6 +30,10 @@ export interface LogViewProps<R extends LogRow = LogRow> extends Omit<ComponentP
   readonly emptyText?: ReactNode;
   /** The grid's accessible name. Default "Log". */
   readonly label?: string;
+  /** Keep the newest row in view as rows arrive, until the user scrolls up. Default true. */
+  readonly followTail?: boolean;
+  /** Called when following starts or stops (the user scrolled up, jumped back or reached the bottom). */
+  readonly onFollowChange?: (following: boolean) => void;
 }
 
 interface RowViewProps {
@@ -77,8 +82,9 @@ const RowView = memo(function RowView({ row, index, start, height, id, selected,
  * A virtualized log list (only the rows in view render, so 100k rows scroll smoothly) in a grid of time, level,
  * source and message, each level coloured from the --ma-* status tokens. The filter is a controlled prop. Keyboard
  * as in a list: arrows, PageUp/PageDown and Home/End move the active row and select it (Shift extends, Ctrl moves
- * without selecting, Ctrl+A selects all), Enter activates and Ctrl+C copies the selected rows as text. Give it a
- * height (it scrolls itself).
+ * without selecting, Ctrl+A selects all), Enter activates and Ctrl+C copies the selected rows as text. New rows
+ * keep the newest in view until the user scrolls up; a "jump to latest" button brings it back. Feed it from
+ * useLogStream or a createLogStore. Give it a height (it scrolls itself).
  */
 export function LogView<R extends LogRow = LogRow>({
   rows,
@@ -94,6 +100,8 @@ export function LogView<R extends LogRow = LogRow>({
   showSource = true,
   emptyText = "No log rows",
   label = "Log",
+  followTail = true,
+  onFollowChange,
   className,
   ...rest
 }: LogViewProps<R>) {
@@ -104,6 +112,7 @@ export function LogView<R extends LogRow = LogRow>({
   const selection = useSelection({ keys, mode: selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange });
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
   const virtual = useVirtualRows({ count: visible.length, scrollRef: scroller, rowHeight });
+  const tail = useFollowTail(scroller, visible.length, followTail, onFollowChange);
   const keyIndex = useMemo(() => new Map(keys.map((key, i) => [key, i])), [keys]);
   const activeIndex = activeKey === undefined ? -1 : (keyIndex.get(activeKey) ?? -1);
   const rowId = (index: number) => `${id}-row-${index}`;
@@ -231,6 +240,7 @@ export function LogView<R extends LogRow = LogRow>({
           </div>
         )}
       </div>
+      {followTail && !tail.following && <FollowTail newRows={tail.newRows} onJump={tail.jump} />}
     </div>
   );
 }

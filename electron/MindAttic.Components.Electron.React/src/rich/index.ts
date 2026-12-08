@@ -47,3 +47,6 @@ export {
   type TerminalSessionBinding,
 } from "./Terminal/useTerminalSession.js";
 export { TerminalSession, type TerminalSessionSink } from "./Terminal/TerminalSession.js";
+export { createLogStore, useLogRows, type LogStore, type LogStoreOptions } from "./LogView/logStore.js";
+export { useLogStream, type LogStream, type LogStreamOptions } from "./LogView/useLogStream.js";
+export { FollowTail, useFollowTail, type FollowTailProps, type FollowTailState } from "./LogView/FollowTail.js";

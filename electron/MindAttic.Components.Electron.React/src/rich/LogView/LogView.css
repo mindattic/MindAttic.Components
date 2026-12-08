@@ -122,3 +122,30 @@
   color: var(--ma-muted);
   text-align: center;
 }
+
+.ma-logview__jump {
+  position: absolute;
+  right: var(--ma-space-6);
+  bottom: var(--ma-space-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-2) var(--ma-space-5);
+  border: 1px solid var(--ma-accent-border);
+  border-radius: var(--ma-radius-pill);
+  background: var(--ma-accent);
+  box-shadow: 0 4px 12px var(--ma-backdrop);
+  color: var(--ma-on-accent);
+  font: inherit;
+  font-size: var(--ma-text-sm);
+  cursor: pointer;
+}
+
+.ma-logview__jump:hover {
+  background: var(--ma-accent-hover);
+}
+
+.ma-logview__jump-count {
+  font-weight: var(--ma-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
