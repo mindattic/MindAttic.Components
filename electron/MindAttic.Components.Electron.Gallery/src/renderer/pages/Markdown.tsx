@@ -1,7 +1,7 @@
 import { Badge, Button } from "@mindattic/electron-react";
 import { MarkdownView, type MarkdownViewHandle } from "@mindattic/electron-react/rich";
 import { useRef, useState } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 import { useHostCall, useHostEvent } from "../host";
 
 const staticDocument = `### Release notes
@@ -73,15 +73,15 @@ useHostEvent("answer.chunk", ({ text }) => view.current?.append(text));
   },
 ];
 
-export const markdownPage = controlPage({
-  id: "markdown",
+const page: ControlPageProps = {
   title: "MarkdownView",
-  label: "Markdown",
-  icon: "",
-  order: 60,
   description:
     "Safe markdown: raw HTML shows as text, links open outside the app, and code blocks are highlighted with a Copy button. A growing source or append() streams it.",
   sections: [
     { id: "markdown-view", title: "MarkdownView", content: <StateMatrix states={states} minCellWidth="26rem" /> },
   ],
-});
+};
+
+export default function MarkdownPage() {
+  return <ControlPage {...page} />;
+}

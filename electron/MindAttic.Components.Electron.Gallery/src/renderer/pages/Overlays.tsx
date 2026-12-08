@@ -20,7 +20,7 @@ import {
   type TooltipSide,
 } from "@mindattic/electron-react";
 import { useState } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 const badgeKinds: readonly BadgeKind[] = ["neutral", "info", "good", "warn", "bad", "busy", "asking", "idle"];
 const toastKinds: readonly ToastKind[] = ["info", "success", "warning", "error"];
@@ -284,12 +284,8 @@ const badgeStates: readonly ControlState[] = [
   },
 ];
 
-export const overlaysPage = controlPage({
-  id: "overlays",
+const page: ControlPageProps = {
   title: "Overlays and feedback",
-  label: "Overlays",
-  icon: "",
-  order: 50,
   description: "Modal and the dialog helpers, toasts, tooltips, progress, cards, empty states, badges and avatars.",
   sections: [
     { id: "dialogs", title: "Modal and dialogs", content: <StateMatrix states={dialogStates} /> },
@@ -299,4 +295,8 @@ export const overlaysPage = controlPage({
     { id: "cards", title: "Card and EmptyState", content: <StateMatrix states={cardStates} minCellWidth="20rem" /> },
     { id: "badges", title: "Badge and Avatar", content: <StateMatrix states={badgeStates} minCellWidth="20rem" /> },
   ],
-});
+};
+
+export default function OverlaysPage() {
+  return <ControlPage {...page} />;
+}

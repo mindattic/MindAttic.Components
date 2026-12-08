@@ -1,7 +1,7 @@
 import { Badge } from "@mindattic/electron-react";
 import { Terminal, useTerminalSession, type TerminalHandle } from "@mindattic/electron-react/rich";
 import { useEffect, useRef } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 function EchoSession() {
   const terminal = useRef<TerminalHandle>(null);
@@ -56,14 +56,15 @@ const session = useTerminalSession({ terminal, outputEvent: "terminal.output", i
   },
 ];
 
-export const terminalPage = controlPage({
-  id: "terminal",
+const page: ControlPageProps = {
   title: "Terminal",
-  icon: "",
-  order: 70,
   description:
     "xterm.js themed from the tokens, bound to a backend session with useTerminalSession: output events in, keystrokes, paste and size out.",
   sections: [
     { id: "terminal-states", title: "Terminal", content: <StateMatrix states={states} minCellWidth="30rem" /> },
   ],
-});
+};
+
+export default function TerminalPage() {
+  return <ControlPage {...page} />;
+}

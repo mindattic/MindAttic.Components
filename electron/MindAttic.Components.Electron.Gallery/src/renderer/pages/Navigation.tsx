@@ -14,7 +14,7 @@ import {
   type ToolbarItem,
 } from "@mindattic/electron-react";
 import { useRef, useState } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 const ITEM_COUNT = 10_000;
 
@@ -217,11 +217,8 @@ const menuStates: readonly ControlState[] = [
   },
 ];
 
-export const navigationPage = controlPage({
-  id: "navigation",
+const page: ControlPageProps = {
   title: "Navigation",
-  icon: "",
-  order: 30,
   description:
     "Tabs, lists, trees, menus and toolbars, every one usable by keyboard. The list and the tree hold 10,000 items each.",
   sections: [
@@ -229,4 +226,8 @@ export const navigationPage = controlPage({
     { id: "lists", title: "ListView and TreeView", content: <StateMatrix states={listStates} minCellWidth="20rem" /> },
     { id: "menus", title: "Menu, ContextMenu and Toolbar", content: <StateMatrix states={menuStates} /> },
   ],
-});
+};
+
+export default function NavigationPage() {
+  return <ControlPage {...page} />;
+}

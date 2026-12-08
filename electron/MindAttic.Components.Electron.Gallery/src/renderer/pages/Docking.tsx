@@ -9,7 +9,7 @@ import {
   useDockLayout,
   type DockPane,
 } from "@mindattic/electron-react/rich";
-import { controlPage, Snippet } from "../gallery";
+import { ControlPage, Snippet, type ControlPageProps } from "../gallery";
 
 const files = treeFromPaths([
   "src.main.main.ts",
@@ -94,12 +94,8 @@ function DockDemo() {
   );
 }
 
-export const dockingPage = controlPage({
-  id: "docking",
+const page: ControlPageProps = {
   title: "DockLayout",
-  label: "Docking",
-  icon: "",
-  order: 110,
   description:
     "Panes in tabbed groups and splits: drag or move them by keyboard, close and reopen them; the layout is saved and Reset restores the default.",
   sections: [
@@ -118,4 +114,8 @@ export const dockingPage = controlPage({
       ),
     },
   ],
-});
+};
+
+export default function DockingPage() {
+  return <ControlPage {...page} />;
+}

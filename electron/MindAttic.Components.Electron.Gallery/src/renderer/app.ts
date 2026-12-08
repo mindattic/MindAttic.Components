@@ -1,18 +1,7 @@
 import { clearNotifications, notify } from "@mindattic/electron-react/rich";
 import { defineApp } from "@mindattic/electron-shell";
-import { compareThemesSetting } from "./gallery";
-import { buttonsPage } from "./pages/Buttons";
-import { chartsPage } from "./pages/Charts";
-import { dockingPage } from "./pages/Docking";
-import { gridsPage } from "./pages/Grids";
+import { compareThemesSetting, lazyPage } from "./gallery";
 import { Home } from "./pages/Home";
-import { inputsPage } from "./pages/Inputs";
-import { layoutPage } from "./pages/Layout";
-import { markdownPage } from "./pages/Markdown";
-import { navigationPage } from "./pages/Navigation";
-import { notificationsPage } from "./pages/Notifications";
-import { overlaysPage } from "./pages/Overlays";
-import { terminalPage } from "./pages/Terminal";
 
 /** The Gallery: every page, command and settings section it contributes to the kit's Shell. */
 export const app = defineApp({
@@ -20,17 +9,23 @@ export const app = defineApp({
   about: { description: "Every MindAttic Electron kit control in every state and theme." },
   pages: [
     { id: "home", title: "Home", icon: "⌂", path: "/", order: 0, component: Home },
-    buttonsPage,
-    inputsPage,
-    navigationPage,
-    layoutPage,
-    overlaysPage,
-    markdownPage,
-    terminalPage,
-    chartsPage,
-    notificationsPage,
-    gridsPage,
-    dockingPage,
+    lazyPage({ id: "buttons", title: "Buttons", icon: "", order: 10, load: () => import("./pages/Buttons") }),
+    lazyPage({ id: "inputs", title: "Inputs", icon: "", order: 20, load: () => import("./pages/Inputs") }),
+    lazyPage({ id: "navigation", title: "Navigation", icon: "", order: 30, load: () => import("./pages/Navigation") }),
+    lazyPage({ id: "layout", title: "Layout", icon: "", order: 40, load: () => import("./pages/Layout") }),
+    lazyPage({ id: "overlays", title: "Overlays", icon: "", order: 50, load: () => import("./pages/Overlays") }),
+    lazyPage({ id: "markdown", title: "Markdown", icon: "", order: 60, load: () => import("./pages/Markdown") }),
+    lazyPage({ id: "terminal", title: "Terminal", icon: "", order: 70, load: () => import("./pages/Terminal") }),
+    lazyPage({ id: "charts", title: "Charts", icon: "", order: 80, load: () => import("./pages/Charts") }),
+    lazyPage({
+      id: "notifications",
+      title: "Notifications",
+      icon: "",
+      order: 90,
+      load: () => import("./pages/Notifications"),
+    }),
+    lazyPage({ id: "grids", title: "Grids", icon: "", order: 100, load: () => import("./pages/Grids") }),
+    lazyPage({ id: "docking", title: "Docking", icon: "", order: 110, load: () => import("./pages/Docking") }),
   ],
   commands: [
     {

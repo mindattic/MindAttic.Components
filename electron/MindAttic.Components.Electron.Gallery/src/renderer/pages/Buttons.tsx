@@ -1,27 +1,13 @@
 import {
   Button,
+  buttonPreset,
+  buttonPresetNames,
   buttonVariantNames,
   IconButton,
   ToolButton,
-  type ButtonPresets,
   type ButtonSize,
 } from "@mindattic/electron-react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
-
-/** The kit's presets; tsc fails here when ButtonPresets gains one the page does not list. */
-const presets: Record<keyof ButtonPresets, true> = {
-  MaButton: true,
-  MaPrimaryButton: true,
-  MaTextButton: true,
-  MaToolButton: true,
-  MaIconButton: true,
-  MaPillChoice: true,
-  MaPillToggle: true,
-  MaPinToggle: true,
-  MaTileButton: true,
-  MaAccentTile: true,
-  MaStatCard: true,
-};
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 const sizes: readonly ButtonSize[] = ["sm", "md", "lg"];
 
@@ -115,20 +101,21 @@ const sizeStates: readonly ControlState[] = sizes.map((size) => ({
   snippet: `<Button size="${size}">Button</Button>`,
 }));
 
-const presetStates: readonly ControlState[] = Object.keys(presets).map((preset) => ({
-  name: preset,
-  note: "WPF style by name",
-  render: () => (
-    <Button
-      preset={preset}
-      icon={preset === "MaPinToggle" || preset === "MaIconButton" ? pin : undefined}
-      label={preset}
-    >
-      {preset}
-    </Button>
-  ),
-  snippet: `<Button preset="${preset}">${preset}</Button>`,
-}));
+function PresetMatrix() {
+  return (
+    <StateMatrix
+      states={buttonPresetNames().map((preset) => ({
+        name: preset,
+        render: () => (
+          <Button preset={preset} icon={buttonPreset(preset)?.iconOnly ? pin : undefined} label={preset}>
+            {preset}
+          </Button>
+        ),
+        snippet: `<Button preset="${preset}">${preset}</Button>`,
+      }))}
+    />
+  );
+}
 
 const iconButtonStates: readonly ControlState[] = [
   {
@@ -179,11 +166,8 @@ const toolButtonStates: readonly ControlState[] = [
   },
 ];
 
-export const buttonsPage = controlPage({
-  id: "buttons",
+const page: ControlPageProps = {
   title: "Buttons",
-  icon: "\uE815",
-  order: 10,
   description:
     "One Button for every look: a variant, size, icon, toggle or busy state on it, and the WPF styles as presets by name. IconButton and ToolButton are presets of it.",
   sections: [
@@ -195,8 +179,18 @@ export const buttonsPage = controlPage({
       content: <VariantMatrix />,
     },
     { id: "button-sizes", title: "Sizes", content: <StateMatrix states={sizeStates} /> },
-    { id: "button-presets", title: "Presets", content: <StateMatrix states={presetStates} /> },
+    {
+      id: "button-presets",
+      title: "Presets",
+      description:
+        "Every registered preset, read from buttonPresetNames(); the WPF styles by name, and one an app registers shows here too.",
+      content: <PresetMatrix />,
+    },
     { id: "icon-button", title: "IconButton", content: <StateMatrix states={iconButtonStates} minCellWidth="12rem" /> },
     { id: "tool-button", title: "ToolButton", content: <StateMatrix states={toolButtonStates} minCellWidth="12rem" /> },
   ],
-});
+};
+
+export default function ButtonsPage() {
+  return <ControlPage {...page} />;
+}

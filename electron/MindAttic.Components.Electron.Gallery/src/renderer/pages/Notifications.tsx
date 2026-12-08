@@ -11,7 +11,7 @@ import {
   type LogRow,
 } from "@mindattic/electron-react/rich";
 import { useState } from "react";
-import { controlPage, Snippet, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, Snippet, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 import { useHostCall } from "../host";
 import type { EventOf } from "@mindattic/electron-bridge/contract";
 import type contract from "../../../contract";
@@ -130,12 +130,8 @@ const centerStates: readonly ControlState[] = [
   },
 ];
 
-export const notificationsPage = controlPage({
-  id: "notifications",
+const page: ControlPageProps = {
   title: "Notifications and logs",
-  label: "Notifications",
-  icon: "",
-  order: 90,
   description:
     "notify() toasts and keeps a history the bell and the center show; useHostNotifications turns a backend event into the same notifications. LogView follows the demo backend's log stream.",
   sections: [
@@ -154,4 +150,8 @@ export const notificationsPage = controlPage({
       content: <LiveLog />,
     },
   ],
-});
+};
+
+export default function NotificationsPage() {
+  return <ControlPage {...page} />;
+}

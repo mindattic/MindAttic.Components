@@ -1,6 +1,6 @@
 import { Button, Sidebar, Splitter, StatusBar, StatusBarItem, TitleBar, toast } from "@mindattic/electron-react";
 import type { MindatticWindowApi } from "@mindattic/electron-bridge";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 /** A window the sample TitleBar drives instead of the Gallery's own, so its buttons only say what they would do. */
 const sampleWindow: MindatticWindowApi = {
@@ -152,11 +152,8 @@ const splitterStates: readonly ControlState[] = [
   },
 ];
 
-export const layoutPage = controlPage({
-  id: "layout",
+const page: ControlPageProps = {
   title: "Layout",
-  icon: "",
-  order: 40,
   description:
     "The window frame's parts: the title bar, sidebars, the status bar and splitters. The Shell already lays the Gallery out with them.",
   sections: [
@@ -165,4 +162,8 @@ export const layoutPage = controlPage({
     { id: "status-bar", title: "StatusBar", content: <StateMatrix states={statusBarStates} minCellWidth="30rem" /> },
     { id: "splitter", title: "Splitter", content: <StateMatrix states={splitterStates} minCellWidth="22rem" /> },
   ],
-});
+};
+
+export default function LayoutPage() {
+  return <ControlPage {...page} />;
+}

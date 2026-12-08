@@ -1,5 +1,5 @@
 import { Chart, Sparkline, useChartStream, type ChartThreshold, type ChartType } from "@mindattic/electron-react/rich";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 import { useHostEvent } from "../host";
 
 const types: readonly Exclude<ChartType, "sparkline">[] = ["line", "area", "bar"];
@@ -85,15 +85,16 @@ useHostEvent("metrics", ({ time, cpu, memory }) => stream.push(time, [cpu, memor
   },
 ];
 
-export const chartsPage = controlPage({
-  id: "charts",
+const page: ControlPageProps = {
   title: "Charts",
-  icon: "",
-  order: 80,
   description:
     "One Chart wrapper for line, area, bar and sparkline series, coloured from the theme's tokens, with threshold markers and a sliding-window stream. Each chart has a text summary for screen readers.",
   sections: [
     { id: "chart-types", title: "Chart types", content: <StateMatrix states={typeStates} minCellWidth="22rem" /> },
     { id: "chart-live", title: "Live data", content: <StateMatrix states={liveStates} minCellWidth="26rem" /> },
   ],
-});
+};
+
+export default function ChartsPage() {
+  return <ControlPage {...page} />;
+}

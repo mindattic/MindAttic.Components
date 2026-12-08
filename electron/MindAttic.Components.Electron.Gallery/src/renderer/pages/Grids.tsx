@@ -1,7 +1,7 @@
 import { Badge, type ListOption } from "@mindattic/electron-react";
 import { DataGrid, PropertyGrid, type DataGridColumn, type PropertyDescriptor } from "@mindattic/electron-react/rich";
 import { useState } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 const ROW_COUNT = 100_000;
 
@@ -152,12 +152,8 @@ const gridStates: readonly ControlState[] = [
   },
 ];
 
-export const gridsPage = controlPage({
-  id: "grids",
+const page: ControlPageProps = {
   title: "DataGrid and PropertyGrid",
-  label: "Grids",
-  icon: "",
-  order: 100,
   description: `A virtualized DataGrid of ${ROW_COUNT.toLocaleString()} rows: click a header to sort, type in the filter row, drag to resize or reorder columns, F2 or Enter edits a cell. The PropertyGrid edits the selected row.`,
   sections: [
     {
@@ -172,4 +168,8 @@ export const gridsPage = controlPage({
       content: <StateMatrix states={propertyStates} minCellWidth="20rem" />,
     },
   ],
-});
+};
+
+export default function GridsPage() {
+  return <ControlPage {...page} />;
+}

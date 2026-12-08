@@ -53,3 +53,8 @@ export function registerButtonPreset(name: ButtonPreset, spec: ButtonPresetSpec)
 export function buttonPreset(name: string): ButtonPresetSpec | undefined {
   return registry.get(name);
 }
+
+/** Every registered preset name. */
+export function buttonPresetNames(): string[] {
+  return [...registry.keys()];
+}

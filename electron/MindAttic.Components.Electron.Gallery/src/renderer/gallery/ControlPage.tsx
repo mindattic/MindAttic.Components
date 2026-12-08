@@ -1,6 +1,6 @@
 import { Toggle } from "@mindattic/electron-react";
 import { useSetting, type PageContribution } from "@mindattic/electron-shell";
-import { createContext, use, type ReactNode } from "react";
+import { createContext, lazy, Suspense, use, type ComponentType, type ReactNode } from "react";
 
 /** A section of a control page: usually one control's StateMatrix. */
 export interface ControlSection {
@@ -77,15 +77,26 @@ export function ControlPage({ title, description, sections }: ControlPageProps) 
   );
 }
 
-export interface ControlPageSpec extends ControlPageProps {
+export interface LazyPageSpec {
   readonly id: string;
-  /** The sidebar label. Default: title. */
-  readonly label?: string;
+  /** The sidebar label. */
+  readonly title: string;
   readonly icon?: ReactNode;
   readonly order?: number;
+  /** Imports the page's module, whose default export is the page. */
+  readonly load: () => Promise<{ default: ComponentType }>;
 }
 
-/** A control page as one Shell page contribution, so adding a control group to the Gallery is one entry. */
-export function controlPage({ id, label, icon, order, ...page }: ControlPageSpec): PageContribution {
-  return { id, title: label ?? page.title, icon, order, component: () => <ControlPage {...page} /> };
+/** A gallery page as one Shell page contribution whose module loads the first time it opens, so the startup chunk
+ * stays small and adding a control group to the Gallery is still one entry. */
+export function lazyPage({ load, ...page }: LazyPageSpec): PageContribution {
+  const Page = lazy(load);
+  return {
+    ...page,
+    component: () => (
+      <Suspense fallback={null}>
+        <Page />
+      </Suspense>
+    ),
+  };
 }

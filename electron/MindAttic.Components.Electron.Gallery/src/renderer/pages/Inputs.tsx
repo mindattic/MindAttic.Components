@@ -14,7 +14,7 @@ import {
   type ListOption,
 } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
-import { controlPage, StateMatrix, type ControlState } from "../gallery";
+import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
 
 type FieldState = "default" | "focus" | "disabled" | "invalid" | "placeholder";
 
@@ -223,11 +223,8 @@ const chips: readonly ControlState[] = [
   },
 ];
 
-export const inputsPage = controlPage({
-  id: "inputs",
+const page: ControlPageProps = {
   title: "Inputs",
-  icon: "",
-  order: 20,
   description:
     "Every form input inside a FormRow, which gives it a label, hint and error and passes disabled and invalid down. Each is shown default, focused, disabled, invalid and with a placeholder where it has one.",
   sections: [
@@ -242,4 +239,8 @@ export const inputsPage = controlPage({
     { id: "range", title: "Range", content: <StateMatrix states={range} /> },
     { id: "chip", title: "Chip", content: <StateMatrix states={chips} minCellWidth="12rem" /> },
   ],
-});
+};
+
+export default function InputsPage() {
+  return <ControlPage {...page} />;
+}
