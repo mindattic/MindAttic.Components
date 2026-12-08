@@ -59,3 +59,35 @@ With `--dotnet`, beside the app:
 
 `<Contract>` is `<App>` without its dots. Run `npm install` in the app before `dotnet build`: the generator is the
 app's own `@mindattic/electron-bridge`.
+
+## Template placeholders
+
+Every file and folder under `templates/` is copied as text with its placeholders filled, in file contents and in file
+and folder names alike. A placeholder is `__NAME__`: upper-case letters and underscores between double underscores.
+One that `index.mjs` does not define is left as written.
+
+| Placeholder | Value | Example (`MindAttic.Orchestrator`) |
+| --- | --- | --- |
+| `__APP__` | `<App>` as given | `MindAttic.Orchestrator` |
+| `__CONTRACT__` | `<App>` without its dots, each part capitalized | `MindAtticOrchestrator` |
+| `__NAME__` | `--name` | `orchestrator` |
+| `__SCHEME__` | `--scheme`; no value with `--no-scheme` | `orchestrator` |
+| `__PRODUCT__`, `__TITLE__` | `--product-name` | `MindAttic.Orchestrator` |
+| `__APP_ID__` | `--app-id` | `com.mindattic.mindattic.orchestrator` |
+| `__EXE__` | `--exe-name` | `MindAttic.Orchestrator.Electron` |
+| `__PACKAGE__` | `--exe-name` in lower case, as an npm package name | `mindattic.orchestrator.electron` |
+| `__UIHOST_EXE__` | the UiHost's exe when it is not `<App>.UiHost.exe`; otherwise no value | |
+| `__UIHOST_DEV_PATH__` | the UiHost's Debug exe, relative to the app; no value without a UiHost | `../MindAttic.Orchestrator.UiHost/bin/Debug/net10.0/MindAttic.Orchestrator.UiHost.exe` |
+| `__ELECTRON_DIR__` | the app's folder, relative to the UiHost project; no value without a UiHost | `..\MindAttic.Orchestrator.Electron` |
+
+A line that names a placeholder with no value is dropped whole, so an optional setting takes one line of its own in a
+template (`protocol: "__SCHEME__",`).
+
+File names: `_gitignore` is written as `.gitignore` (npm leaves a `.gitignore` out of a published package), and a
+placeholder in a name is filled (`__APP__.UiHost.csproj` becomes `MindAttic.Orchestrator.UiHost.csproj`).
+
+Template folders: `templates/app/**` is the app, copied to `--dir` as it is laid out; `templates/main/node.ts` or
+`templates/main/uihost.ts` becomes the app's `src/main/index.ts` (in-process Node host, or a UiHost backend);
+`templates/uihost/**` is the `--dotnet` project. Templates import only the kit's published entry points
+(`@mindattic/electron-bridge/contract`, `/node` and `/preload`, `@mindattic/electron-main`, `@mindattic/electron-react`,
+`@mindattic/electron-shell`, both `styles.css` files, and the `@mindattic/electron-build` presets).
