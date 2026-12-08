@@ -1,0 +1,109 @@
+/* Menu, MenuBar and ContextMenu: menus are a Popover panel of rows with a check/icon column, the label, right-
+   aligned accelerator text and a submenu chevron. Submenus cascade as fixed panels beside their item. */
+.ma-menu-popover {
+  min-width: 180px;
+  padding: var(--ma-space-2);
+}
+
+.ma-menu-popover--sub {
+  position: fixed;
+  z-index: 1001;
+}
+
+.ma-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.ma-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-3) var(--ma-space-4);
+  border-radius: var(--ma-radius-md);
+  font-size: var(--ma-text-md);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.ma-menu__item:focus,
+.ma-menu__item--expanded {
+  background: var(--ma-hover-strong);
+}
+
+.ma-menu__item--disabled {
+  color: var(--ma-disabled-text);
+}
+
+.ma-menu__item--disabled:focus {
+  background: transparent;
+}
+
+.ma-menu__check {
+  display: none;
+  flex: none;
+  width: 16px;
+  color: var(--ma-accent);
+}
+
+.ma-menu--checks .ma-menu__check {
+  display: inline-flex;
+}
+
+.ma-menu__item--disabled .ma-menu__check {
+  color: inherit;
+}
+
+.ma-menu__label {
+  flex: 1;
+}
+
+.ma-menu__accelerator {
+  margin-left: var(--ma-space-6);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-menu__chevron {
+  margin-left: var(--ma-space-4);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-menu__separator {
+  height: 1px;
+  margin: var(--ma-space-2) var(--ma-space-3);
+  background: var(--ma-chrome-border);
+}
+
+.ma-menubar__list {
+  display: flex;
+  align-items: stretch;
+}
+
+.ma-menubar__item {
+  display: flex;
+  align-items: center;
+  padding: var(--ma-space-2) var(--ma-space-4);
+  border-radius: var(--ma-radius-sm);
+  font-size: var(--ma-text-md);
+  cursor: default;
+  user-select: none;
+}
+
+.ma-menubar__item:hover:not(.ma-menubar__item--disabled),
+.ma-menubar__item--open {
+  background: var(--ma-hover);
+}
+
+.ma-menubar__item--disabled {
+  color: var(--ma-disabled-text);
+}
+
+.ma-context-menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}

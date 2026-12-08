@@ -153,3 +153,19 @@ export { toast, dismissToast, type ToastOptions, type ToastAction, type ToastKin
 export { Tooltip, type TooltipProps, type TooltipSide, type TooltipChildProps } from "./controls/Tooltip/Tooltip.js";
 export { ProgressBar, type ProgressBarProps } from "./controls/ProgressBar/ProgressBar.js";
 export { Spinner, type SpinnerProps } from "./controls/Spinner/Spinner.js";
+export {
+  Menu,
+  MenuPanel,
+  menuItemType,
+  formatAccelerator,
+  toMenuItemModel,
+  findMenuItem,
+  runMenuItem,
+  type MenuItem,
+  type MenuProps,
+  type MenuPanelProps,
+  type MenuFocus,
+  type MenuCommandHandler,
+} from "./controls/Menu/Menu.js";
+export { MenuBar, type MenuBarProps } from "./controls/MenuBar/MenuBar.js";
+export { ContextMenu, type ContextMenuProps } from "./controls/ContextMenu/ContextMenu.js";
