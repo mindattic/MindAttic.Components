@@ -112,3 +112,53 @@
   min-width: 0;
   font-size: var(--ma-text-sm);
 }
+
+.gallery-scroll-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 20rem;
+  min-height: 0;
+}
+
+.gallery-scroll-box--short {
+  height: 8rem;
+}
+
+.gallery-scroll-box > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.gallery-context-target {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 5rem;
+  border: 1px dashed var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  color: var(--ma-muted);
+}
+
+.gallery-frame {
+  display: flex;
+  width: 100%;
+  height: 12rem;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-sm);
+}
+
+.gallery-frame > :not(.ma-sidebar) {
+  flex: 1;
+  min-width: 0;
+}
+
+.gallery-pane {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--ma-space-2);
+  color: var(--ma-muted);
+}
