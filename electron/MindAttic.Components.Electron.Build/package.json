@@ -1,0 +1,34 @@
+{
+  "name": "@mindattic/electron-build",
+  "version": "1.0.0",
+  "description": "Shared build config for the MindAttic Electron kit and its apps: strict tsconfig presets, the ESLint flat config and the Prettier config.",
+  "type": "module",
+  "exports": {
+    "./tsconfig": "./tsconfig/base.json",
+    "./tsconfig/base": "./tsconfig/base.json",
+    "./tsconfig/node": "./tsconfig/node.json",
+    "./tsconfig/renderer": "./tsconfig/renderer.json",
+    "./tsconfig/*.json": "./tsconfig/*.json",
+    "./eslint": "./eslint.config.js",
+    "./prettier": "./prettier.config.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "tsconfig",
+    "eslint.config.js",
+    "prettier.config.js",
+    "typescript-api.js"
+  ],
+  "dependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}
