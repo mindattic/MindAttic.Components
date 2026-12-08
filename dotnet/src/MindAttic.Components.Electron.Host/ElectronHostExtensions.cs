@@ -35,6 +35,7 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<DiscoveryFile>();
         builder.Services.AddHostedService<DiscoveryFileService>();
         builder.Services.AddSingleton<HostSessions>();
+        builder.Services.AddSingleton<MethodRegistry>();
         return builder;
     }
 

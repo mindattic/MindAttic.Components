@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace MindAttic.Components.Electron.Host;
@@ -21,6 +22,7 @@ public sealed class HostSession
     private readonly IElectronHostInfo _info;
     private readonly LaunchToken _token;
     private readonly ILogger<HostSession> _logger;
+    private readonly JsonRpcDispatcher _dispatcher;
     private readonly Channel<Outbound> _outbox = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _closed = new();
     private int _closeSent;
@@ -31,6 +33,8 @@ public sealed class HostSession
         ElectronHostOptions options,
         IElectronHostInfo info,
         LaunchToken token,
+        MethodRegistry registry,
+        IServiceScopeFactory scopes,
         ILogger<HostSession> logger)
     {
         _socket = socket;
@@ -38,6 +42,7 @@ public sealed class HostSession
         _info = info;
         _token = token;
         _logger = logger;
+        _dispatcher = new JsonRpcDispatcher(this, registry, scopes, options, logger);
         Id = "s-" + Interlocked.Increment(ref _nextId).ToString("D4", CultureInfo.InvariantCulture);
     }
 
@@ -227,11 +232,7 @@ public sealed class HostSession
             return;
         }
 
-        if (id is not null)
-        {
-            Send(JsonRpcFrames.Error(
-                id, JsonRpcErrorCodes.MethodNotFound, $"Unknown method {method}.", new JsonObject { ["method"] = method }));
-        }
+        _dispatcher.Dispatch(message, method);
     }
 
     /// <summary>One whole text message, or null when the socket closed (a close or an error frame was sent).</summary>
