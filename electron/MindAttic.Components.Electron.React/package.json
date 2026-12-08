@@ -29,6 +29,7 @@
   "dependencies": {
     "@mindattic/electron-bridge": "1.0.0",
     "@mindattic/electron-tokens": "1.0.0",
+    "highlight.js": "11.11.1",
     "markdown-it": "14.3.3",
     "uplot": "1.6.32"
   },

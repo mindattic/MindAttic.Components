@@ -161,3 +161,8 @@
 .ma-md .ma-md__img {
   max-width: 100%;
 }
+
+.ma-md--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

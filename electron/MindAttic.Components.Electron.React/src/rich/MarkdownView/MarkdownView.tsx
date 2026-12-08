@@ -1,15 +1,38 @@
-import { useMemo, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from "react";
+import { memo, useImperativeHandle, useMemo, useRef, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode, type Ref } from "react";
 import { cx } from "../../cx.js";
+import { mergeRefs } from "../../mergeRefs.js";
+import { CodeBlock } from "./CodeBlock.js";
 import { parseMarkdown, type MdNode } from "./parse.js";
+import { MarkdownStream } from "./streaming.js";
+import { useStickToBottom } from "./useStickToBottom.js";
 
 export interface MarkdownViewProps extends Omit<ComponentPropsWithRef<"div">, "children"> {
-  /** The markdown. Raw HTML in it shows as text; nothing in it runs. */
-  readonly source: string;
+  /**
+   * The markdown. Raw HTML in it shows as text; nothing in it runs. When a new value extends the previous one, only
+   * the added text is appended (so a growing string streams); any other value replaces the document.
+   */
+  readonly source?: string;
   /**
    * Called with a link's URL (http, https or mailto only; other links render as plain text) instead of navigating.
    * Default opens it outside the app: window.open, which Main's navigation lock hands to the default browser.
    */
   readonly onLink?: (url: string) => void;
+  /** Receives append(), clear() and scrollToBottom() for streaming text in without a growing source prop. */
+  readonly handle?: Ref<MarkdownViewHandle>;
+  /**
+   * Make the view its own scroll container (give it a height) that stays at the bottom as text streams in, until
+   * the user scrolls up. For a parent that scrolls, use useStickToBottom on it instead.
+   */
+  readonly stickToBottom?: boolean;
+}
+
+export interface MarkdownViewHandle {
+  /** Adds text to the end; only the last block re-renders. */
+  append(chunk: string): void;
+  /** Empties the document. */
+  clear(): void;
+  /** Scrolls to the end and sticks there again. */
+  scrollToBottom(): void;
 }
 
 /** Opens `url` outside the app. */
@@ -17,14 +40,65 @@ export function openLinkExternally(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-/** GitHub-flavoured markdown (tables, task lists, links, fences) rendered as React elements, themed from the tokens. */
-export function MarkdownView({ source, onLink = openLinkExternally, className, ...rest }: MarkdownViewProps) {
-  const nodes = useMemo(() => parseMarkdown(source), [source]);
+/**
+ * GitHub-flavoured markdown (tables, task lists, links, fences) rendered as React elements, themed from the tokens.
+ * The document is kept as top-level blocks: closed ones render once, streamed text re-renders only the last, and
+ * fenced code is highlighted with a Copy button.
+ */
+export function MarkdownView({ source = "", onLink = openLinkExternally, handle, stickToBottom = false, className, ref, ...rest }: MarkdownViewProps) {
+  const [stream] = useState(() => new MarkdownStream());
+  const [blocks, setBlocks] = useState(() => {
+    stream.reset(source);
+    return stream.blocks;
+  });
+  const seen = useRef(source);
+  const root = useRef<HTMLDivElement>(null);
+  const linkTarget = useRef(onLink);
+  linkTarget.current = onLink;
+  const [follow] = useState(() => (url: string) => linkTarget.current(url));
+
+  if (source !== seen.current) {
+    if (source.startsWith(seen.current) && seen.current === stream.text) stream.append(source.slice(seen.current.length));
+    else stream.reset(source);
+    seen.current = source;
+    if (blocks !== stream.blocks) setBlocks(stream.blocks);
+  }
+
+  const scrollToBottom = useStickToBottom(root, blocks, stickToBottom);
+  useImperativeHandle(
+    handle,
+    () => ({
+      append(chunk) {
+        stream.append(chunk);
+        seen.current = stream.text;
+        setBlocks(stream.blocks);
+      },
+      clear() {
+        stream.reset();
+        seen.current = "";
+        setBlocks(stream.blocks);
+      },
+      scrollToBottom,
+    }),
+    [stream, scrollToBottom],
+  );
+
   return (
-    <div {...rest} className={cx("ma-md", className)}>
-      {renderNodes(nodes, onLink)}
+    <div {...rest} ref={mergeRefs(root, ref)} className={cx("ma-md", stickToBottom && "ma-md--scroll", className)}>
+      {blocks.map((block) => (
+        <Block key={block.id} text={block.text} env={stream.env} onLink={follow} />
+      ))}
     </div>
   );
+}
+
+const Block = memo(function Block({ text, env, onLink }: { text: string; env: object; onLink: (url: string) => void }) {
+  const nodes = useMemo(() => parseMarkdown(text, env), [text, env]);
+  return <>{renderNodes(nodes, onLink, codeFence)}</>;
+});
+
+function codeFence(lang: string, text: string, key: number): ReactNode {
+  return <CodeBlock key={key} lang={lang} code={text.endsWith("\n") ?text.slice(0, -1) : text} />;
 }
 
 /** Renders the parsed tree; `renderFence` draws code blocks (a plain pre by default). */
