@@ -404,7 +404,7 @@ _Nothing recorded yet._
 | M.COMP-T381 | 2026-12-07 | feature | open | npm create @mindattic/electron-app scaffolds a complete app on the kit | — |
 | M.COMP-T382 | 2026-12-07 | feature | open | @mindattic/create-electron-app copies and fills the app template (main, preload, renderer on defineApp, contract) and the app builds | — |
 | M.COMP-T383 | 2026-12-07 | feature | closed | The --dotnet flag adds a <App>.UiHost project using AddElectronHost and AddContract with the generated contract wired into its build | 0dc5428 |
-| M.COMP-T384 | 2026-12-07 | feature | open | Membrane of Electron build and scaffolder: its stories work together end to end | — |
+| M.COMP-T384 | 2026-12-07 | feature | closed | Membrane of Electron build and scaffolder: its stories work together end to end | children done |
 | M.COMP-T385 | 2026-12-07 | feature | open | @mindattic/electron-react core: one configurable control per kind, themed from Tokens, accessible, with host hooks | — |
 | M.COMP-T386 | 2026-12-07 | feature | closed | A provider themes every control and hooks let components read and call the backend | children done |
 | M.COMP-T387 | 2026-12-07 | feature | closed | @mindattic/electron-react exists with KitProvider, useTheme, base CSS and the a11y primitives every control uses | 98c7ed2 |
@@ -543,5 +543,8 @@ _Nothing recorded yet._
 | M.COMP-T520 | 2026-12-08 | fix | closed | npm run build at electron/ builds kit packages in dependency order so a clean checkout builds | 37ec74f |
 | M.COMP-T521 | 2026-12-08 | feature | closed | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | 1bcaf71 |
 | M.COMP-T522 | 2026-12-08 | feature | closed | electronShell enables secondary windows, zoom, notifications and dropped paths from the preload | 864b786 |
-| M.COMP-T523 | 2026-12-08 | feature | open | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | — |
+| M.COMP-T523 | 2026-12-08 | feature | closed | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | 9f30edb |
 | M.COMP-T524 | 2026-12-08 | feature | open | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | — |
+| M.COMP-T525 | 2026-12-08 | feature | open | Top-level areas switched by a tab strip, keep-alive pages, and AppFrame slots through mountApp | — |
+| M.COMP-T526 | 2026-12-08 | feature | open | defineApp({ areas }) with per-area pages, panels and sidebar, switched by a top tab strip | — |
+| M.COMP-T527 | 2026-12-08 | feature | open | Keep-alive pages and areas, and mountApp frame slots such as sidebarFooter | — |
