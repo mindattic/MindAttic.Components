@@ -1,0 +1,68 @@
+import { join } from "node:path";
+import { app } from "electron";
+
+/** The environment variable `mindattic-electron dev` sets to the Vite dev server URL. */
+export const DEV_SERVER_URL_ENV = "MINDATTIC_DEV_SERVER_URL";
+
+export interface WindowOptions {
+  readonly width?: number;
+  readonly height?: number;
+  readonly minWidth?: number;
+  readonly minHeight?: number;
+  /** Default: the app's title. */
+  readonly title?: string;
+  /** Frameless window for a renderer that draws its own title bar. Default: false. */
+  readonly frameless?: boolean;
+  readonly backgroundColor?: string;
+}
+
+export interface CreateAppOptions {
+  /** The app's short name: the host of its `app://<name>/` renderer URL. Lower-case letters, digits and dashes. */
+  readonly name: string;
+  /** The window title. Default: `name`. */
+  readonly title?: string;
+  /** The folder holding the built renderer's index.html. Default: `<app path>/dist/renderer`. */
+  readonly rendererDir?: string;
+  /** The renderer page inside `rendererDir`. Default: `index.html`. */
+  readonly rendererEntry?: string;
+  /**
+   * The app's bundled preload, which imports `@mindattic/electron-bridge/preload`.
+   * Default: `<app path>/dist/preload/index.cjs`, where `mindattic-electron build` writes it.
+   */
+  readonly preload?: string;
+  /** The dev server URL. Default: the `MINDATTIC_DEV_SERVER_URL` environment variable; unset in production. */
+  readonly devServerUrl?: string;
+  readonly window?: WindowOptions;
+  /**
+   * Called in the first instance when a second launch hands over its command line. The main window is already
+   * restored and focused.
+   */
+  readonly onSecondInstance?: (argv: readonly string[], workingDirectory: string) => void;
+}
+
+/** The options with every default filled in. */
+export interface ResolvedAppOptions extends CreateAppOptions {
+  readonly title: string;
+  readonly rendererDir: string;
+  readonly rendererEntry: string;
+  readonly preload: string;
+  readonly devServerUrl: string | undefined;
+}
+
+const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
+  if (!NAME_PATTERN.test(options.name)) {
+    throw new Error(`createApp: name "${options.name}" must be lower-case letters, digits and dashes.`);
+  }
+  const appPath = app.getAppPath();
+  const devServerUrl = options.devServerUrl ?? process.env[DEV_SERVER_URL_ENV];
+  return {
+    ...options,
+    title: options.title ?? options.name,
+    rendererDir: options.rendererDir ?? join(appPath, "dist", "renderer"),
+    rendererEntry: options.rendererEntry ?? "index.html",
+    preload: options.preload ?? join(appPath, "dist", "preload", "index.cjs"),
+    devServerUrl: devServerUrl ? devServerUrl : undefined,
+  };
+}

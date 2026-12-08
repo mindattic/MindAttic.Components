@@ -1,0 +1,29 @@
+{
+  "name": "@mindattic/electron-main",
+  "version": "1.0.0",
+  "description": "MindAttic Electron main-process kit: createApp with single instance, the app:// renderer protocol, dev server support and secure windows.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "peerDependencies": {
+    "electron": ">=45"
+  },
+  "devDependencies": {
+    "@mindattic/electron-build": "1.0.0",
+    "electron": "45.4.1"
+  }
+}
