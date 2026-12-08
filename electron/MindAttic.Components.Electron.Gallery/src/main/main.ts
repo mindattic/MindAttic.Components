@@ -3,7 +3,7 @@ import { startDemoBackend } from "./demoBackend";
 
 const host = startDemoBackend({ tickMs: 1000, logMs: 1500, metricsMs: 500, chunkMs: 30 });
 
-await createApp({
+void createApp({
   name: "gallery",
   title: "MindAttic Gallery",
   protocol: "mindattic-gallery",
