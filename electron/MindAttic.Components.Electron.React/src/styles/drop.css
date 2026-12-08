@@ -1,0 +1,24 @@
+/* The drop indicator ListView and TreeView rows show during a drag: a line above or below the row, or the row
+   outlined when the drop goes into it. The row must be positioned (relative or absolute). */
+.ma-drop-before::after,
+.ma-drop-after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--ma-panel-drop-indicator);
+  pointer-events: none;
+  content: "";
+}
+
+.ma-drop-before::after {
+  top: -1px;
+}
+
+.ma-drop-after::after {
+  bottom: -1px;
+}
+
+.ma-drop-inside {
+  box-shadow: inset 0 0 0 2px var(--ma-panel-drop-indicator);
+}

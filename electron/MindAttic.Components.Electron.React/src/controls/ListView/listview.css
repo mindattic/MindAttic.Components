@@ -1,0 +1,69 @@
+/* ListView: a scrolling, virtualized list. Rows sit absolutely inside a content element as tall as every row; the
+   active row (keyboard) is tinted, selected rows take the accent bar, as the Listbox options do. */
+.ma-listview {
+  position: relative;
+  overflow: auto;
+  min-height: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-listview:focus-visible {
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-listview__content {
+  position: relative;
+  width: 100%;
+}
+
+.ma-listview__row {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  padding: 0 var(--ma-space-4);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.ma-listview__row:hover:not(.ma-listview__row--disabled) {
+  background: var(--ma-hover);
+}
+
+.ma-listview__row--selected,
+.ma-listview__row--selected:hover:not(.ma-listview__row--disabled) {
+  background: var(--ma-hover-strong);
+  box-shadow: inset 3px 0 0 var(--ma-accent);
+}
+
+.ma-listview:focus-visible .ma-listview__row--active {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-listview__row--disabled {
+  color: var(--ma-disabled-text);
+}
+
+.ma-listview__row--dragging {
+  opacity: 0.5;
+}
+
+.ma-listview__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ma-listview__empty {
+  padding: var(--ma-space-5);
+  color: var(--ma-muted);
+  text-align: center;
+}

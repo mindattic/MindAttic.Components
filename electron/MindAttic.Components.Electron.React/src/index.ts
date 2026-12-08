@@ -97,3 +97,34 @@ export { Tabs, type TabsItem, type TabsProps } from "./controls/Tabs/Tabs.js";
 export { Sidebar, type SidebarProps } from "./controls/Sidebar/Sidebar.js";
 export { StatusBar, StatusBarItem, type StatusBarProps, type StatusBarItemProps } from "./controls/StatusBar/StatusBar.js";
 export { Splitter, type SplitterProps } from "./controls/Splitter/Splitter.js";
+export {
+  useVirtualRows,
+  type VirtualRow,
+  type VirtualRows,
+  type VirtualRowsOptions,
+  type ScrollAlign,
+} from "./primitives/useVirtualRows.js";
+export {
+  useSelection,
+  nextSelection,
+  rangeKeys,
+  type Selection,
+  type SelectionMode,
+  type SelectionOptions,
+  type SelectModifiers,
+} from "./primitives/selection.js";
+export {
+  useRowDrag,
+  dropPositionAt,
+  setDragKeys,
+  getDragKeys,
+  autoScrollOnDrag,
+  ITEMS_DRAG_TYPE,
+  type DropPosition,
+  type DropTarget,
+  type ItemsDrop,
+  type RowDrag,
+  type RowDragOptions,
+  type RowDragProps,
+} from "./primitives/dragDrop.js";
+export { ListView, type ListViewProps, type ListRowState } from "./controls/ListView/ListView.js";
