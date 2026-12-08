@@ -1,0 +1,31 @@
+{
+  "name": "@mindattic/electron-testing",
+  "version": "1.0.0",
+  "description": "MindAttic Electron testing kit: a scripted FakeHost that speaks the Bridge protocol (docs/electron/PROTOCOL.md) over loopback or in memory, for renderer and app tests without the real backend.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@mindattic/electron-bridge": "1.0.0",
+    "ws": "8.20.1"
+  },
+  "devDependencies": {
+    "@mindattic/electron-build": "1.0.0",
+    "@types/node": "24.19.4",
+    "@types/ws": "8.18.1"
+  }
+}
