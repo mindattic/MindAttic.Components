@@ -114,6 +114,11 @@ export class DeepLinkRouter {
     });
   }
 
+  /** The app's deep-link scheme. */
+  get scheme(): string {
+    return this.options.scheme;
+  }
+
   /** Routes the first link in a second launch's command line. */
   routeArgv(argv: readonly string[]): void {
     const link = findDeepLink(this.options.scheme, argv);

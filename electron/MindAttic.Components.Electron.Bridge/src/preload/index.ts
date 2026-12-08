@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { createMindatticApi } from './api.js';
 
 export type * from './api.js';
@@ -8,4 +8,4 @@ export type * from './api.js';
  * `import '@mindattic/electron-bridge/preload';`, bundled to CommonJS for the sandbox (the electron-build preload
  * preset does that).
  */
-contextBridge.exposeInMainWorld('mindattic', createMindatticApi(ipcRenderer));
+contextBridge.exposeInMainWorld('mindattic', createMindatticApi(ipcRenderer, webUtils));

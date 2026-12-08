@@ -1,4 +1,4 @@
-import type { IpcRenderer } from 'electron';
+import type { IpcRenderer, WebUtils } from 'electron';
 import { DesktopChannel } from '../main/desktopChannels.js';
 
 /** A validated `<app>://` link: `myapp://projects/42?tab=log` is `{ path: '/projects/42', query: { tab: 'log' } }`. */
@@ -148,6 +148,17 @@ export interface OpenWindowRequest {
   readonly height?: number;
 }
 
+/** A native notification. */
+export interface NotificationRequest {
+  readonly title: string;
+  readonly body: string;
+  /**
+   * An `<app>://` link of the app's own `protocol`: clicking the notification focuses the app and routes the link like
+   * any deep link (`onDeepLink`). Without one, a click only focuses the app.
+   */
+  readonly link?: string;
+}
+
 export interface MindatticDesktopApi {
   /** The link the app was launched with, or null; each link is handed out once. */
   takeDeepLink(): Promise<DeepLink | null>;
@@ -175,11 +186,19 @@ export interface MindatticDesktopApi {
   setZoom(factor: number): Promise<number>;
   /** Called with the new factor when this window's zoom changes (setZoom, or Ctrl+wheel). */
   onZoomChanged(listener: (factor: number) => void): () => void;
+  /** Shows a native notification. Resolves false where the OS has no notifications. */
+  notify(request: NotificationRequest): Promise<boolean>;
+  /** The absolute path of a dropped or picked file, or null for a File that is not on disk. */
+  pathForFile(file: File): string | null;
 }
 
 type Listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void) => () => void;
 
-export function createDesktopApi(ipc: IpcRenderer, listen: Listen): MindatticDesktopApi {
+export function createDesktopApi(
+  ipc: IpcRenderer,
+  listen: Listen,
+  webUtils: Pick<WebUtils, 'getPathForFile'>,
+): MindatticDesktopApi {
   return {
     takeDeepLink: () => ipc.invoke(DesktopChannel.deepLinkTake) as Promise<DeepLink | null>,
     onDeepLink: (listener) => listen<[DeepLink]>(DesktopChannel.deepLink, listener),
@@ -194,5 +213,13 @@ export function createDesktopApi(ipc: IpcRenderer, listen: Listen): MindatticDes
     getZoom: () => ipc.invoke(DesktopChannel.zoomGet) as Promise<number>,
     setZoom: (factor) => ipc.invoke(DesktopChannel.zoomSet, factor) as Promise<number>,
     onZoomChanged: (listener) => listen<[number]>(DesktopChannel.zoomChanged, listener),
+    notify: (request) => ipc.invoke(DesktopChannel.notify, request) as Promise<boolean>,
+    pathForFile: (file) => {
+      try {
+        return webUtils.getPathForFile(file) || null;
+      } catch {
+        return null;
+      }
+    },
   };
 }

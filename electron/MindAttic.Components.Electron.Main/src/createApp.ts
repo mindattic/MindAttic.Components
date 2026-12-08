@@ -5,6 +5,7 @@ import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.j
 import { BackendSupervisor, type BackendOptions } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
+import { NotificationHost } from "./desktop/notifications.js";
 import { ShortcutHost } from "./desktop/shortcuts.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
@@ -42,6 +43,8 @@ export interface MindAtticApp {
   readonly menus: MenuHost | undefined;
   /** The app's global and local shortcuts, when it has `shortcuts`. */
   readonly shortcuts: ShortcutHost | undefined;
+  /** Native notifications; a click focuses the app and routes the notification's link. */
+  readonly notifications: NotificationHost;
 }
 
 /**
@@ -131,6 +134,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       )
     : undefined;
 
+  const notifications = new NotificationHost({ origin, getWindow: () => mainWindow, deepLinks });
+
   const states = new WindowStateStore();
   const windows = new AppWindows({
     origin,
@@ -189,5 +194,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     deepLinks,
     menus,
     shortcuts,
+    notifications,
   };
 }

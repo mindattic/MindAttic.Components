@@ -1,4 +1,4 @@
-import type { IpcRenderer, IpcRendererEvent } from 'electron';
+import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
 import { DEFAULT_BACKEND, IpcChannel } from '../main/ipcChannels.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
 
@@ -90,7 +90,7 @@ export interface MindatticApi {
  * Builds the API over `ipcRenderer`. Only the channels in IpcChannel are used, and listeners receive plain values,
  * never the IPC event (which would hand the renderer `ipcRenderer` itself).
  */
-export function createMindatticApi(ipc: IpcRenderer): MindatticApi {
+export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'getPathForFile'>): MindatticApi {
   const listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void): (() => void) => {
     const wrapped = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as A));
     ipc.on(channel, wrapped);
@@ -131,6 +131,6 @@ export function createMindatticApi(ipc: IpcRenderer): MindatticApi {
       info: () => ipc.invoke(IpcChannel.appInfo) as Promise<AppInfo>,
       quit: () => ipc.invoke(IpcChannel.appQuit) as Promise<void>,
     },
-    desktop: createDesktopApi(ipc, listen),
+    desktop: createDesktopApi(ipc, listen, webUtils),
   };
 }
