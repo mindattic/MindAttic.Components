@@ -456,7 +456,7 @@ _Nothing recorded yet._
 | M.COMP-T433 | 2026-12-07 | feature | open | @mindattic/electron-testing: Playwright-for-Electron fixtures and a fake Host speaking the Bridge protocol, so apps test their UI without their real backend | — |
 | M.COMP-T434 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely, appends streamed text without re-rendering the document and highlights code from tokens | — |
 | M.COMP-T435 | 2026-12-07 | feature | open | FakeHost is a scripted JSON-RPC peer speaking the Bridge protocol over loopback or in memory, so renderer and app tests run without the real backend | — |
-| M.COMP-T436 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely from tokens, with links kept out of the window | — |
+| M.COMP-T436 | 2026-12-07 | feature | closed | MarkdownView renders GitHub-flavoured markdown safely from tokens, with links kept out of the window | fd70092 |
 | M.COMP-T437 | 2026-12-07 | feature | closed | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | b2c48f9 |
 | M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
 | M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
