@@ -469,12 +469,12 @@ _Nothing recorded yet._
 | M.COMP-T446 | 2026-12-07 | feature | wont-do | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | Duplicate of M.COMP-T447: filed twice when the ticket database timed out (planner pass M.COMP-T420) |
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T448 | 2026-12-07 | feature | closed | Playwright electronApp and window fixtures with isolated folders and failure artifacts | 18ecf71 |
-| M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
+| M.COMP-T449 | 2026-12-07 | feature | closed | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | children done |
 | M.COMP-T450 | 2026-12-07 | feature | closed | One Chart wrapper draws line, area, bar and sparkline series from tokens, streams points and marks thresholds | children done |
 | M.COMP-T451 | 2026-12-07 | feature | closed | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | b48db7b |
 | M.COMP-T452 | 2026-12-07 | feature | closed | Gallery package with createApp, a Node-host demo backend and a defineApp renderer with a Home page | fce28a6 |
 | M.COMP-T453 | 2026-12-07 | feature | closed | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | 0ec27d9 |
-| M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
+| M.COMP-T454 | 2026-12-07 | feature | closed | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | ae99c6e |
 | M.COMP-T455 | 2026-12-07 | feature | closed | Chart threshold markers by severity and a sliding-window point stream | 8ab591c |
 | M.COMP-T456 | 2026-12-07 | feature | closed | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | children done |
 | M.COMP-T457 | 2026-12-07 | feature | open | Membrane of Electron testing kit: its stories work together end to end | — |
