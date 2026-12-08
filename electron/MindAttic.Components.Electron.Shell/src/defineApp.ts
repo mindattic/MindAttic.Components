@@ -3,6 +3,8 @@ import { commandsPlugin } from "./commands/PaletteHost.js";
 import { shortcutBindings } from "./commands/shortcutRegistry.js";
 import type { Contributions, ShellPlugin } from "./contributions.js";
 import { menuModel } from "./menus/menuBridge.js";
+import { settingsPlugin } from "./settings/index.js";
+import { settingFields } from "./settings/settingsStore.js";
 import { createRegistry, type Registry } from "./registry.js";
 
 /** An app: its own contributions plus its plugins'. */
@@ -27,12 +29,13 @@ export interface AppDefinition {
 }
 
 /** The Shell's own contributions, merged after the app's plugins. */
-const shellPlugins: readonly ShellPlugin[] = [commandsPlugin];
+const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin];
 
 /**
  * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two
  * contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page; two
- * commands claiming one accelerator in one scope fail it the same way (DuplicateShortcutError), and a menu
+ * commands claiming one accelerator in one scope fail it the same way (DuplicateShortcutError), as do a repeated
+ * setting key or a secret setting stored locally (SettingsError), and a menu
  * naming a parent no menu contribution has fails it the same way (UnknownMenuParentError).
  */
 export function defineApp({ name, title, icon, plugins = [], ...contributions }: AppConfig): AppDefinition {
@@ -41,6 +44,7 @@ export function defineApp({ name, title, icon, plugins = [], ...contributions }:
     ...[...plugins, ...shellPlugins].map((plugin) => ({ name: `plugin "${plugin.name}"`, contributions: plugin })),
   ]);
   shortcutBindings(registry);
+  settingFields(registry);
   menuModel(registry, "app");
   menuModel(registry, "tray");
   return { name, title: title ?? name, icon, plugins: plugins.map((plugin) => plugin.name), registry };

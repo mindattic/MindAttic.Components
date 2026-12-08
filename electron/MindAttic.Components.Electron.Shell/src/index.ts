@@ -76,3 +76,4 @@ export {
 } from "./menus/menuBridge.js";
 export { TitleBarMenu, type TitleBarMenuProps } from "./menus/TitleBarMenu.js";
 export * from "./commands/index.js";
+export * from "./settings/index.js";

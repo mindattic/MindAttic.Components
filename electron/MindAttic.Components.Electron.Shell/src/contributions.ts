@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { MenuItemModel } from "@mindattic/electron-bridge";
+import type { SettingField, SettingsStorage } from "./settings/settingsStore.js";
 
 /**
  * What every contribution has: an id unique among contributions of its kind across the app and every plugin. A
@@ -79,11 +80,16 @@ export interface PanelContribution extends Contribution {
   readonly component: ComponentType;
 }
 
-/** A section of the Settings page. */
+/** A section of the Settings page: typed fields the page renders, a custom component, or both. */
 export interface SettingsContribution extends Contribution {
   readonly title: string;
   readonly description?: string;
-  readonly component: ComponentType;
+  /** Each has a key unique across sections and a default; useSetting(key) reads it. */
+  readonly fields?: readonly SettingField[];
+  /** Where the fields' values live. Default "local"; a section with a secret field must use the backend. */
+  readonly storage?: SettingsStorage;
+  /** Rendered after the fields. */
+  readonly component?: ComponentType;
 }
 
 /** An item in the status bar. */

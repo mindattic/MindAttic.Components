@@ -1,0 +1,40 @@
+/* Settings page: a readable column of titled sections, each a stack of FormRows, under a header with the search box. */
+.ma-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-10);
+  max-width: 760px;
+  padding: var(--ma-space-10);
+}
+
+.ma-settings__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-4);
+}
+
+.ma-settings__title {
+  margin: 0;
+  font-size: var(--ma-text-heading);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-6);
+  scroll-margin-top: var(--ma-space-6);
+}
+
+.ma-settings__section-title {
+  margin: 0;
+  padding-bottom: var(--ma-space-3);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  font-size: var(--ma-text-lg);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-settings__section-description {
+  margin: 0;
+  color: var(--ma-muted);
+}
