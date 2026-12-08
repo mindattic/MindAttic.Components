@@ -342,8 +342,8 @@ _Nothing recorded yet._
 | M.COMP-T319 | 2026-12-07 | feature | open | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | — |
 | M.COMP-T320 | 2026-12-07 | feature | open | Membrane of Electron design tokens: its stories work together end to end | — |
 | M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
-| M.COMP-T322 | 2026-12-07 | feature | open | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | — |
-| M.COMP-T323 | 2026-12-07 | docs | open | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | — |
+| M.COMP-T322 | 2026-12-07 | feature | closed | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | children done |
+| M.COMP-T323 | 2026-12-07 | docs | closed | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | f03f1f1 |
 | M.COMP-T324 | 2026-12-07 | feature | open | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | — |
 | M.COMP-T325 | 2026-12-07 | feature | open | The @mindattic/electron-bridge package exists with TypeScript types for every PROTOCOL.md message, code and capability | — |
 | M.COMP-T326 | 2026-12-07 | feature | open | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | — |
