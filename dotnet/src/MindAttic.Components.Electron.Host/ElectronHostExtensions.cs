@@ -31,6 +31,9 @@ public static class ElectronHostExtensions
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<IElectronHostInfo, ElectronHostInfo>();
+        builder.Services.AddSingleton(LaunchToken.FromEnvironmentOrNew());
+        builder.Services.AddSingleton<DiscoveryFile>();
+        builder.Services.AddHostedService<DiscoveryFileService>();
         return builder;
     }
 
