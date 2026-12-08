@@ -403,7 +403,7 @@ _Nothing recorded yet._
 | M.COMP-T380 | 2026-12-07 | feature | closed | `mindattic-electron release` writes a flat Release folder with the backend publish output beside it and checks for file collisions with the old UI | 3fe61db |
 | M.COMP-T381 | 2026-12-07 | feature | open | npm create @mindattic/electron-app scaffolds a complete app on the kit | — |
 | M.COMP-T382 | 2026-12-07 | feature | open | @mindattic/create-electron-app copies and fills the app template (main, preload, renderer on defineApp, contract) and the app builds | — |
-| M.COMP-T383 | 2026-12-07 | feature | open | The --dotnet flag adds a <App>.UiHost project using AddElectronHost and AddContract with the generated contract wired into its build | — |
+| M.COMP-T383 | 2026-12-07 | feature | closed | The --dotnet flag adds a <App>.UiHost project using AddElectronHost and AddContract with the generated contract wired into its build | 0dc5428 |
 | M.COMP-T384 | 2026-12-07 | feature | open | Membrane of Electron build and scaffolder: its stories work together end to end | — |
 | M.COMP-T385 | 2026-12-07 | feature | open | @mindattic/electron-react core: one configurable control per kind, themed from Tokens, accessible, with host hooks | — |
 | M.COMP-T386 | 2026-12-07 | feature | closed | A provider themes every control and hooks let components read and call the backend | children done |
