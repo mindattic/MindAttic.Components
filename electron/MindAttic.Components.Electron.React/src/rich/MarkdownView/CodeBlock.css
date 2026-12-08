@@ -1,0 +1,96 @@
+/*
+ * CodeBlock: a fenced block on MaChrome with a language label and Copy. highlight.js scopes take token colours; an
+ * app or theme can set any --ma-code-* variable to override one.
+ */
+.ma-md__codeblock {
+  margin: 0 0 var(--ma-space-5);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-chrome);
+}
+
+.ma-md__codebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-4);
+  padding: var(--ma-space-1) var(--ma-space-2) var(--ma-space-1) var(--ma-space-5);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-md .ma-md__codeblock .ma-md__pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 var(--ma-radius-md) var(--ma-radius-md);
+}
+
+.ma-md__code .hljs-comment,
+.ma-md__code .hljs-quote {
+  color: var(--ma-code-comment, var(--ma-muted));
+  font-style: italic;
+}
+
+.ma-md__code .hljs-keyword,
+.ma-md__code .hljs-selector-tag,
+.ma-md__code .hljs-doctag,
+.ma-md__code .hljs-meta .hljs-keyword {
+  color: var(--ma-code-keyword, var(--ma-accent));
+}
+
+.ma-md__code .hljs-string,
+.ma-md__code .hljs-regexp,
+.ma-md__code .hljs-addition,
+.ma-md__code .hljs-template-tag,
+.ma-md__code .hljs-template-variable {
+  color: var(--ma-code-string, var(--ma-good));
+}
+
+.ma-md__code .hljs-number,
+.ma-md__code .hljs-literal,
+.ma-md__code .hljs-symbol,
+.ma-md__code .hljs-bullet {
+  color: var(--ma-code-number, var(--ma-warn));
+}
+
+.ma-md__code .hljs-title,
+.ma-md__code .hljs-section,
+.ma-md__code .hljs-selector-id,
+.ma-md__code .hljs-selector-class {
+  color: var(--ma-code-title, var(--ma-link, var(--ma-accent)));
+}
+
+.ma-md__code .hljs-built_in,
+.ma-md__code .hljs-type,
+.ma-md__code .hljs-class .hljs-title,
+.ma-md__code .hljs-title.class_ {
+  color: var(--ma-code-type, var(--ma-other));
+}
+
+.ma-md__code .hljs-attr,
+.ma-md__code .hljs-attribute,
+.ma-md__code .hljs-variable,
+.ma-md__code .hljs-property,
+.ma-md__code .hljs-params,
+.ma-md__code .hljs-name {
+  color: var(--ma-code-attr, var(--ma-star, var(--ma-text)));
+}
+
+.ma-md__code .hljs-meta,
+.ma-md__code .hljs-punctuation,
+.ma-md__code .hljs-operator {
+  color: var(--ma-code-meta, var(--ma-muted));
+}
+
+.ma-md__code .hljs-deletion {
+  color: var(--ma-code-deletion, var(--ma-bad));
+}
+
+.ma-md__code .hljs-emphasis {
+  font-style: italic;
+}
+
+.ma-md__code .hljs-strong {
+  font-weight: var(--ma-font-weight-semibold);
+}
