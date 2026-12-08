@@ -1,10 +1,15 @@
-import { useMemo, type ComponentPropsWithRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cx } from "../../cx.js";
+import { mergeRefs } from "../../mergeRefs.js";
 import { Splitter } from "../../controls/Splitter/Splitter.js";
 import { useStoredState } from "../../controls/Splitter/useStoredState.js";
-import { DockGroup, type DockPane } from "./DockGroup.js";
+import { DockGroup, paneName, type DockPane } from "./DockGroup.js";
+import { dockPositionsFor, useDockDrag } from "./dragDock.js";
+import { DropTargets } from "./DropTargets.js";
 import {
+  activePane,
   closePane,
+  dockGroups,
   movePane,
   reopenPane,
   reorderPanes,
@@ -73,11 +78,13 @@ export interface DockLayoutProps extends Omit<ComponentPropsWithRef<"div">, "chi
 
 /**
  * Dockable panes, as in Visual Studio: a JSON layout tree of row and column splits (each a Splitter, resized by mouse
- * or keyboard) and tab groups (each a TabStrip over its panels). Panes close from their tab and reopen by id, and
+ * or keyboard) and tab groups (each a TabStrip over its panels). Dragging a pane's tab shows drop targets over every
+ * group to dock it left, right, top, bottom or as a tab; Alt+Shift+M on a focused tab offers the same targets as
+ * buttons from the keyboard. Panes close from their tab and reopen by id, and
  * with `persistKey` the layout survives relaunches as plain JSON. Use `useDockLayout` to drive reopen and reset from
  * the app's menus.
  */
-export function DockLayout({ panes, defaultLayout, persistKey, layout, onLayoutChange, empty, label = "Panes", className, ...rest }: DockLayoutProps) {
+export function DockLayout({ panes, defaultLayout, persistKey, layout, onLayoutChange, empty, label = "Panes", className, ref, ...rest }: DockLayoutProps) {
   const own = useDockLayout({ panes, defaultLayout, persistKey });
   const current = layout ?? own.layout;
   const byId = useMemo(() => new Map(panes.map((pane) => [pane.id, pane])), [panes]);
@@ -86,8 +93,26 @@ export function DockLayout({ panes, defaultLayout, persistKey, layout, onLayoutC
     onLayoutChange?.(next);
   };
 
+  const drag = useDockDrag();
+  const root = useRef<HTMLDivElement | null>(null);
+  const focusPane = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const pane = focusPane.current;
+    if (pane === undefined) return;
+    focusPane.current = undefined;
+    root.current?.querySelector<HTMLElement>(`[role="tab"][data-key="${CSS.escape(pane)}"]`)?.focus();
+  });
+
+  const move = drag.move;
+  const firstTargetGroup = move?.mode === "keyboard" ? dockGroups(current.root).find((g) => dockPositionsFor(g, move.pane).length > 0)?.id : undefined;
+  const finish = (pane: string) => {
+    if (move?.mode === "keyboard") focusPane.current = pane;
+    drag.end();
+  };
+
   const render = (node: DockNode): ReactNode => {
     if (node.type === "group") {
+      const shown = activePane(node);
       return (
         <DockGroup
           key={node.id}
@@ -96,6 +121,26 @@ export function DockLayout({ panes, defaultLayout, persistKey, layout, onLayoutC
           onSelect={(pane) => set(setActivePane(current, node.id, pane))}
           onClose={(pane) => set(closePane(current, pane))}
           onReorder={(order) => set(reorderPanes(current, node.id, order))}
+          onPaneDragStart={(pane) => drag.start(pane, "drag")}
+          onPaneDragEnd={drag.end}
+          onPaneMoveKey={(pane) => drag.start(pane, "keyboard")}
+          overlay={
+            move && (
+              <DropTargets
+                paneName={paneName(byId.get(move.pane), move.pane)}
+                groupName={shown === undefined ? node.id : paneName(byId.get(shown), shown)}
+                positions={dockPositionsFor(node, move.pane)}
+                over={move.over?.group === node.id ? move.over.position : undefined}
+                onHover={(position) => drag.hover(node.id, position)}
+                onDock={(position) => {
+                  set(movePane(current, move.pane, node.id, position));
+                  finish(move.pane);
+                }}
+                onCancel={() => finish(move.pane)}
+                autoFocus={node.id === firstTargetGroup}
+              />
+            )
+          }
         />
       );
     }
@@ -114,7 +159,7 @@ export function DockLayout({ panes, defaultLayout, persistKey, layout, onLayoutC
   };
 
   return (
-    <div {...rest} role="group" aria-label={label} className={cx("ma-dock", className)}>
+    <div {...rest} ref={mergeRefs(root, ref)} role="group" aria-label={label} className={cx("ma-dock", move && `ma-dock--moving-${move.mode}`, className)}>
       {current.root ? render(current.root) : empty}
     </div>
   );

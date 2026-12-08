@@ -76,7 +76,18 @@ export {
 export { NotificationCenter, formatNotificationTime, type NotificationCenterProps } from "./NotificationCenter/NotificationCenter.js";
 export { NotificationBell, type NotificationBellProps } from "./NotificationCenter/NotificationBell.js";
 export { DockLayout, useDockLayout, type DockLayoutProps, type DockLayoutOptions, type DockLayoutController } from "./Dock/DockLayout.js";
-export { DockGroup, type DockGroupProps, type DockPane } from "./Dock/DockGroup.js";
+export { DockGroup, paneName, type DockGroupProps, type DockPane } from "./Dock/DockGroup.js";
+export { DropTargets, dockTargetLabel, type DropTargetsProps } from "./Dock/DropTargets.js";
+export {
+  DOCK_POSITIONS,
+  isDockMoveKey,
+  dockZoneAt,
+  dockPositionsFor,
+  isPaneDrag,
+  useDockDrag,
+  type DockMove,
+  type DockDrag,
+} from "./Dock/dragDock.js";
 export {
   dockLayout,
   dockGroup,

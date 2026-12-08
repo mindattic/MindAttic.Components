@@ -1,0 +1,92 @@
+/* Dock drop targets: while a pane moves, each group's body takes a layer with a compass of five buttons in its
+   middle and, for the target under the pointer or focus, a preview of the area the pane will take in the accent. */
+.ma-dock-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.ma-dock-drop__preview {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ma-panel-drop-indicator);
+  border-radius: var(--ma-radius-sm);
+  background: color-mix(in srgb, var(--ma-accent) 18%, transparent);
+  pointer-events: none;
+  transition: inset var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-dock-drop__preview--left {
+  right: 50%;
+}
+
+.ma-dock-drop__preview--right {
+  left: 50%;
+}
+
+.ma-dock-drop__preview--top {
+  bottom: 50%;
+}
+
+.ma-dock-drop__preview--bottom {
+  top: 50%;
+}
+
+.ma-dock-drop__compass {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    ". top ."
+    "left center right"
+    ". bottom .";
+  grid-template-columns: repeat(3, auto);
+  gap: var(--ma-space-1);
+}
+
+.ma-dock-drop__target {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+  cursor: pointer;
+}
+
+.ma-dock-drop__target--left {
+  grid-area: left;
+}
+
+.ma-dock-drop__target--right {
+  grid-area: right;
+}
+
+.ma-dock-drop__target--top {
+  grid-area: top;
+}
+
+.ma-dock-drop__target--bottom {
+  grid-area: bottom;
+}
+
+.ma-dock-drop__target--center {
+  grid-area: center;
+}
+
+.ma-dock-drop__target:hover,
+.ma-dock-drop__target--over {
+  border-color: var(--ma-accent);
+  background: var(--ma-hover-strong);
+  color: var(--ma-accent);
+}
+
+.ma-dock-drop__target:focus-visible {
+  outline: var(--ma-focus-ring);
+  outline-offset: var(--ma-focus-ring-offset);
+}
