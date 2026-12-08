@@ -481,7 +481,7 @@ _Nothing recorded yet._
 | M.COMP-T458 | 2026-12-07 | feature | closed | Notification history store over toast() and host events, persisted, with Do Not Disturb | 0c37978 |
 | M.COMP-T459 | 2026-12-07 | feature | closed | NotificationCenter history panel and a NotificationBell with unread count | f98628b |
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
-| M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
+| M.COMP-T461 | 2026-12-07 | feature | closed | Gallery Buttons and Inputs pages with every preset, variant and state | 67730d5 |
 | M.COMP-T462 | 2026-12-07 | feature | closed | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | children done |
 | M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
 | M.COMP-T464 | 2026-12-07 | feature | closed | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | 30376cf |
