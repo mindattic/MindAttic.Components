@@ -371,8 +371,8 @@ _Nothing recorded yet._
 | M.COMP-T348 | 2026-12-07 | feature | closed | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | children done |
 | M.COMP-T349 | 2026-12-07 | feature | closed | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | 322fe4b |
 | M.COMP-T350 | 2026-12-07 | feature | closed | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | 852a9a6 |
-| M.COMP-T351 | 2026-12-07 | feature | open | The host logs into MindAttic.Log and shuts down gracefully on request or signal | — |
-| M.COMP-T352 | 2026-12-07 | feature | open | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | — |
+| M.COMP-T351 | 2026-12-07 | feature | closed | The host logs into MindAttic.Log and shuts down gracefully on request or signal | children done |
+| M.COMP-T352 | 2026-12-07 | feature | closed | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | b434c5c |
 | M.COMP-T353 | 2026-12-07 | feature | open | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | — |
 | M.COMP-T354 | 2026-12-07 | feature | open | AddContract<TMethods>() maps a generated methods interface onto the registry by its [HostMethod] names | — |
 | M.COMP-T355 | 2026-12-07 | feature | open | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | — |
@@ -388,7 +388,7 @@ _Nothing recorded yet._
 | M.COMP-T365 | 2026-12-07 | feature | open | Apps declare global and focused shortcuts; conflicts are reported and fired shortcuts reach the renderer | — |
 | M.COMP-T366 | 2026-12-07 | feature | open | The main process finds, reuses or starts the app's backend and keeps it alive | — |
 | M.COMP-T367 | 2026-12-07 | feature | closed | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | 93fe5d1 |
-| M.COMP-T368 | 2026-12-07 | feature | open | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | — |
+| M.COMP-T368 | 2026-12-07 | feature | closed | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | 6ae42b7 |
 | M.COMP-T369 | 2026-12-07 | feature | open | Main and renderer logs and crashes are recorded locally with no secrets | — |
 | M.COMP-T370 | 2026-12-07 | feature | open | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | — |
 | M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
@@ -488,3 +488,6 @@ _Nothing recorded yet._
 | M.COMP-T465 | 2026-12-07 | feature | open | DataGrid column resize and reorder with saved layout, and inline cell editing | — |
 | M.COMP-T466 | 2026-12-07 | feature | open | PropertyGrid edits an object's properties by category with the core inputs | — |
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
+| M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
+| M.COMP-T469 | 2026-12-07 | feature | open | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | — |
+| M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
