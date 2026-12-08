@@ -4,6 +4,14 @@ import uPlot from "uplot";
 import { VisuallyHidden } from "../../a11y/VisuallyHidden.js";
 import { cx } from "../../cx.js";
 import { readChartTheme, seriesColors, withAlpha, type ChartColor, type ChartTheme } from "./chartTheme.js";
+import {
+  breachedThreshold,
+  countBreaches,
+  drawThresholds,
+  rangeWithThresholds,
+  severityColors,
+  type ChartThreshold,
+} from "./thresholds.js";
 
 export type ChartType = "line" | "area" | "bar" | "sparkline";
 
@@ -40,7 +48,11 @@ export interface ChartProps extends Omit<ComponentPropsWithRef<"figure">, "child
   readonly yMin?: number;
   /** Fixes the top of the y axis, e.g. 100 for a percentage. */
   readonly yMax?: number;
+  /** Labelled horizontal markers in their severity colour; points beyond one are highlighted in its colour. */
+  readonly thresholds?: readonly ChartThreshold[];
 }
+
+const noThresholds: readonly ChartThreshold[] = [];
 
 type Values = readonly (number | null | undefined)[];
 
@@ -58,40 +70,56 @@ function finite(values: Values): number[] {
   return values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
 }
 
-/** The default summary: per series, its point count, its range and its latest value. */
-export function describeChart(series: readonly ChartSeries[], format: (value: number) => string = defaultFormat): string {
+/** The default summary: per series, its point count, its range, its latest value and its points beyond thresholds. */
+export function describeChart(
+  series: readonly ChartSeries[],
+  format: (value: number) => string = defaultFormat,
+  thresholds: readonly ChartThreshold[] = noThresholds,
+): string {
   const parts = series.map((s) => {
     const values = finite(s.data);
     if (values.length === 0) return `${s.label}: no data.`;
     const min = Math.min(...values);
     const max = Math.max(...values);
-    return `${s.label}: ${values.length} points from ${format(min)} to ${format(max)}, latest ${format(values[values.length - 1]!)}.`;
+    const breaches = thresholds.length > 0 ? `, ${countBreaches(values, thresholds)} beyond a threshold` : "";
+    return `${s.label}: ${values.length} points from ${format(min)} to ${format(max)}, latest ${format(values[values.length - 1]!)}${breaches}.`;
   });
+  if (thresholds.length > 0)
+    parts.push(`Thresholds: ${thresholds.map((t) => `${t.label} at ${format(t.value)} (${t.severity ?? "warn"})`).join(", ")}.`);
   return parts.length > 0 ? parts.join(" ") : "No data.";
+}
+
+const barGroup = 0.75;
+
+function barStep(u: uPlot): number {
+  const xs = u.data[0];
+  let min = Infinity;
+  for (let i = 1; i < xs.length; i++) min = Math.min(min, xs[i]! - xs[i - 1]!);
+  return Number.isFinite(min) && min > 0 ? min : 1;
+}
+
+/** How far series `index` of `count` bars sits from its x, in x units, to the middle of its bar. */
+function barOffset(u: uPlot, index: number, count: number): number {
+  if (count < 2) return 0;
+  const width = barStep(u) * barGroup;
+  return -width / 2 + ((index + 0.5) * width) / count;
 }
 
 /** Bars for series `index` of `count`, side by side within each x step instead of on top of each other. */
 function groupedBars(index: number, count: number): uPlot.Series.PathBuilder {
   const bars = uPlot.paths.bars!;
   if (count < 2) return bars({ size: [0.6, 64] });
-  const group = 0.75;
-  const step = (u: uPlot) => {
-    const xs = u.data[0];
-    let min = Infinity;
-    for (let i = 1; i < xs.length; i++) min = Math.min(min, xs[i]! - xs[i - 1]!);
-    return Number.isFinite(min) && min > 0 ? min : 1;
-  };
   const scaleValue = 1 as uPlot.Series.BarsPathBuilderFacetUnit;
   return bars({
     disp: {
       x0: {
         unit: scaleValue,
         values: (u) => {
-          const width = step(u) * group;
+          const width = barStep(u) * barGroup;
           return Array.from(u.data[0], (x) => x - width / 2 + (index * width) / count);
         },
       },
-      size: { unit: scaleValue, values: (u) => [(step(u) * group) / count] },
+      size: { unit: scaleValue, values: (u) => [(barStep(u) * barGroup) / count] },
     },
   });
 }
@@ -115,6 +143,7 @@ export function Chart({
   formatX,
   yMin,
   yMax,
+  thresholds = noThresholds,
   className,
   ...rest
 }: ChartProps) {
@@ -126,8 +155,8 @@ export function Chart({
   const chart = useRef<uPlot | null>(null);
   const theme = useRef<ChartTheme | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
-  const latest = useRef({ x, series, formatValue, formatX, yMin, yMax, hidden });
-  latest.current = { x, series, formatValue, formatX, yMin, yMax, hidden };
+  const latest = useRef({ x, series, formatValue, formatX, yMin, yMax, hidden, thresholds });
+  latest.current = { x, series, formatValue, formatX, yMin, yMax, hidden, thresholds };
 
   useLayoutEffect(() => {
     const element = host.current;
@@ -158,8 +187,7 @@ export function Chart({
         x: { time },
         y: {
           range: (_u, dataMin, dataMax) => {
-            let lo = dataMin;
-            let hi = dataMax;
+            let [lo, hi] = rangeWithThresholds(dataMin ?? NaN, dataMax ?? NaN, latest.current.thresholds);
             if (type === "bar") {
               lo = Math.min(lo, 0);
               hi = Math.max(hi, 0);
@@ -189,6 +217,7 @@ export function Chart({
         })),
       ],
       hooks: {
+        draw: [(u) => drawThresholds(u, latest.current.thresholds, t(), type === "bar" ? (i) => barOffset(u, i, count) : undefined)],
         setCursor: [
           (u) => {
             const index = u.cursor.idx;
@@ -215,6 +244,8 @@ export function Chart({
               const text = document.createElement("span");
               text.className = "ma-chart__tooltip-value";
               text.textContent = fv(value);
+              const breached = breachedThreshold(value, latest.current.thresholds);
+              if (breached) text.style.color = `var(--ma-${severityColors[breached.severity ?? "warn"]})`;
               row.append(swatch, name, text);
               return [row];
             });
@@ -255,7 +286,7 @@ export function Chart({
 
   useLayoutEffect(() => {
     chart.current?.setData(toData(x, series));
-  }, [x, series]);
+  }, [x, series, thresholds]);
 
   useLayoutEffect(() => {
     const u = chart.current;
@@ -289,7 +320,7 @@ export function Chart({
           ))}
         </ul>
       )}
-      <VisuallyHidden id={summaryId}>{summary ?? describeChart(series, formatValue)}</VisuallyHidden>
+      <VisuallyHidden id={summaryId}>{summary ?? describeChart(series, formatValue, thresholds)}</VisuallyHidden>
     </figure>
   );
 }

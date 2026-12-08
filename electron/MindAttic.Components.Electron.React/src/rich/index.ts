@@ -16,3 +16,14 @@ export { MarkdownStream, type MarkdownBlock } from "./MarkdownView/streaming.js"
 export { useStickToBottom } from "./MarkdownView/useStickToBottom.js";
 export { Chart, describeChart, type ChartProps, type ChartSeries, type ChartType } from "./Charts/Chart.js";
 export { readChartTheme, seriesColors, withAlpha, type ChartColor, type ChartTheme } from "./Charts/chartTheme.js";
+export { Sparkline, type SparklineProps } from "./Charts/Sparkline.js";
+export { useChartStream, type ChartStream, type ChartStreamOptions } from "./Charts/useChartStream.js";
+export {
+  breachedThreshold,
+  countBreaches,
+  drawThresholds,
+  rangeWithThresholds,
+  severityColors,
+  type ChartThreshold,
+  type ThresholdSeverity,
+} from "./Charts/thresholds.js";
