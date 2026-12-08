@@ -365,9 +365,9 @@ _Nothing recorded yet._
 | M.COMP-T342 | 2026-12-07 | feature | closed | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | children done |
 | M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
 | M.COMP-T344 | 2026-12-07 | feature | closed | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | d8418b0 |
-| M.COMP-T345 | 2026-12-07 | feature | open | Authenticated sessions call registered .NET methods with typed errors and cancellation | — |
+| M.COMP-T345 | 2026-12-07 | feature | closed | Authenticated sessions call registered .NET methods with typed errors and cancellation | children done |
 | M.COMP-T346 | 2026-12-07 | feature | closed | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | e52539c |
-| M.COMP-T347 | 2026-12-07 | feature | open | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | — |
+| M.COMP-T347 | 2026-12-07 | feature | closed | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | f993b12 |
 | M.COMP-T348 | 2026-12-07 | feature | open | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | — |
 | M.COMP-T349 | 2026-12-07 | feature | open | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | — |
 | M.COMP-T350 | 2026-12-07 | feature | open | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | — |
@@ -380,7 +380,7 @@ _Nothing recorded yet._
 | M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
 | M.COMP-T358 | 2026-12-07 | feature | open | createApp gives one instance, a locked-down window and restored window state with no app code | — |
 | M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
-| M.COMP-T360 | 2026-12-07 | feature | open | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | — |
+| M.COMP-T360 | 2026-12-07 | feature | closed | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | 7e2e211 |
 | M.COMP-T361 | 2026-12-07 | feature | open | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | — |
 | M.COMP-T362 | 2026-12-07 | feature | open | Deep links, tray, native menus and shortcuts come from declarative options | — |
 | M.COMP-T363 | 2026-12-07 | feature | open | createApp registers <app>:// (dev args included), parses second-instance and open-url links and sends a validated route event to the renderer | — |
@@ -476,3 +476,6 @@ _Nothing recorded yet._
 | M.COMP-T453 | 2026-12-07 | feature | open | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | — |
 | M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
 | M.COMP-T455 | 2026-12-07 | feature | open | Chart threshold markers by severity and a sliding-window point stream | — |
+| M.COMP-T456 | 2026-12-07 | feature | open | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | — |
+| M.COMP-T457 | 2026-12-07 | feature | open | Membrane of Electron testing kit: its stories work together end to end | — |
+| M.COMP-T458 | 2026-12-07 | feature | open | Notification history store over toast() and host events, persisted, with Do Not Disturb | — |
