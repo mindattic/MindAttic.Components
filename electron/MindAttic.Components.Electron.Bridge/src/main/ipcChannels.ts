@@ -2,8 +2,9 @@
  * Every IPC channel the preload may use: nothing else crosses from the renderer to Main. This module imports nothing,
  * so the sandboxed preload can bundle it.
  *
- * Bridge channels are served by `attachSocketRelay`. Window, dialog and app channels are served by Main
- * (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes in `src/preload/api.ts`.
+ * Bridge channels are served by `attachSocketRelay`, stream channels by `attachStreamRelay`. Window, dialog and app
+ * channels are served by Main (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes
+ * in `src/preload/api.ts`.
  * Desktop channels (deep links, menus, shortcuts) come from `desktopChannels.ts`.
  */
 import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, DesktopChannel } from './desktopChannels.js';
@@ -26,6 +27,11 @@ export const IpcChannel = {
   bridgeMessage: 'mindattic:bridge:message',
   /** Main → renderer (backend, id, code, reason): the connection closed. */
   bridgeClosed: 'mindattic:bridge:closed',
+
+  /** invoke(name, requestId, params) → true: open the named stream; its MessagePort follows on `streamPort`. */
+  streamOpen: 'mindattic:stream:open',
+  /** Main → renderer ({ requestId }, [port]): the port of a stream the renderer opened. */
+  streamPort: 'mindattic:stream:port',
 
   /** invoke(): minimize the calling window. */
   windowMinimize: 'mindattic:window:minimize',
@@ -60,6 +66,7 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.bridgeOpen,
   IpcChannel.bridgeSend,
   IpcChannel.bridgeClose,
+  IpcChannel.streamOpen,
   IpcChannel.windowMinimize,
   IpcChannel.windowToggleMaximize,
   IpcChannel.windowClose,
@@ -76,6 +83,7 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
 export const MAIN_TO_RENDERER_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.bridgeMessage,
   IpcChannel.bridgeClosed,
+  IpcChannel.streamPort,
   IpcChannel.windowMaximizedChanged,
   ...DESKTOP_MAIN_TO_RENDERER_CHANNELS,
 ];

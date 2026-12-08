@@ -1,8 +1,10 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
 import { DEFAULT_BACKEND, IpcChannel } from '../main/ipcChannels.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
+import { createOpenStream, type MindatticStream } from './streams.js';
 
 export type * from './desktop.js';
+export type * from './streams.js';
 
 /** The renderer's side of one backend's socket relay: frames only, never a token. */
 export interface MindatticBridgeApi {
@@ -80,6 +82,11 @@ export interface MindatticApi {
   readonly bridge: MindatticBridgeApi;
   /** The relay to a backend named in Main's `createApp({ backends })`. */
   bridgeFor(backend: string): MindatticBridgeApi;
+  /**
+   * Opens a stream named in Main's `createApp({ streams })`: Main opens its socket and sends the first frame, built
+   * from `params` and the backend's token. Rejects when this frame may not, the name is unknown or Main refuses `params`.
+   */
+  openStream(name: string, params?: unknown): Promise<MindatticStream>;
   readonly window: MindatticWindowApi;
   readonly dialog: MindatticDialogApi;
   readonly app: MindatticAppApi;
@@ -115,6 +122,7 @@ export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'g
   return {
     bridge: bridgeFor(DEFAULT_BACKEND),
     bridgeFor: (backend) => bridgeFor(String(backend)),
+    openStream: createOpenStream(ipc),
     window: {
       minimize: () => ipc.invoke(IpcChannel.windowMinimize) as Promise<void>,
       toggleMaximize: () => ipc.invoke(IpcChannel.windowToggleMaximize) as Promise<boolean>,

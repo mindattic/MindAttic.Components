@@ -1,5 +1,5 @@
 import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-bridge";
-import { attachSocketRelay, loopbackEndpoint } from "@mindattic/electron-bridge/main";
+import { attachSocketRelay, attachStreamRelay, loopbackEndpoint, type StreamTarget } from "@mindattic/electron-bridge/main";
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { BackendSupervisor, type BackendOptions } from "./backend/supervisor.js";
@@ -18,7 +18,7 @@ import { acquireSingleInstance } from "./singleInstance.js";
 import { AppWindows, MAIN_WINDOW_KEY } from "./windows/appWindows.js";
 import { createWindow } from "./windows/createWindow.js";
 import { registerDialogs } from "./windows/dialogs.js";
-import { registerWindowControls } from "./windows/windowControls.js";
+import { isTrustedSender, registerWindowControls } from "./windows/windowControls.js";
 import { WindowStateStore } from "./windows/windowState.js";
 
 export interface MindAtticApp {
@@ -115,6 +115,15 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     supervisor.start().catch(() => undefined);
   }
   const backend = supervisors[DEFAULT_BACKEND];
+  const streams: Record<string, StreamTarget> = {};
+  for (const [name, stream] of Object.entries(resolved.streams ?? {})) {
+    const supervisor = supervisors[stream.backend ?? DEFAULT_BACKEND]!;
+    streams[name] = {
+      url: () => (supervisor.state === "running" ? `ws://127.0.0.1:${supervisor.target().port}${stream.path}` : undefined),
+      token: supervisor.token,
+      ...(stream.firstFrame ? { firstFrame: (token, params) => stream.firstFrame!(token!, params) } : {}),
+    };
+  }
   if (Object.keys(supervisors).length > 0) {
     let stopped = false;
     app.on("before-quit", (event) => {
@@ -160,6 +169,14 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
           backend: relay.name,
           endpoint: relay.endpoint,
           ...(relay.token ? { token: relay.token } : {}),
+        });
+      }
+      if (Object.keys(streams).length > 0) {
+        attachStreamRelay({
+          ipcMain,
+          webContents: window.webContents,
+          streams,
+          allowSender: (event) => isTrustedSender(event, origin),
         });
       }
       shortcuts?.attach(window);

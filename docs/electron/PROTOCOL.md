@@ -147,6 +147,17 @@ Each relay adds only its own backend's token. The renderer reaches a backend wit
 `window.mindattic.bridgeFor(name)`; `window.mindattic.bridge` and `ipcTransport()` reach the backend named `default`,
 which is an app's single `backend` (or `bridgeEndpoint`). A name Main has no relay for is refused.
 
+A backend can also serve a second socket that is not the Bridge's (e.g. a terminal's binary `/term`). Main's
+`createApp({ streams: { <name>: { backend, path, firstFrame(token, params) } } })` names it, and
+`attachStreamRelay` serves it per window. The renderer calls `window.mindattic.openStream(name, params)`
+(`invoke('mindattic:stream:open', name, requestId, params)`); Main opens a socket to `ws://127.0.0.1:<port><path>` of
+that supervised backend, sends `firstFrame(token, params)` as its first frame, so the token stays in Main, and hands
+the preload a MessagePort on `mindattic:stream:port` (`{ requestId }`). The port carries the socket's messages both
+ways unchanged, text as strings and binary as `Uint8Array`, and its last message is `{ type: "closed", code, reason }`
+(1013 when the backend isn't running, 1009 for a renderer message over the size limit). The preload keeps the port
+and gives the page a wrapper (`send`, `close`, `onMessage`, `onClose`). Only the app's main frame, at the app's own
+origin, may open a stream; navigating or closing the window closes its streams.
+
 ### 2.5 Browser transport
 
 The page's own ASP.NET host (the same process as the Bridge host) issues a session token:

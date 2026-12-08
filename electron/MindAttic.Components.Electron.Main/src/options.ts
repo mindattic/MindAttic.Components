@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-bridge";
+import type { StreamFrame } from "@mindattic/electron-bridge/main";
 import { app } from "electron";
 import type { BackendOptions } from "./backend/supervisor.js";
 import type { ShortcutModel } from "./desktop/shortcuts.js";
@@ -85,6 +86,12 @@ export interface CreateAppOptions {
    */
   readonly backends?: Readonly<Record<string, BackendSpec>>;
   /**
+   * Secondary sockets the renderer opens by name with `window.mindattic.openStream(name, params)`, e.g. a terminal's
+   * binary `/term`. Main opens each one to a supervised backend's path and sends its first frame, so the token stays in
+   * Main; text and binary messages pass through unchanged over a MessagePort. Only the app's main frame may open one.
+   */
+  readonly streams?: Readonly<Record<string, StreamOptions>>;
+  /**
    * The hello `role` Main's own backend connections send (PROTOCOL.md section 3); the client name stays
    * `electron-main`. Overrides `backend.role`. The renderer's role is the Shell's `mountApp` `role` option.
    */
@@ -94,6 +101,19 @@ export interface CreateAppOptions {
    * restored and focused.
    */
   readonly onSecondInstance?: (argv: readonly string[], workingDirectory: string) => void;
+}
+
+/** One of `streams`. */
+export interface StreamOptions {
+  /** The supervised backend (`backend` or one of `backends`) the socket connects to. Default: `"default"`. */
+  readonly backend?: string;
+  /** The socket path on that backend, e.g. `/term`. */
+  readonly path: string;
+  /**
+   * The first frame Main sends once the socket opens, from the backend's token and the renderer's `params`. Throw to
+   * refuse the request. Default: none.
+   */
+  readonly firstFrame?: (token: string, params: unknown) => StreamFrame | undefined;
 }
 
 /** A backend Main connects to without supervising it: an in-process Node host's `endpoint()` or another fixed one. */
@@ -134,6 +154,16 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     }
     if (name in allBackends) throw new Error(`createApp: backend "${name}" is also the app's backend or bridgeEndpoint.`);
     allBackends[name] = spec;
+  }
+  for (const [name, stream] of Object.entries(options.streams ?? {})) {
+    if (!NAME_PATTERN.test(name)) {
+      throw new Error(`createApp: stream name "${name}" must be lower-case letters, digits and dashes.`);
+    }
+    const backend = allBackends[stream.backend ?? DEFAULT_BACKEND];
+    if (!backend || isEndpointBackend(backend)) {
+      throw new Error(`createApp: stream "${name}" needs a supervised backend "${stream.backend ?? DEFAULT_BACKEND}".`);
+    }
+    if (!stream.path.startsWith("/")) throw new Error(`createApp: stream "${name}" path must start with "/".`);
   }
   const appPath = app.getAppPath();
   const devServerUrl = options.devServerUrl ?? process.env[DEV_SERVER_URL_ENV];
