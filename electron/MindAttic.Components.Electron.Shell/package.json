@@ -24,7 +24,8 @@
   },
   "dependencies": {
     "@mindattic/electron-bridge": "1.0.0",
-    "@mindattic/electron-react": "1.0.0"
+    "@mindattic/electron-react": "1.0.0",
+    "@mindattic/electron-tokens": "1.0.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

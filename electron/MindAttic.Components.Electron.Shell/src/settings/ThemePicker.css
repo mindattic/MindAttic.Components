@@ -1,0 +1,91 @@
+/* ThemePicker: a wrapping row of theme cards, each a miniature of the theme drawn from its own --ma-* tokens (the
+   swatch carries data-theme), with the native radio hidden but focusable and the checked card outlined in accent. */
+.ma-theme-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-4);
+}
+
+.ma-theme-picker__option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-2);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-lg);
+  cursor: pointer;
+  transition: border-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-theme-picker__option:hover {
+  border-color: var(--ma-text);
+}
+
+.ma-theme-picker__option--checked {
+  border-color: var(--ma-accent);
+  box-shadow: inset 0 0 0 1px var(--ma-accent);
+}
+
+.ma-theme-picker__option:has(:focus-visible) {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 2px;
+}
+
+.ma-theme-picker__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ma-theme-picker__swatch {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  grid-template-rows: 1fr 1fr;
+  width: 72px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-surface);
+}
+
+.ma-theme-picker__chrome {
+  grid-row: 1 / 3;
+  background: var(--ma-chrome);
+}
+
+.ma-theme-picker__accent {
+  margin: var(--ma-space-3);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-accent);
+}
+
+.ma-theme-picker__text {
+  height: 3px;
+  margin: 0 var(--ma-space-3);
+  background: var(--ma-text);
+}
+
+.ma-theme-picker__system {
+  display: flex;
+}
+
+.ma-theme-picker__system .ma-theme-picker__swatch {
+  width: 36px;
+  grid-template-columns: 1fr;
+}
+
+.ma-theme-picker__system .ma-theme-picker__chrome {
+  display: none;
+}
+
+.ma-theme-picker__label {
+  font-size: var(--ma-text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-theme-picker__option {
+    transition: none;
+  }
+}

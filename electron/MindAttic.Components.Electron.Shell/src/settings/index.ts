@@ -20,6 +20,9 @@ export const settingsPlugin = definePlugin({
 export { SettingsPage, settingsSectionId } from "./SettingsPage.js";
 export { SettingFieldRow } from "./fieldRenderers.js";
 export { useSetting } from "./useSetting.js";
+export { ThemePicker, AppearanceSettings, type ThemePickerProps } from "./ThemePicker.js";
+export { appearancePlugin, changeTheme } from "./appearanceSection.js";
+export { restoreTheme, savedTheme, setThemeChoice, themeChoice, useThemeChoice } from "./restoreTheme.js";
 export {
   settingsStore,
   settingFields,

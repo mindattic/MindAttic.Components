@@ -3,6 +3,7 @@ import { commandsPlugin } from "./commands/PaletteHost.js";
 import { shortcutBindings } from "./commands/shortcutRegistry.js";
 import type { Contributions, ShellPlugin } from "./contributions.js";
 import { menuModel } from "./menus/menuBridge.js";
+import { appearancePlugin } from "./settings/appearanceSection.js";
 import { settingsPlugin } from "./settings/index.js";
 import { settingFields } from "./settings/settingsStore.js";
 import { createRegistry, type Registry } from "./registry.js";
@@ -29,7 +30,7 @@ export interface AppDefinition {
 }
 
 /** The Shell's own contributions, merged after the app's plugins. */
-const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin];
+const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin, appearancePlugin];
 
 /**
  * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two

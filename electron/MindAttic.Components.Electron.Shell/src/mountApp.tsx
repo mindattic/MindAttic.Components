@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import type { AppDefinition } from "./defineApp.js";
 import { AppFrame } from "./layout/AppFrame.js";
 import { Router } from "./routing/router.js";
+import { restoreTheme, setThemeChoice, useThemeChoice } from "./settings/restoreTheme.js";
 import { ShellContext } from "./ShellContext.js";
 
 export interface ShellOptions {
@@ -35,8 +36,10 @@ export interface ShellRootProps extends ShellOptions {
 /**
  * The app inside KitProvider, (unless bridge is false) BridgeProvider and the hash Router, with DialogHost and ToastHost
  * mounted once. Children default to the standard layout, AppFrame; import "@mindattic/electron-shell/styles.css" once.
+ * The theme choice is the Shell's (ThemePicker, the Change Theme command and setThemeChoice share it) and is saved.
  */
 export function ShellRoot({ app, bridge, contract, defaultTheme, deepLinks, children }: ShellRootProps) {
+  const theme = useThemeChoice(defaultTheme);
   const content = (
     <ShellContext value={app}>
       <Router deepLinks={deepLinks}>{children ?? <AppFrame />}</Router>
@@ -45,7 +48,7 @@ export function ShellRoot({ app, bridge, contract, defaultTheme, deepLinks, chil
     </ShellContext>
   );
   return (
-    <KitProvider defaultTheme={defaultTheme}>
+    <KitProvider theme={theme} onThemeChange={setThemeChoice}>
       {bridge ? (
         <BridgeProvider bridge={bridge} contract={contract}>
           {content}
@@ -70,6 +73,7 @@ export function mountApp(app: AppDefinition, container: Element | string, option
   if (!element) throw new Error(`mountApp: no element matches "${String(container)}".`);
   const owned = options.bridge === undefined;
   const bridge = options.bridge === undefined ? createBridge() : options.bridge || undefined;
+  restoreTheme(options.defaultTheme);
   const root = createRoot(element);
   root.render(<ShellRoot {...options} app={app} bridge={bridge ?? false} />);
   return {
