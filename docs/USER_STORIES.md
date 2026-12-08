@@ -491,3 +491,4 @@ _Nothing recorded yet._
 | M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
 | M.COMP-T469 | 2026-12-07 | feature | open | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | — |
 | M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
+| M.COMP-T471 | 2026-12-07 | feature | open | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | — |

@@ -1,6 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import { backoffDelay, BridgeClient, DEFAULT_BACKOFF, type BackoffOptions } from "@mindattic/electron-bridge";
 import { loopbackEndpoint, type LoopbackTarget } from "@mindattic/electron-bridge/main";
+import { addSecret } from "../log/redact.js";
 import { findLiveBackend } from "./connectBackend.js";
 import { isProcessAlive, type Discovered } from "./discovery.js";
 import { locateBackendExe, type LocateExeOptions } from "./locateExe.js";
@@ -133,6 +134,7 @@ export class BackendSupervisor {
     });
     if (live) {
       this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${live.discovery.pid}).`);
+      addSecret(live.token);
       this.#current = live;
       this.#child = undefined;
       this.#watchPid(live.discovery.pid);
@@ -150,6 +152,7 @@ export class BackendSupervisor {
         folder: this.#options.discoveryFolder,
         onOutput: (stream: OutputStream, line: string) => this.#log(stream === "stderr" ? "warn" : "info", line),
       });
+      addSecret(spawned.token);
       this.#current = { discovery: spawned.discovery, token: spawned.token };
       this.#child = spawned.child;
       this.#log(

@@ -42,6 +42,11 @@ export interface CreateAppOptions {
   readonly permissions?: readonly string[];
   /** Sources added to the kit's CSP. Script directives take quoted keywords only. */
   readonly csp?: CspAdditions;
+  /**
+   * The app id its logs and crash dumps go under (`%APPDATA%\MindAttic\Logging\<logName>`, MindAttic.Log's
+   * Application). Default: the backend's appName, else the title.
+   */
+  readonly logName?: string;
   /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. */
   readonly backend?: BackendOptions;
   /**

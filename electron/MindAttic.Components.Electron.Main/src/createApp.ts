@@ -1,6 +1,9 @@
 import { app, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { BackendSupervisor } from "./backend/supervisor.js";
+import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
+import { MindAtticLogger } from "./log/logger.js";
+import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
@@ -17,6 +20,8 @@ export interface MindAtticApp {
   readonly origin: string;
   /** The URL the main window loads. */
   readonly rendererUrl: string;
+  /** The main process's MindAttic.Log logger. */
+  readonly logger: MindAtticLogger;
   /** The backend's supervisor, when the app has one. */
   readonly backend: BackendSupervisor | undefined;
   /** The main window, until it closes. */
@@ -35,8 +40,16 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   let mainWindow: BrowserWindow | undefined;
   if (!acquireSingleInstance(() => mainWindow, resolved.onSecondInstance)) return undefined;
 
+  const logName = resolved.logName ?? resolved.backend?.appName ?? resolved.title;
+  enableCrashDumps(logName);
   registerAppScheme();
   await app.whenReady();
+
+  const logger = await MindAtticLogger.open(logName);
+  logger.captureProcessErrors();
+  logChildProcessCrashes(logger);
+  app.on("will-quit", () => logger.close());
+  logger.info("main", `${app.getName()} ${app.getVersion()} started.`);
 
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
@@ -48,9 +61,12 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   });
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
-  app.on("web-contents-created", (_event, contents) => lockNavigation(contents, origin, resolved.externalLinks ?? []));
+  app.on("web-contents-created", (_event, contents) => {
+    lockNavigation(contents, origin, resolved.externalLinks ?? []);
+    forwardRendererConsole(contents, logger);
+  });
 
-  const backend = resolved.backend ? new BackendSupervisor(resolved.backend) : undefined;
+  const backend = resolved.backend ? new BackendSupervisor(resolved.backend, logger.forCategory("backend")) : undefined;
   if (backend) {
     backend.start().catch(() => undefined);
     let stopped = false;
@@ -93,6 +109,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     options: resolved,
     origin,
     rendererUrl,
+    logger,
     backend,
     get mainWindow() {
       return mainWindow;
