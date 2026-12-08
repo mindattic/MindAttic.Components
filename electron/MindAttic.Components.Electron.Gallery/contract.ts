@@ -12,6 +12,20 @@ export default defineContract({
       result: t.object({ text: t.string(), receivedAt: t.string().describe("ISO 8601 UTC time.") }),
       description: "Returns the text with the time the host received it.",
     },
+    "demo.answer": {
+      params: t.object({ question: t.string() }),
+      result: t.object({ answerId: t.string() }),
+      description: "Starts streaming a sample markdown answer as answer.chunk events.",
+    },
+    "terminal.input": {
+      params: t.object({ sessionId: t.optional(t.string()), data: t.string() }),
+      result: t.object({}),
+      description: "Keystrokes and paste for the echo shell; its output comes back as terminal.output events.",
+    },
+    "terminal.resize": {
+      params: t.object({ sessionId: t.optional(t.string()), cols: t.integer(), rows: t.integer() }),
+      result: t.object({}),
+    },
   },
   state: {
     "demo.counter": t.object({
@@ -25,6 +39,14 @@ export default defineContract({
       source: t.string(),
       message: t.string(),
       time: t.string().describe("ISO 8601 UTC time."),
+    }),
+    "answer.chunk": t.object({ answerId: t.string(), text: t.string(), done: t.boolean() }),
+    "terminal.output": t.object({ sessionId: t.string(), data: t.string() }),
+    metrics: t.object({
+      time: t.number().describe("Unix time in seconds."),
+      cpu: t.number().describe("Percent."),
+      memory: t.number().describe("Percent."),
+      requests: t.integer().describe("Requests in the last tick."),
     }),
   },
 });
