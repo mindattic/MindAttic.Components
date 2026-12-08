@@ -5,6 +5,9 @@
     <Project Path="dotnet/src/MindAttic.Components.Tokens/MindAttic.Components.Tokens.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Wpf/MindAttic.Components.Wpf.csproj" />
   </Folder>
+  <Folder Name="/dotnet/samples/">
+    <Project Path="dotnet/samples/MindAttic.Components.Electron.Host.Sample/MindAttic.Components.Electron.Host.Sample.csproj" />
+  </Folder>
   <Folder Name="/dotnet/tools/">
     <Project Path="dotnet/tools/MindAttic.Components.Tokens.Export/MindAttic.Components.Tokens.Export.csproj" />
   </Folder>
