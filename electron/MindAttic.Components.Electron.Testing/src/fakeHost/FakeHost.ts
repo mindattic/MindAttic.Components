@@ -3,6 +3,8 @@ import { createNodeHost, type MethodHandler, type NodeHost } from '@mindattic/el
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { CallLog } from './callLog.js';
+import { DROPPED, Faults } from './faults.js';
+import { memoryTransport } from './memoryTransport.js';
 
 export interface FakeHostOptions {
   /** Host name in the hello result. Default `Fake.UiHost`. */
@@ -45,9 +47,12 @@ export class FakeHost {
   readonly calls = new CallLog();
   /** Every frame on every connection, in wire order. */
   readonly frames: FakeFrame[] = [];
+  /** Delays, errors, silence, dropped sockets, refused resumes and wrong versions to inject. */
+  readonly faults = new Faults();
   readonly #options: FakeHostOptions;
   readonly #host: NodeHost;
-  readonly #connections = new Set<Transport>();
+  /** Each open connection's host end, and how to close it from the host's side. */
+  readonly #connections = new Map<Transport, (code: number, reason: string) => void>();
   #server: WebSocketServer | undefined;
   #port = 0;
   #nextConnection = 1;
@@ -74,6 +79,11 @@ export class FakeHost {
   get url(): string {
     if (!this.#server) throw new Error('FakeHost is not started; await start() first.');
     return `ws://127.0.0.1:${this.#port}${this.#options.path ?? BRIDGE_PATH}`;
+  }
+
+  /** The token `session.hello` must carry, if any. */
+  get token(): string | undefined {
+    return this.#options.token;
   }
 
   /** The number of open connections. */
@@ -106,6 +116,11 @@ export class FakeHost {
     return webSocketTransport(() => this.url);
   }
 
+  /** A TransportFactory for a BridgeClient that reaches this host in memory: no socket, and no `start()` needed. */
+  memory(): TransportFactory {
+    return memoryTransport(this);
+  }
+
   mapMethod<P = Record<string, unknown>, R = unknown>(name: string, handler: MethodHandler<P, R>): void {
     this.#host.mapMethod(name, handler);
   }
@@ -136,9 +151,14 @@ export class FakeHost {
     this.#host.shutdown(reason, restart);
   }
 
+  /** Closes every open connection with `code`; the default cuts them with no close frame (1006), so clients reconnect. */
+  drop(code: number = DROPPED, reason = ''): void {
+    for (const close of [...this.#connections.values()]) close(code, reason);
+  }
+
   /** Closes every connection with 1001 and stops listening. */
   async stop(): Promise<void> {
-    for (const connection of [...this.#connections]) connection.close(CloseCode.goingAway, 'shutdown');
+    for (const close of [...this.#connections.values()]) close(CloseCode.goingAway, 'shutdown');
     const server = this.#server;
     this.#server = undefined;
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -158,21 +178,33 @@ export class FakeHost {
       transport.close(CloseCode.goingAway, 'shutdown');
       return;
     }
-    this.#connections.add(transport);
     let closed = false;
-    transport.onMessage((text) => {
-      this.#fromClient(connection, text);
-      session.send(text);
-    });
-    session.onMessage((text) => {
-      this.#fromServer(connection, text);
-      transport.send(text);
-    });
-    session.onClose((code, reason) => {
+    const closeFromHost = (code: number, reason: string) => {
       if (!closed) this.frames.push({ connection, from: 'server', close: { code, reason } });
       closed = true;
       transport.close(code, reason);
+    };
+    this.#connections.set(transport, closeFromHost);
+    const toClient = (message: Record<string, unknown>) => {
+      const text = JSON.stringify(message);
+      this.#fromServer(connection, text);
+      transport.send(text);
+    };
+    transport.onMessage((text) => {
+      const message = this.#fromClient(connection, text);
+      const method = isObject(message) && typeof message['method'] === 'string' ? message['method'] : undefined;
+      const id = isObject(message) && typeof message['id'] === 'number' ? message['id'] : undefined;
+      this.faults.route(method, id, { connection, forward: () => session.send(text), answer: toClient, close: closeFromHost });
     });
+    session.onMessage((text) => {
+      const message = parse(text);
+      if (isObject(message)) toClient(this.faults.rewrite(connection, message));
+      else {
+        this.#fromServer(connection, text);
+        transport.send(text);
+      }
+    });
+    session.onClose(closeFromHost);
     transport.onClose((code, reason) => {
       if (!closed) this.frames.push({ connection, from: 'client', close: { code, reason } });
       closed = true;
@@ -181,16 +213,18 @@ export class FakeHost {
     });
   }
 
-  #fromClient(connection: number, text: string): void {
+  #fromClient(connection: number, text: string): unknown {
     const message = parse(text);
     if (message === undefined) {
       this.frames.push({ connection, from: 'client', raw: text });
-      return;
+      return undefined;
     }
     this.frames.push({ connection, from: 'client', message });
-    if (!isObject(message) || typeof message['method'] !== 'string') return;
-    const id = typeof message['id'] === 'number' ? message['id'] : undefined;
-    this.calls.record(connection, id, message['method'], isObject(message['params']) ? message['params'] : {});
+    if (isObject(message) && typeof message['method'] === 'string') {
+      const id = typeof message['id'] === 'number' ? message['id'] : undefined;
+      this.calls.record(connection, id, message['method'], isObject(message['params']) ? message['params'] : {});
+    }
+    return message;
   }
 
   #fromServer(connection: number, text: string): void {
@@ -236,6 +270,10 @@ function socketTransport(socket: WebSocket): Transport {
     },
     close: (code, reason) => {
       if (socket.readyState !== socket.OPEN && socket.readyState !== socket.CONNECTING) return;
+      if (code === DROPPED) {
+        socket.terminate();
+        return;
+      }
       try {
         socket.close(code, reason);
       } catch {
