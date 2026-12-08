@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { TransportFactory } from "@mindattic/electron-bridge";
 import { app } from "electron";
 import type { BackendOptions } from "./backend/supervisor.js";
+import type { MenuModel } from "./menus/menuModel.js";
 import type { CspAdditions } from "./security/csp.js";
 import type { ExternalLinkAllowList } from "./security/navigation.js";
 
@@ -42,6 +43,11 @@ export interface CreateAppOptions {
    * (`window.mindattic.desktop.takeDeepLink` and `onDeepLink`). Default: none.
    */
   readonly protocol?: string;
+  /**
+   * The app menu, tray and named context menus. Clicks reach the renderer as `onMenuCommand` events and the renderer
+   * can replace the model with `setMenus` (`window.mindattic.desktop`). Default: Electron's menu, no tray.
+   */
+  readonly menus?: MenuModel;
   /** Origins (`https://mindattic.com`) or protocols (`mailto:`) whose links open in the default browser. Default: none. */
   readonly externalLinks?: ExternalLinkAllowList;
   /** Electron permission names the renderer may be granted (e.g. `clipboard-sanitized-write`). Default: none. */

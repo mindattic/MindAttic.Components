@@ -6,6 +6,7 @@ import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
+import { MenuHost } from "./menus/menuHost.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
@@ -30,6 +31,8 @@ export interface MindAtticApp {
   readonly mainWindow: BrowserWindow | undefined;
   /** Routes `<protocol>://` links to the renderer, when the app has a `protocol`. */
   readonly deepLinks: DeepLinkRouter | undefined;
+  /** The app menu, tray and context menus, when the app has `menus`. */
+  readonly menus: MenuHost | undefined;
 }
 
 /**
@@ -94,6 +97,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   registerWindowControls(origin);
   registerDialogs(origin);
+  const menus = resolved.menus ? new MenuHost({ model: resolved.menus, origin, getWindow: () => mainWindow }) : undefined;
+  if (menus) app.on("will-quit", () => menus.dispose());
 
   const endpoint = resolved.bridgeEndpoint ?? (backend ? loopbackEndpoint(backend.target) : undefined);
   const states = new WindowStateStore();
@@ -138,5 +143,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       return mainWindow;
     },
     deepLinks,
+    menus,
   };
 }

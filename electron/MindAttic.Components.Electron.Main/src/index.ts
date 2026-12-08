@@ -4,6 +4,7 @@ export * from "./singleInstance.js";
 export * from "./security/index.js";
 export * from "./windows/index.js";
 export * from "./desktop/index.js";
+export * from "./menus/index.js";
 export * from "./backend/index.js";
 export * from "./log/index.js";
 export * from "./crash.js";
