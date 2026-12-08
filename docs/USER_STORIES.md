@@ -330,7 +330,7 @@ _Nothing recorded yet._
 | M.COMP-T307 | 2026-12-07 | feature | open | MindAttic.Components.Electron.*: a robust, reusable, extensible Electron kit (Tokens, Bridge, .NET Host, Main, React controls, Shell, Build, Testing, Gallery) every MindAttic app's Electron UI is built on (MAT-T587) | — |
 | M.COMP-T308 | 2026-12-07 | docs | closed | The kit's architecture, protocol and package boundaries are written down before code lands | children done |
 | M.COMP-T309 | 2026-12-07 | docs | closed | docs/electron/ARCHITECTURE.md: the package family, the app shape (Electron main/preload/renderer over a .NET UiHost on a JSON-RPC WebSocket), decisions and the apps in scope | ef55dd9 |
-| M.COMP-T310 | 2026-12-07 | feature | open | @mindattic/electron-tokens turns MindAttic.Components.Tokens into CSS custom properties, themes and a typed runtime theme API, so every Electron app shares the WPF and web palette from one source | — |
+| M.COMP-T310 | 2026-12-07 | feature | closed | @mindattic/electron-tokens turns MindAttic.Components.Tokens into CSS custom properties, themes and a typed runtime theme API, so every Electron app shares the WPF and web palette from one source | children done |
 | M.COMP-T311 | 2026-12-07 | feature | closed | Every MaPalette colour reaches Electron as a CSS variable generated from the one tokens source | children done |
 | M.COMP-T312 | 2026-12-07 | chore | closed | electron/ becomes one npm workspace with a strict TypeScript base and an empty @mindattic/electron-tokens package, and `npm run build` succeeds at electron/ | 74721133636b99570bc27dcb6b1d8d65874cb9f9 |
 | M.COMP-T313 | 2026-12-07 | chore | closed | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | 53390f5 |
@@ -340,7 +340,7 @@ _Nothing recorded yet._
 | M.COMP-T317 | 2026-12-07 | feature | closed | Every web package theme and high contrast is a token set an app can switch to at runtime | children done |
 | M.COMP-T318 | 2026-12-07 | feature | closed | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | 15e96fc |
 | M.COMP-T319 | 2026-12-07 | feature | closed | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | 34356ad |
-| M.COMP-T320 | 2026-12-07 | feature | open | Membrane of Electron design tokens: its stories work together end to end | — |
+| M.COMP-T320 | 2026-12-07 | feature | closed | Membrane of Electron design tokens: its stories work together end to end | children done |
 | M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
 | M.COMP-T322 | 2026-12-07 | feature | closed | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | children done |
 | M.COMP-T323 | 2026-12-07 | docs | closed | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | f03f1f1 |
@@ -518,7 +518,7 @@ _Nothing recorded yet._
 | M.COMP-T495 | 2026-12-07 | feature | closed | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | a30c371 |
 | M.COMP-T496 | 2026-12-07 | feature | closed | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | fe827be |
 | M.COMP-T497 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | 79a09884a1787c7b95a709d4bc8ed184ab7677d9 |
-| M.COMP-T498 | 2026-12-07 | feature | open | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | — |
+| M.COMP-T498 | 2026-12-07 | feature | closed | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | 0ec8cf7 |
 | M.COMP-T499 | 2026-12-07 | feature | open | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | — |
 | M.COMP-T500 | 2026-12-07 | feature | open | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | — |
 | M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
