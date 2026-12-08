@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Net;
+using System.Reflection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace MindAttic.Components.Electron.Host;
+
+/// <summary>The one-line setup: <c>builder.AddElectronHost(...)</c>, then <c>app.MapElectronHost()</c>.</summary>
+public static class ElectronHostExtensions
+{
+    /// <summary>The environment variable Main passes a fixed port in (PROTOCOL.md 2.1); absent or 0 picks one.</summary>
+    public const string PortVariable = "MINDATTIC_UIHOST_PORT";
+
+    /// <summary>
+    /// Adds the Electron host: Kestrel listens on 127.0.0.1 only, on <see cref="ElectronHostOptions.Port"/> or a
+    /// free port, and <see cref="IElectronHostInfo"/> reports the port it resolved.
+    /// </summary>
+    public static WebApplicationBuilder AddElectronHost(
+        this WebApplicationBuilder builder,
+        Action<ElectronHostOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        var options = new ElectronHostOptions();
+        configure?.Invoke(options);
+        ApplyDefaults(options, builder.Environment.ApplicationName);
+
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, options.Port));
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton<IElectronHostInfo, ElectronHostInfo>();
+        return builder;
+    }
+
+    /// <summary>Turns on WebSockets with the host's keepalive and maps the host's socket endpoint.</summary>
+    public static WebApplication MapElectronHost(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var options = app.Services.GetRequiredService<ElectronHostOptions>();
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = options.KeepAliveInterval });
+        return app;
+    }
+
+    private static void ApplyDefaults(ElectronHostOptions options, string applicationName)
+    {
+        var entry = Assembly.GetEntryAssembly();
+        var entryName = entry?.GetName().Name ?? applicationName;
+
+        if (string.IsNullOrWhiteSpace(options.HostName))
+        {
+            options.HostName = entryName;
+        }
+
+        if (string.IsNullOrWhiteSpace(options.AppName))
+        {
+            options.AppName = entryName.EndsWith(".UiHost", StringComparison.OrdinalIgnoreCase)
+                ? entryName[..^".UiHost".Length]
+                : entryName;
+        }
+
+        if (string.IsNullOrWhiteSpace(options.HostVersion))
+        {
+            var informational = entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            options.HostVersion = informational?.Split('+')[0] ?? entry?.GetName().Version?.ToString(3) ?? "0.0.0";
+        }
+
+        if (options.Port == 0
+            && int.TryParse(Environment.GetEnvironmentVariable(PortVariable), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
+            && port is > 0 and <= IPEndPoint.MaxPort)
+        {
+            options.Port = port;
+        }
+
+        if (options.Port is < 0 or > IPEndPoint.MaxPort)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), options.Port, "The Electron host port must be 0 to 65535.");
+        }
+
+        if (!options.Path.StartsWith('/'))
+        {
+            options.Path = "/" + options.Path;
+        }
+    }
+}

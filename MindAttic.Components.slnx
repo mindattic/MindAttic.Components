@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/dotnet/">
+    <Project Path="dotnet/src/MindAttic.Components.Electron.Host/MindAttic.Components.Electron.Host.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Tokens/MindAttic.Components.Tokens.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Wpf/MindAttic.Components.Wpf.csproj" />
   </Folder>

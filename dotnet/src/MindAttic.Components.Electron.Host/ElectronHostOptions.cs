@@ -1,0 +1,58 @@
+namespace MindAttic.Components.Electron.Host;
+
+/// <summary>
+/// Settings for the Electron host (docs/electron/PROTOCOL.md). Every value has the protocol's default;
+/// <see cref="AppName"/> is the only one most apps set.
+/// </summary>
+public sealed class ElectronHostOptions
+{
+    /// <summary>
+    /// The app's name: the folder under <c>%LOCALAPPDATA%\MindAttic</c> that holds the discovery file. Defaults
+    /// to the entry assembly's name without a trailing <c>.UiHost</c>.
+    /// </summary>
+    public string AppName { get; set; } = "";
+
+    /// <summary>The host name reported in hello and the discovery file, e.g. <c>Gallery.UiHost</c>.</summary>
+    public string HostName { get; set; } = "";
+
+    /// <summary>The host build's version, reported in hello and the discovery file.</summary>
+    public string HostVersion { get; set; } = "";
+
+    /// <summary>
+    /// The loopback port. 0 (the default) takes <c>MINDATTIC_UIHOST_PORT</c> when set, else a free port.
+    /// </summary>
+    public int Port { get; set; }
+
+    /// <summary>The WebSocket path.</summary>
+    public string Path { get; set; } = "/bridge";
+
+    /// <summary>How long a new connection has to send <c>session.hello</c> before it is closed with 4408.</summary>
+    public TimeSpan HelloTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>How often the host pings each socket.</summary>
+    public TimeSpan KeepAliveInterval { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>How long a ping may go unanswered before the socket is dropped.</summary>
+    public TimeSpan KeepAliveTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The largest text frame the host accepts; a larger one closes the socket with 1009.</summary>
+    public int MaxFrameBytes { get; set; } = 4 * 1024 * 1024;
+
+    /// <summary>How many app calls one session may run at once; further calls wait their turn.</summary>
+    public int MaxConcurrentCallsPerSession { get; set; } = 16;
+
+    /// <summary>
+    /// How many state pushes (patches and events) may wait for one session before its pending patches are
+    /// dropped and its paths are sent fresh snapshots instead.
+    /// </summary>
+    public int SendQueueCapacity { get; set; } = 1024;
+
+    /// <summary>How many patches per state path are kept for <c>state.resume</c>.</summary>
+    public int PatchWindow { get; set; } = 256;
+
+    /// <summary>
+    /// Extra <c>Origin</c> values allowed to open a socket, beside no Origin, <c>app://&lt;appname&gt;</c> and the
+    /// host's own loopback origin.
+    /// </summary>
+    public IList<string> AllowedOrigins { get; } = [];
+}
