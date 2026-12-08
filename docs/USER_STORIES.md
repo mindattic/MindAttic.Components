@@ -517,3 +517,4 @@ _Nothing recorded yet._
 | M.COMP-T494 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 2.0.0 to C:\LocalNuGet with the binder fix and lifecycle options | 3a4a072 |
 | M.COMP-T495 | 2026-12-07 | feature | open | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | — |
 | M.COMP-T496 | 2026-12-07 | feature | open | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | — |
+| M.COMP-T497 | 2026-12-07 | chore | open | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | — |
