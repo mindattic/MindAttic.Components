@@ -378,7 +378,7 @@ _Nothing recorded yet._
 | M.COMP-T355 | 2026-12-07 | feature | open | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | — |
 | M.COMP-T356 | 2026-12-07 | feature | open | Membrane of .NET Electron host: its stories work together end to end | — |
 | M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
-| M.COMP-T358 | 2026-12-07 | feature | open | createApp gives one instance, a locked-down window and restored window state with no app code | — |
+| M.COMP-T358 | 2026-12-07 | feature | closed | createApp gives one instance, a locked-down window and restored window state with no app code | children done |
 | M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
 | M.COMP-T360 | 2026-12-07 | feature | closed | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | 7e2e211 |
 | M.COMP-T361 | 2026-12-07 | feature | closed | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | 144331b |
@@ -465,7 +465,7 @@ _Nothing recorded yet._
 | M.COMP-T442 | 2026-12-07 | feature | open | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | — |
 | M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
 | M.COMP-T444 | 2026-12-07 | feature | open | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | — |
-| M.COMP-T445 | 2026-12-07 | feature | open | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | — |
+| M.COMP-T445 | 2026-12-07 | feature | closed | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | d0891c2 |
 | M.COMP-T446 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T448 | 2026-12-07 | feature | open | Playwright electronApp and window fixtures with isolated folders and failure artifacts | — |
