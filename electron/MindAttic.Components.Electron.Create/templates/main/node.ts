@@ -15,7 +15,7 @@ host.mapMethod<ParamsOf<Contract, "app.greet">, ResultOf<Contract, "app.greet">>
   return { text: `Hello, ${name}.` };
 });
 
-await createApp({
+void createApp({
   name: "__NAME__",
   title: "__TITLE__",
   protocol: "__SCHEME__",

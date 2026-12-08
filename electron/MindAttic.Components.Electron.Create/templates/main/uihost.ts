@@ -1,6 +1,6 @@
 import { createApp } from "@mindattic/electron-main";
 
-await createApp({
+void createApp({
   name: "__NAME__",
   title: "__TITLE__",
   protocol: "__SCHEME__",
