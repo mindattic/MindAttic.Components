@@ -527,3 +527,4 @@ _Nothing recorded yet._
 | M.COMP-T504 | 2026-12-07 | fix | open | The scaffolder's app template passes its own lint: host hooks object, number formatting, eslint sees main and preload | — |
 | M.COMP-T505 | 2026-12-07 | feature | open | createApp and mountApp take a bridge role so apps declare their hello role without overriding createBridge | — |
 | M.COMP-T506 | 2026-12-07 | feature | open | The builder can read an app's version from a command when Directory.Build.props and vN tags are absent | — |
+| M.COMP-T507 | 2026-12-07 | fix | open | A command bound in the window and shown on a native menu item runs once, not twice | — |
