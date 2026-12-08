@@ -358,7 +358,7 @@ _Nothing recorded yet._
 | M.COMP-T335 | 2026-12-07 | feature | closed | An app with no .NET backend registers methods, state and events in the main process under the same protocol | children done |
 | M.COMP-T336 | 2026-12-07 | feature | closed | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | e555a41 |
 | M.COMP-T337 | 2026-12-07 | feature | open | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | — |
-| M.COMP-T338 | 2026-12-07 | feature | open | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | — |
+| M.COMP-T338 | 2026-12-07 | feature | closed | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | 82e70f7 |
 | M.COMP-T339 | 2026-12-07 | feature | open | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | — |
 | M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
 | M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
