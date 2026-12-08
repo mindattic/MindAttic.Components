@@ -1,0 +1,100 @@
+/* Modal: a MaChrome panel centred over the MaBackdrop dim, with a header, a scrolling body and a right-aligned
+   footer of buttons. */
+.ma-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ma-space-10);
+  background: var(--ma-backdrop);
+  animation: ma-modal-fade var(--ma-motion-normal) var(--ma-motion-ease-standard);
+}
+
+.ma-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-xl);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  box-shadow: 0 12px 40px var(--ma-backdrop);
+  animation: ma-modal-rise var(--ma-motion-slow) var(--ma-motion-ease-emphasized);
+}
+
+.ma-modal--sm {
+  max-width: 360px;
+}
+
+.ma-modal--md {
+  max-width: 480px;
+}
+
+.ma-modal--lg {
+  max-width: 720px;
+}
+
+.ma-modal__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  padding: var(--ma-space-6) var(--ma-space-6) 0 var(--ma-space-8);
+}
+
+.ma-modal__title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ma-text-heading);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-modal__close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-button);
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  cursor: pointer;
+}
+
+.ma-modal__close:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.ma-modal__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--ma-space-6) var(--ma-space-8);
+  overflow: auto;
+  line-height: 1.45;
+}
+
+.ma-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ma-space-4);
+  padding: var(--ma-space-6) var(--ma-space-8);
+  border-top: 1px solid var(--ma-chrome-border);
+}
+
+@keyframes ma-modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ma-modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}

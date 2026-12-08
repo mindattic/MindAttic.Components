@@ -1,0 +1,17 @@
+/* Dialog: the message and prompt bodies inside a Modal. */
+.ma-dialog__message {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ma-dialog__prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-4);
+}
+
+.ma-dialog__error {
+  margin: 0;
+  color: var(--ma-bad);
+  font-size: var(--ma-text-sm);
+}
