@@ -38,6 +38,9 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<MethodRegistry>();
         builder.Services.AddSingleton<StateStore>();
         builder.Services.AddSingleton<IElectronState>(sp => sp.GetRequiredService<StateStore>());
+        builder.Services.AddSingleton<ResumeBuffer>();
+        builder.Services.AddSingleton<PatchPublisher>();
+        builder.Services.AddSingleton<IElectronEvents, ElectronEvents>();
         return builder;
     }
 
@@ -48,10 +51,12 @@ public static class ElectronHostExtensions
 
         var options = app.Services.GetRequiredService<ElectronHostOptions>();
         var services = app.Services;
-        StateMethods.Map(
-            services.GetRequiredService<MethodRegistry>(),
-            services.GetRequiredService<StateStore>(),
-            services.GetRequiredService<IElectronHostInfo>());
+        var registry = services.GetRequiredService<MethodRegistry>();
+        var store = services.GetRequiredService<StateStore>();
+        var info = services.GetRequiredService<IElectronHostInfo>();
+        StateMethods.Map(registry, store, info);
+        ResumeMethod.Map(registry, store, services.GetRequiredService<ResumeBuffer>(), info);
+        services.GetRequiredService<PatchPublisher>();
 
         app.UseWebSockets();
         HostSocketEndpoint.Map(app, options);

@@ -27,6 +27,11 @@ public sealed class HostSession
     private readonly Channel<Outbound> _outbox = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _closed = new();
     private readonly ConcurrentDictionary<string, byte> _subscriptions = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte> _resnapshot = new(StringComparer.Ordinal);
+    private readonly Lock _pushGate = new();
+    private readonly StateStore _state;
+    private long _pushGeneration;
+    private int _pendingPushes;
     private int _closeSent;
 
     /// <summary>Creates a session over an accepted socket.</summary>
@@ -36,10 +41,12 @@ public sealed class HostSession
         IElectronHostInfo info,
         LaunchToken token,
         MethodRegistry registry,
+        StateStore state,
         IServiceScopeFactory scopes,
         ILogger<HostSession> logger)
     {
         _socket = socket;
+        _state = state;
         _options = options;
         _info = info;
         _token = token;
@@ -72,6 +79,77 @@ public sealed class HostSession
 
     /// <summary>Queues one JSON-RPC message for this client.</summary>
     public void Send(JsonNode message) => _outbox.Writer.TryWrite(new Outbound(message.ToJsonString(), null, null));
+
+    /// <summary>
+    /// Queues a state push for <paramref name="path"/> (or an event when it is null). When
+    /// <see cref="ElectronHostOptions.SendQueueCapacity"/> pushes are already waiting, every pending push is
+    /// dropped and each subscribed path gets a fresh snapshot instead; overflowing again before those snapshots
+    /// went out closes the session with 4429.
+    /// </summary>
+    internal void Push(string json, string? path)
+    {
+        lock (_pushGate)
+        {
+            if (path is not null && _resnapshot.ContainsKey(path))
+            {
+                return;
+            }
+
+            if (_pendingPushes >= _options.SendQueueCapacity)
+            {
+                if (!_resnapshot.IsEmpty)
+                {
+                    _logger.LogWarning("Session {SessionId} is too far behind; closing it", Id);
+                    Close(HostCloseCodes.TooFarBehind, "send queue full");
+                    return;
+                }
+
+                _logger.LogWarning("Session {SessionId} send queue overflowed; dropping its pending pushes for fresh snapshots", Id);
+                _pushGeneration++;
+                _pendingPushes = 0;
+                foreach (var subscribed in _subscriptions.Keys)
+                {
+                    _resnapshot.TryAdd(subscribed, 0);
+                }
+
+                _outbox.Writer.TryWrite(new Outbound(null, null, null, Resnapshot: true));
+                return;
+            }
+
+            _pendingPushes++;
+            _outbox.Writer.TryWrite(new Outbound(json, null, null, _pushGeneration));
+        }
+    }
+
+    /// <summary>Sends fresh snapshots for the paths an overflow marked, unmarking each in step with the store.</summary>
+    private void SendResnapshots()
+    {
+        lock (_state.Gate)
+        {
+            var paths = _resnapshot.Keys.ToList();
+            foreach (var path in paths)
+            {
+                _resnapshot.TryRemove(path, out _);
+            }
+
+            StateMethods.SendSnapshots(this, _state, _info, paths.Where(IsSubscribed));
+        }
+    }
+
+    /// <summary>False for a push an overflow has dropped; counts a live one as sent.</summary>
+    private bool TakePush(Outbound item)
+    {
+        lock (_pushGate)
+        {
+            if (item.Generation != _pushGeneration)
+            {
+                return false;
+            }
+
+            _pendingPushes--;
+            return true;
+        }
+    }
 
     /// <summary>Queues a notification <c>{method, params}</c> for this client.</summary>
     public void Notify(string method, JsonNode? parameters) => Send(JsonRpcFrames.Notification(method, parameters));
@@ -284,6 +362,15 @@ public sealed class HostSession
         {
             await foreach (var item in _outbox.Reader.ReadAllAsync(cancellationToken))
             {
+                if (item.Resnapshot)
+                {
+                    SendResnapshots();
+                }
+                else if (item.Generation >= 0 && !TakePush(item))
+                {
+                    continue;
+                }
+
                 if (item.Json is not null)
                 {
                     await _socket.SendAsync(Encoding.UTF8.GetBytes(item.Json), WebSocketMessageType.Text, true, cancellationToken);
@@ -307,7 +394,8 @@ public sealed class HostSession
         return node is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue(out value);
     }
 
-    private sealed record Outbound(string? Json, int? CloseCode, string? CloseReason);
+    /// <summary>A frame, a close, or the marker to resnapshot after an overflow; pushes carry their generation.</summary>
+    private sealed record Outbound(string? Json, int? CloseCode, string? CloseReason, long Generation = -1, bool Resnapshot = false);
 }
 
 /// <summary>JSON-RPC 2.0 error codes on the wire (PROTOCOL.md section 10).</summary>
