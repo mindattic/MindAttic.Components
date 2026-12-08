@@ -518,3 +518,5 @@ _Nothing recorded yet._
 | M.COMP-T495 | 2026-12-07 | feature | closed | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | a30c371 |
 | M.COMP-T496 | 2026-12-07 | feature | closed | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | fe827be |
 | M.COMP-T497 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | 79a09884a1787c7b95a709d4bc8ed184ab7677d9 |
+| M.COMP-T498 | 2026-12-07 | feature | open | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | — |
+| M.COMP-T499 | 2026-12-07 | feature | open | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | — |
