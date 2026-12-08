@@ -446,7 +446,7 @@ _Nothing recorded yet._
 | M.COMP-T423 | 2026-12-07 | feature | closed | CommandPalette: a modal combobox with fuzzy match highlighting, groups, accelerator text, recent-first order and full keyboard | 9cc8cfc |
 | M.COMP-T424 | 2026-12-07 | feature | closed | Command shortcuts bind once through useShortcut with conflicts caught, and Ctrl+Shift+P opens the palette over the registry | ca10e2f |
 | M.COMP-T425 | 2026-12-07 | feature | open | Settings contributions become a Settings page with typed fields, and a theme picker switches the app theme live and remembers it | — |
-| M.COMP-T426 | 2026-12-07 | feature | open | SettingsPage from settings contributions with typed fields, search, validation, local or backend storage and useSetting | — |
+| M.COMP-T426 | 2026-12-07 | feature | closed | SettingsPage from settings contributions with typed fields, search, validation, local or backend storage and useSetting | 05578f6 |
 | M.COMP-T427 | 2026-12-07 | feature | open | Appearance section with a live ThemePicker, a Change theme command and the saved theme restored before first paint | — |
 | M.COMP-T428 | 2026-12-07 | feature | open | Every app gets an About page with its name, version, kit, Electron and backend versions and copyable diagnostics | — |
 | M.COMP-T429 | 2026-12-07 | feature | open | AboutPage with app, backend, protocol, Electron and kit versions and Copy diagnostics, under Help and the palette | — |
