@@ -351,8 +351,8 @@ _Nothing recorded yet._
 | M.COMP-T328 | 2026-12-07 | feature | closed | StateMirror subscribes to paths, applies RFC 6902 patches by sequence with snapshot fallback, and an events emitter delivers named events | b9e2036 |
 | M.COMP-T329 | 2026-12-07 | feature | closed | When the backend restarts or the socket drops, the client reconnects with backoff and resumes from its last sequence | children done |
 | M.COMP-T330 | 2026-12-07 | feature | closed | The client reconnects with capped jittered backoff, resumes subscriptions from their last seq, and exposes an observable connection state | 21a1e3b |
-| M.COMP-T331 | 2026-12-07 | feature | open | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | — |
-| M.COMP-T332 | 2026-12-07 | feature | open | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | — |
+| M.COMP-T331 | 2026-12-07 | feature | closed | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | children done |
+| M.COMP-T332 | 2026-12-07 | feature | closed | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | 930813c |
 | M.COMP-T333 | 2026-12-07 | feature | closed | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | 8d1e84d |
 | M.COMP-T334 | 2026-12-07 | feature | closed | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | 18298d3 |
 | M.COMP-T335 | 2026-12-07 | feature | open | An app with no .NET backend registers methods, state and events in the main process under the same protocol | — |
