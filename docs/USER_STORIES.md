@@ -333,7 +333,7 @@ _Nothing recorded yet._
 | M.COMP-T310 | 2026-12-07 | feature | open | @mindattic/electron-tokens turns MindAttic.Components.Tokens into CSS custom properties, themes and a typed runtime theme API, so every Electron app shares the WPF and web palette from one source | — |
 | M.COMP-T311 | 2026-12-07 | feature | open | Every MaPalette colour reaches Electron as a CSS variable generated from the one tokens source | — |
 | M.COMP-T312 | 2026-12-07 | chore | closed | electron/ becomes one npm workspace with a strict TypeScript base and an empty @mindattic/electron-tokens package, and `npm run build` succeeds at electron/ | 74721133636b99570bc27dcb6b1d8d65874cb9f9 |
-| M.COMP-T313 | 2026-12-07 | chore | open | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | — |
+| M.COMP-T313 | 2026-12-07 | chore | closed | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | 53390f5 |
 | M.COMP-T314 | 2026-12-07 | feature | open | The Tokens build turns palette.json into palette.css and a typed TokenName union | — |
 | M.COMP-T315 | 2026-12-07 | feature | open | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | — |
 | M.COMP-T316 | 2026-12-07 | feature | open | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | — |
