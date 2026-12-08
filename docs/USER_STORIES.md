@@ -533,7 +533,7 @@ _Nothing recorded yet._
 | M.COMP-T510 | 2026-12-07 | feature | closed | createApp({ backends }) with per-backend discovery, supervisor, token, relay and preload transport | 917af35 |
 | M.COMP-T511 | 2026-12-07 | feature | closed | createBridge({ backend }), hooks per contract, mountApp({ bridges }) and a banner per backend | b5aa4a8 |
 | M.COMP-T512 | 2026-12-07 | feature | open | A kit app's renderer also runs in a browser: Host session endpoint, web build preset and a shell-neutral platform API | — |
-| M.COMP-T513 | 2026-12-07 | feature | open | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | — |
+| M.COMP-T513 | 2026-12-07 | feature | closed | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | b51e5ef |
 | M.COMP-T514 | 2026-12-07 | feature | open | A web build preset: static bundle, base path, browser targets, CSP as headers | — |
 | M.COMP-T515 | 2026-12-07 | feature | open | ShellApi with capability flags over Electron and browser; kit controls stop calling window.mindattic | — |
 | M.COMP-T516 | 2026-12-07 | feature | open | Secondary windows, native notifications, dropped file paths and zoom through the preload | — |
