@@ -526,3 +526,4 @@ _Nothing recorded yet._
 | M.COMP-T503 | 2026-12-07 | feature | open | MindAttic.Components.Maui: the MAUI + Blazor Hybrid kit (Razor components matching the Electron kit set: layout shell, tabs, terminal view, chat view, charts, markdown, tree) and a UiHost protocol client, so the Orchestrator MAUI app is built only from kit components | — |
 | M.COMP-T504 | 2026-12-07 | fix | open | The scaffolder's app template passes its own lint: host hooks object, number formatting, eslint sees main and preload | — |
 | M.COMP-T505 | 2026-12-07 | feature | open | createApp and mountApp take a bridge role so apps declare their hello role without overriding createBridge | — |
+| M.COMP-T506 | 2026-12-07 | feature | open | The builder can read an app's version from a command when Directory.Build.props and vN tags are absent | — |
