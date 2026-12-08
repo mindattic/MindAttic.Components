@@ -421,9 +421,9 @@ _Nothing recorded yet._
 | M.COMP-T398 | 2026-12-07 | feature | open | A virtualized TreeView with expand/collapse, group-expands/leaf-selects, checkboxes, dividers, aria-tree keyboard, multi-select and drag and drop | — |
 | M.COMP-T399 | 2026-12-07 | feature | open | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | — |
 | M.COMP-T400 | 2026-12-07 | feature | open | Toolbar with roving focus and overflow of items into a menu | — |
-| M.COMP-T401 | 2026-12-07 | feature | open | Title bar, sidebar, status bar and splitter make a frameless app window | — |
+| M.COMP-T401 | 2026-12-07 | feature | closed | Title bar, sidebar, status bar and splitter make a frameless app window | children done |
 | M.COMP-T402 | 2026-12-07 | feature | closed | A frameless TitleBar with drag region, title, menu slot and caption buttons wired to the preload's window API | 52ff7cf |
-| M.COMP-T403 | 2026-12-07 | feature | open | Sidebar (collapsible, persisted width), StatusBar (left and right items) and Splitter with persisted pane sizes | — |
+| M.COMP-T403 | 2026-12-07 | feature | closed | Sidebar (collapsible, persisted width), StatusBar (left and right items) and Splitter with persisted pane sizes | e878f80 |
 | M.COMP-T404 | 2026-12-07 | feature | open | Modal and dialogs, toasts, tooltips, progress and small display pieces | — |
 | M.COMP-T405 | 2026-12-07 | feature | wont-do | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | duplicate of M.COMP-T406 (planner refiled it with its parent) |
 | M.COMP-T406 | 2026-12-07 | feature | open | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | — |
