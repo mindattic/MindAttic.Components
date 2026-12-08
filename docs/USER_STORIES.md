@@ -476,10 +476,10 @@ _Nothing recorded yet._
 | M.COMP-T453 | 2026-12-07 | feature | closed | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | 0ec27d9 |
 | M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
 | M.COMP-T455 | 2026-12-07 | feature | closed | Chart threshold markers by severity and a sliding-window point stream | 8ab591c |
-| M.COMP-T456 | 2026-12-07 | feature | open | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | — |
+| M.COMP-T456 | 2026-12-07 | feature | closed | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | children done |
 | M.COMP-T457 | 2026-12-07 | feature | open | Membrane of Electron testing kit: its stories work together end to end | — |
-| M.COMP-T458 | 2026-12-07 | feature | open | Notification history store over toast() and host events, persisted, with Do Not Disturb | — |
-| M.COMP-T459 | 2026-12-07 | feature | open | NotificationCenter history panel and a NotificationBell with unread count | — |
+| M.COMP-T458 | 2026-12-07 | feature | closed | Notification history store over toast() and host events, persisted, with Do Not Disturb | 0c37978 |
+| M.COMP-T459 | 2026-12-07 | feature | closed | NotificationCenter history panel and a NotificationBell with unread count | f98628b |
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
 | M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
 | M.COMP-T462 | 2026-12-07 | feature | open | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | — |
@@ -491,7 +491,7 @@ _Nothing recorded yet._
 | M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
 | M.COMP-T469 | 2026-12-07 | feature | open | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | — |
 | M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
-| M.COMP-T471 | 2026-12-07 | feature | open | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | — |
+| M.COMP-T471 | 2026-12-07 | feature | closed | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | e70c3b0 |
 | M.COMP-T472 | 2026-12-07 | feature | open | Drag a pane to drop targets to dock it beside or into another group | — |
 | M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
 | M.COMP-T474 | 2026-12-07 | feature | open | Membrane of React rich controls: its stories work together end to end | — |
