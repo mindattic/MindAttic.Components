@@ -488,7 +488,7 @@ _Nothing recorded yet._
 | M.COMP-T465 | 2026-12-07 | feature | closed | DataGrid column resize and reorder with saved layout, and inline cell editing | d1bd508 |
 | M.COMP-T466 | 2026-12-07 | feature | closed | PropertyGrid edits an object's properties by category with the core inputs | 70cad61 |
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
-| M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
+| M.COMP-T468 | 2026-12-07 | feature | closed | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | 4c97306 |
 | M.COMP-T469 | 2026-12-07 | feature | closed | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | children done |
 | M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
 | M.COMP-T471 | 2026-12-07 | feature | closed | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | e70c3b0 |
