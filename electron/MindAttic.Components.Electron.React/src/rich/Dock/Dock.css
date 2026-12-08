@@ -1,0 +1,61 @@
+/* DockLayout: splits fill their parent, and each tab group is a TabStrip over a body whose panels fill it and scroll
+   on their own. Groups sit on the surface with the chrome border between them. */
+.ma-dock {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ma-surface);
+  color: var(--ma-text);
+}
+
+.ma-dock > .ma-splitter,
+.ma-dock > .ma-dock-group {
+  flex: 1 1 auto;
+}
+
+.ma-dock .ma-splitter__pane {
+  display: flex;
+  overflow: hidden;
+}
+
+.ma-dock .ma-splitter__pane > * {
+  flex: 1 1 auto;
+}
+
+.ma-dock-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border: 1px solid var(--ma-chrome-border);
+  background: var(--ma-surface);
+}
+
+.ma-dock-group__tabs {
+  flex: none;
+  background: var(--ma-chrome);
+}
+
+.ma-dock-group__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ma-dock-group__panel {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.ma-dock-group__panel[hidden] {
+  display: none;
+}
+
+.ma-dock-group__panel:focus-visible {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
