@@ -355,8 +355,8 @@ _Nothing recorded yet._
 | M.COMP-T332 | 2026-12-07 | feature | closed | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | 930813c |
 | M.COMP-T333 | 2026-12-07 | feature | closed | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | 8d1e84d |
 | M.COMP-T334 | 2026-12-07 | feature | closed | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | 18298d3 |
-| M.COMP-T335 | 2026-12-07 | feature | open | An app with no .NET backend registers methods, state and events in the main process under the same protocol | — |
-| M.COMP-T336 | 2026-12-07 | feature | open | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | — |
+| M.COMP-T335 | 2026-12-07 | feature | closed | An app with no .NET backend registers methods, state and events in the main process under the same protocol | children done |
+| M.COMP-T336 | 2026-12-07 | feature | closed | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | e555a41 |
 | M.COMP-T337 | 2026-12-07 | feature | open | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | — |
 | M.COMP-T338 | 2026-12-07 | feature | open | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | — |
 | M.COMP-T339 | 2026-12-07 | feature | open | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | — |
@@ -482,3 +482,5 @@ _Nothing recorded yet._
 | M.COMP-T459 | 2026-12-07 | feature | open | NotificationCenter history panel and a NotificationBell with unread count | — |
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
 | M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
+| M.COMP-T462 | 2026-12-07 | feature | open | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | — |
+| M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
