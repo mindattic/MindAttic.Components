@@ -366,7 +366,7 @@ _Nothing recorded yet._
 | M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
 | M.COMP-T344 | 2026-12-07 | feature | closed | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | d8418b0 |
 | M.COMP-T345 | 2026-12-07 | feature | open | Authenticated sessions call registered .NET methods with typed errors and cancellation | — |
-| M.COMP-T346 | 2026-12-07 | feature | open | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | — |
+| M.COMP-T346 | 2026-12-07 | feature | closed | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | e52539c |
 | M.COMP-T347 | 2026-12-07 | feature | open | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | — |
 | M.COMP-T348 | 2026-12-07 | feature | open | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | — |
 | M.COMP-T349 | 2026-12-07 | feature | open | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | — |
@@ -472,3 +472,5 @@ _Nothing recorded yet._
 | M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
 | M.COMP-T450 | 2026-12-07 | feature | open | One Chart wrapper draws line, area, bar and sparkline series from tokens, streams points and marks thresholds | — |
 | M.COMP-T451 | 2026-12-07 | feature | open | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | — |
+| M.COMP-T452 | 2026-12-07 | feature | open | Gallery package with createApp, a Node-host demo backend and a defineApp renderer with a Home page | — |
+| M.COMP-T453 | 2026-12-07 | feature | open | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | — |
