@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -7,9 +7,15 @@ export interface RepoVersion {
   readonly major: number;
   /** The same as electron-builder wants it: `<major>.0.0`. */
   readonly semver: string;
-  /** Where it was read: the Directory.Build.props path or the tag name. */
+  /** Where it was read: the config, the command, the Directory.Build.props path or the tag name. */
   readonly source: string;
 }
+
+/**
+ * Where an app's version comes from: a whole number as text (`"4"`, `"4.0.0"`), a RepoVersion, or a command whose
+ * trimmed output is one (run with the repo root as its working folder, e.g. `pwsh -NoProfile -File version.ps1`).
+ */
+export type VersionSource = string | RepoVersion | { readonly command: string };
 
 /** The nearest folder at or above `start` holding `.git`, or undefined outside a repo. */
 export function findRepoRoot(start: string): string | undefined {
@@ -50,12 +56,27 @@ function versionFromTags(repoRoot: string): RepoVersion | undefined {
   return best;
 }
 
+function versionFromCommand(command: string, cwd: string): RepoVersion {
+  const source = `version command "${command}"`;
+  let output: string;
+  try {
+    output = execSync(command, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    throw new Error(`The ${source} failed: ${(error as Error).message}`);
+  }
+  return parseWholeVersion(output, source);
+}
+
 /**
- * The repo's whole-number version: the `<Version>` of the nearest Directory.Build.props from `start` up to the repo
- * root, else the highest `vN` (or `VN`) git tag. Throws when neither exists or the version is not a whole number.
+ * The app's whole-number version, from the first of: `version` when it is a number (`"4"`) or a RepoVersion; the
+ * output of `version.command`; the `<Version>` of the nearest Directory.Build.props from `start` up to the repo root;
+ * the highest `vN` (or `VN`) git tag. Throws when none exists or the version is not a whole number.
  */
-export function readRepoVersion(start: string): RepoVersion {
+export function readRepoVersion(start: string, version?: VersionSource): RepoVersion {
+  if (typeof version === "string") return parseWholeVersion(version, "The config");
+  if (version && "major" in version) return version;
   const repoRoot = findRepoRoot(start);
+  if (version) return versionFromCommand(version.command, repoRoot ?? resolve(start));
   for (let folder = resolve(start); ; folder = dirname(folder)) {
     const props = join(folder, "Directory.Build.props");
     if (existsSync(props)) {

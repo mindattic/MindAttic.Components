@@ -46,7 +46,7 @@ export async function runRelease(root: string, overrides: ReleaseOptions = {}): 
   const options = await loadAppOptions(root);
   const release = { ...options.release, ...overrides };
   const appName = options.appName ?? readAppName(root);
-  const version = options.builder?.version ?? readRepoVersion(root);
+  const version = readRepoVersion(root, options.builder?.version);
   const uiHost = release.uiHost === undefined ? undefined : existingFolder(root, release.uiHost, "UiHost publish");
   const beside = release.beside === undefined ? undefined : existingFolder(root, release.beside, "old UI");
   const outDir = release.outDir

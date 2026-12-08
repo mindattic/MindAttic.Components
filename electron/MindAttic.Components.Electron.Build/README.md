@@ -34,14 +34,16 @@ The build is an unpacked Windows x64 folder (`dir` target, no installer) holding
 ### Version
 
 The version is the repo's whole number, written as `N.0.0` into the packaged package.json and the exe's file
-version. `readRepoVersion(appFolder)` reads it from, in order:
+version. `readRepoVersion(appFolder, version)` reads it from, in order:
 
-1. the `<Version>` of the nearest `Directory.Build.props`, from the app folder up to the repo root (the folder
+1. `builder.version` in mindattic-electron.config.js when it is a number as text (`"4"`) or a RepoVersion;
+2. else, when it is `{ command: "pwsh -NoProfile -File version.ps1" }`, the command's trimmed output, run with the
+   repo root as its working folder (a failing command stops the build);
+3. else the `<Version>` of the nearest `Directory.Build.props`, from the app folder up to the repo root (the folder
    holding `.git`), as in the .NET repos;
-2. else the highest `vN` (or `VN`) git tag of the repo.
+4. else the highest `vN` (or `VN`) git tag of the repo.
 
 `N`, `N.0` and `N.0.0` are accepted; a version with a non-zero minor or patch, or none at all, stops the build.
-Pass `version` to override it.
 
 ## Release layout
 

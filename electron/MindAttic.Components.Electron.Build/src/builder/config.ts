@@ -1,17 +1,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import electronBuilder, { type Configuration } from "electron-builder";
-import { readRepoVersion, type RepoVersion } from "./version.js";
+import { readRepoVersion, type VersionSource } from "./version.js";
 
-export { findRepoRoot, parseWholeVersion, readRepoVersion, type RepoVersion } from "./version.js";
+export { findRepoRoot, parseWholeVersion, readRepoVersion, type RepoVersion, type VersionSource } from "./version.js";
 
 export interface BuilderPresetOptions {
   /** The app folder (holding package.json and dist/). Default: the current directory. */
   root?: string;
   /** `<App>`: the exe is `<App>.Electron.exe`. Default: package.json productName. */
   appName?: string;
-  /** Default: the repo's whole-number version (readRepoVersion). */
-  version?: RepoVersion;
+  /** A whole number (`"4"`), a RepoVersion or `{ command }` printing one. Default: the repo's (readRepoVersion). */
+  version?: VersionSource;
   /** The Windows icon (.ico), relative to root. Default: build/icon.ico when it exists. */
   icon?: string;
   /** Default: com.mindattic.<app name, lower case>. */
@@ -38,7 +38,7 @@ export function readAppName(root: string): string {
 export function builderPreset(options: BuilderPresetOptions = {}): Configuration {
   const root = resolve(options.root ?? process.cwd());
   const appName = options.appName ?? readAppName(root);
-  const version = options.version ?? readRepoVersion(root);
+  const version = readRepoVersion(root, options.version);
   const icon = options.icon ?? (existsSync(join(root, "build", "icon.ico")) ? "build/icon.ico" : undefined);
   const preset: Configuration = {
     appId: options.appId ?? `com.mindattic.${appName.toLowerCase()}`,
