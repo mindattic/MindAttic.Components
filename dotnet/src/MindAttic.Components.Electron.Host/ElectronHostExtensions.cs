@@ -4,6 +4,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MindAttic.Components.Electron.Host;
 
@@ -44,6 +45,8 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<HostLifetime>();
         builder.Services.AddSingleton<IElectronHostLifetime>(sp => sp.GetRequiredService<HostLifetime>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HostLifetime>());
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddHostedService<IdleExitService>();
         if (options.UseMindAtticLog)
         {
             HostLogging.Add(builder.Services, options);
@@ -106,6 +109,11 @@ public static class ElectronHostExtensions
         if (options.Port is < 0 or > IPEndPoint.MaxPort)
         {
             throw new ArgumentOutOfRangeException(nameof(options), options.Port, "The Electron host port must be 0 to 65535.");
+        }
+
+        if (options.IdleExitAfter is { } idle && idle <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), idle, "IdleExitAfter must be positive, or null for never.");
         }
 
         if (!options.Path.StartsWith('/'))

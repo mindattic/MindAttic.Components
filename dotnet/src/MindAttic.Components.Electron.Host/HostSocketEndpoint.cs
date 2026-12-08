@@ -73,10 +73,16 @@ internal static class HostSocketEndpoint
 }
 
 /// <summary>The sessions that are open right now.</summary>
-public sealed class HostSessions
+public sealed class HostSessions(ILogger<HostSessions> logger)
 {
     private readonly Lock _gate = new();
     private readonly List<HostSession> _sessions = [];
+
+    /// <summary>
+    /// Raised after a session opens or closes, outside the lock, on the thread that opened or closed it; a
+    /// handler that throws does not stop the others or the session.
+    /// </summary>
+    public event EventHandler<HostSessionsChangedEventArgs>? SessionsChanged;
 
     /// <summary>A copy of the open sessions.</summary>
     public IReadOnlyList<HostSession> All
@@ -90,19 +96,76 @@ public sealed class HostSessions
         }
     }
 
+    /// <summary>How many sessions are open right now.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _sessions.Count;
+            }
+        }
+    }
+
     internal void Add(HostSession session)
     {
+        int count;
         lock (_gate)
         {
             _sessions.Add(session);
+            count = _sessions.Count;
         }
+
+        Raise(new HostSessionsChangedEventArgs(session, opened: true, count));
     }
 
     internal void Remove(HostSession session)
     {
+        int count;
         lock (_gate)
         {
-            _sessions.Remove(session);
+            if (!_sessions.Remove(session))
+            {
+                return;
+            }
+
+            count = _sessions.Count;
+        }
+
+        Raise(new HostSessionsChangedEventArgs(session, opened: false, count));
+    }
+
+    private void Raise(HostSessionsChangedEventArgs args)
+    {
+        if (SessionsChanged is not { } handlers)
+        {
+            return;
+        }
+
+        foreach (var handler in handlers.GetInvocationList().Cast<EventHandler<HostSessionsChangedEventArgs>>())
+        {
+            try
+            {
+                handler(this, args);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "A SessionsChanged handler failed for session {SessionId}", args.Session.Id);
+            }
         }
     }
+}
+
+/// <summary>A session opened or closed; <see cref="Count"/> is how many are open after the change.</summary>
+public sealed class HostSessionsChangedEventArgs(HostSession session, bool opened, int count) : EventArgs
+{
+    /// <summary>The session that opened or closed.</summary>
+    public HostSession Session { get; } = session;
+
+    /// <summary>True when <see cref="Session"/> opened, false when it closed.</summary>
+    public bool Opened { get; } = opened;
+
+    /// <summary>How many sessions are open after this change.</summary>
+    public int Count { get; } = count;
 }

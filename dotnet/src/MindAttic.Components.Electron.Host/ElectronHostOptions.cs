@@ -50,6 +50,13 @@ public sealed class ElectronHostOptions
     /// <summary>How many patches per state path are kept for <c>state.resume</c>.</summary>
     public int PatchWindow { get; set; } = 256;
 
+    /// <summary>
+    /// How long the host may run with no UI session open before it shuts itself down (reason <c>idle</c>, no
+    /// restart). The window starts when the host starts listening and again each time the last session closes; a
+    /// session that opens inside it cancels it. Null (the default) never exits for idleness.
+    /// </summary>
+    public TimeSpan? IdleExitAfter { get; set; }
+
     /// <summary>Whether the host logs into MindAttic.Log (on by default).</summary>
     public bool UseMindAtticLog { get; set; } = true;
 
