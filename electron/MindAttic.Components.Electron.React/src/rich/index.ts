@@ -128,3 +128,8 @@ export {
   type DataGridFilters,
   type SortDirection,
 } from "./DataGrid/sortFilter.js";
+export { type DataGridCommit } from "./DataGrid/DataGrid.js";
+export { useGridLayout, applyGridLayout, type GridLayout, type GridLayoutState } from "./DataGrid/useGridLayout.js";
+export { moveColumn, columnDropIndex, useColumnReorder, type ColumnReorder } from "./DataGrid/columnReorder.js";
+export { startColumnResize } from "./DataGrid/columnResize.js";
+export { CellEditor, type CellEditorProps } from "./DataGrid/cellEditors.js";

@@ -146,3 +146,56 @@
   color: var(--ma-muted);
   text-align: center;
 }
+
+.ma-datagrid__header {
+  touch-action: none;
+}
+
+.ma-datagrid__resize {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.ma-datagrid__resize:hover {
+  background: linear-gradient(to right, transparent 3px, var(--ma-accent) 3px, var(--ma-accent) 5px, transparent 5px);
+}
+
+.ma-datagrid-resizing,
+.ma-datagrid-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+.ma-datagrid__header--dragging {
+  opacity: 0.5;
+}
+
+.ma-datagrid__header--drop-before {
+  box-shadow: inset 2px 0 0 var(--ma-accent);
+}
+
+.ma-datagrid__header--drop-after {
+  box-shadow: inset -2px 0 0 var(--ma-accent);
+}
+
+.ma-datagrid__cell--editing {
+  padding: 0 var(--ma-space-1);
+  overflow: visible;
+}
+
+.ma-datagrid__editor {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  line-height: normal;
+}
+
+.ma-datagrid__editor > * {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,11 +1,25 @@
 import { memo, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Textbox } from "../../controls/Textbox/Textbox.js";
 import { cx } from "../../cx.js";
+import { mergeRefs } from "../../mergeRefs.js";
 import { useSelection, type SelectionMode } from "../../primitives/selection.js";
 import { useVirtualRows } from "../../primitives/useVirtualRows.js";
 import { useControllableState } from "../../useControllableState.js";
-import { cellValue, columnAlign, columnType, DEFAULT_COLUMN_WIDTH, formatCell, type DataGridColumn } from "./columns.js";
+import { CellEditor } from "./cellEditors.js";
+import { useColumnReorder } from "./columnReorder.js";
+import { RESIZE_STEP, startColumnResize } from "./columnResize.js";
+import { cellValue, columnAlign, columnType, DEFAULT_MIN_COLUMN_WIDTH, formatCell, isEditable, type DataGridColumn } from "./columns.js";
 import { nextSort, sortFilterRows, type DataGridFilters, type DataGridSort } from "./sortFilter.js";
+import { useGridLayout } from "./useGridLayout.js";
+
+/** One committed inline edit. */
+export interface DataGridCommit<R> {
+  readonly row: R;
+  readonly rowKey: string;
+  readonly column: string;
+  readonly value: unknown;
+  readonly previous: unknown;
+}
 
 export interface DataGridProps<R> extends Omit<ComponentPropsWithRef<"div">, "children" | "onSelect"> {
   /** Every row; the grid shows the ones that pass the filters, in the sort order, without changing this array. */
@@ -30,6 +44,10 @@ export interface DataGridProps<R> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly onSelectionChange?: (keys: ReadonlySet<string>) => void;
   /** Enter on a cell that does not edit, or a double click on a row. */
   readonly onActivate?: (row: R) => void;
+  /** An edited cell's new value (only when it changed). The grid does not change `rows`: the app applies it. */
+  readonly onCommit?: (change: DataGridCommit<R>) => void;
+  /** Saves the column order and widths under this key (usePersistedState); without it they last the session. */
+  readonly persistKey?: string;
   /** Shown when no row passes the filters. */
   readonly emptyText?: ReactNode;
   /** The grid's accessible name. Default "Data". */
@@ -50,6 +68,8 @@ interface RowViewProps<R> {
   readonly selected: boolean | undefined;
   readonly activeColumn: number;
   readonly cellId: (row: number, column: number) => string;
+  /** The open editor and its column, on the row being edited. */
+  readonly editor?: { readonly column: number; readonly node: ReactNode };
 }
 
 function CellContent<R>({ column, row }: { column: DataGridColumn<R>; row: R }) {
@@ -65,7 +85,7 @@ function CellContent<R>({ column, row }: { column: DataGridColumn<R>; row: R }) 
   return <>{formatCell(column, value)}</>;
 }
 
-const RowView = memo(function RowView<R>({ row, index, start, height, columns, template, width, selected, activeColumn, cellId }: RowViewProps<R>) {
+const RowView = memo(function RowView<R>({ row, index, start, height, columns, template, width, selected, activeColumn, cellId, editor }: RowViewProps<R>) {
   return (
     <div
       role="row"
@@ -82,9 +102,15 @@ const RowView = memo(function RowView<R>({ row, index, start, height, columns, t
           role="gridcell"
           aria-colindex={c + 1}
           data-column={c}
-          className={cx("ma-datagrid__cell", `ma-datagrid__cell--${columnAlign(column)}`, c === activeColumn && "ma-datagrid__cell--active")}
+          aria-readonly={column.editable === undefined ? undefined : !isEditable(column, row)}
+          className={cx(
+            "ma-datagrid__cell",
+            `ma-datagrid__cell--${columnAlign(column)}`,
+            c === activeColumn && "ma-datagrid__cell--active",
+            editor?.column === c && "ma-datagrid__cell--editing",
+          )}
         >
-          <CellContent column={column} row={row} />
+          {editor?.column === c ? editor.node : <CellContent column={column} row={row} />}
         </div>
       ))}
     </div>
@@ -100,7 +126,7 @@ const RowView = memo(function RowView<R>({ row, index, start, height, columns, t
  */
 export function DataGrid<R>({
   rows,
-  columns,
+  columns: givenColumns,
   rowKey,
   rowHeight = 28,
   sort: sortProp,
@@ -115,18 +141,26 @@ export function DataGrid<R>({
   defaultSelectedKeys,
   onSelectionChange,
   onActivate,
+  onCommit,
+  persistKey,
   emptyText = "No rows",
   label = "Data",
   className,
+  ref,
   ...rest
 }: DataGridProps<R>) {
   const id = useId();
+  const grid = useRef<HTMLDivElement | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
   const header = useRef<HTMLDivElement | null>(null);
+  const headerRow = useRef<HTMLDivElement | null>(null);
   const [sort, setSort] = useControllableState<DataGridSort | null>(sortProp, defaultSort, onSortChange);
   const [filters, setFilters] = useControllableState<DataGridFilters>(filtersProp, defaultFilters, onFiltersChange);
+  const layout = useGridLayout(givenColumns, persistKey);
+  const { columns, widths } = layout;
+  const reorder = useColumnReorder(headerRow, layout.move);
+  const [editing, setEditing] = useState<{ key: string; column: string } | undefined>(undefined);
 
-  const widths = columns.map((c) => c.width ?? DEFAULT_COLUMN_WIDTH);
   const template = widths.map((w) => `${w}px`).join(" ");
   const totalWidth = widths.reduce((a, b) => a + b, 0);
 
@@ -154,9 +188,47 @@ export function DataGrid<R>({
     else if (!toggle) selection.select(key);
   };
 
+  const startEdit = (row: number, column: number): boolean => {
+    const col = columns[column];
+    const key = keys[row];
+    if (!col || key === undefined || !isEditable(col, rows[order[row]!]!)) return false;
+    setEditing({ key, column: col.key });
+    return true;
+  };
+
+  const endEdit = (value?: { value: unknown }) => {
+    const edit = editing;
+    setEditing(undefined);
+    grid.current?.focus();
+    if (!edit || !value) return;
+    const row = keyIndex.get(edit.key);
+    const column = columns.find((c) => c.key === edit.column);
+    if (row === undefined || !column) return;
+    const data = rows[order[row]!]!;
+    const previous = cellValue(column, data);
+    if (!Object.is(previous, value.value)) onCommit?.({ row: data, rowKey: edit.key, column: column.key, value: value.value, previous });
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || order.length === 0 || columns.length === 0) return;
     const ctrl = event.ctrlKey || event.metaKey;
+    const activeKey = columns[activeColumn]?.key;
+    if (activeKey !== undefined && event.altKey && !ctrl && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      if (columns[activeColumn]!.resizable !== false) layout.setWidth(activeKey, widths[activeColumn]! + (event.key === "ArrowRight" ? RESIZE_STEP : -RESIZE_STEP));
+      return;
+    }
+    if (activeKey !== undefined && ctrl && event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      const to = Math.max(0, Math.min(columns.length - 1, activeColumn + (event.key === "ArrowRight" ? 1 : -1)));
+      layout.move(activeKey, to);
+      if (active) setActive({ key: active.key, column: to });
+      return;
+    }
+    if ((event.key === "F2" || event.key === "Enter") && activeRow >= 0 && startEdit(activeRow, activeColumn)) {
+      event.preventDefault();
+      return;
+    }
     const lastRow = order.length - 1;
     const lastColumn = columns.length - 1;
     const row = activeRow >= 0 ? activeRow : Math.max(0, keys.findIndex((k) => selection.isSelected(k)));
@@ -203,18 +275,40 @@ export function DataGrid<R>({
     const [row, column] = cellAt(event);
     const key = keys[row];
     if (key === undefined) return;
+    if (editing) setEditing(undefined);
     setActive({ key, column });
     const multiple = selectionMode === "multiple";
     selection.select(key, { toggle: multiple && (event.ctrlKey || event.metaKey), range: multiple && event.shiftKey });
   };
 
   const onBodyDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    const index = order[cellAt(event)[0]];
+    const [row, column] = cellAt(event);
+    if (startEdit(row, column)) return;
+    const index = order[row];
     if (index !== undefined) onActivate?.(rows[index]!);
   };
 
+  const editorFor = (row: number): { column: number; node: ReactNode } | undefined => {
+    const column = columns.findIndex((c) => c.key === editing?.column);
+    const col = columns[column];
+    if (!col) return undefined;
+    const data = rows[order[row]!]!;
+    return {
+      column,
+      node: <CellEditor column={col} row={data} value={cellValue(col, data)} onCommit={(value) => endEdit({ value })} onCancel={() => endEdit()} />,
+    };
+  };
+
+  let dropMark: { key: string; side: "before" | "after" } | undefined;
+  if (reorder.dragging !== undefined && reorder.dropIndex !== undefined) {
+    const rest = columns.filter((c) => c.key !== reorder.dragging);
+    const at = rest[reorder.dropIndex];
+    const last = rest[rest.length - 1];
+    dropMark = at ? { key: at.key, side: "before" } : last ? { key: last.key, side: "after" } : undefined;
+  }
+
   const sortBy = (column: DataGridColumn<R>) => {
-    if (column.sortable === false) return;
+    if (column.sortable === false || reorder.justDragged()) return;
     setSort(nextSort(sort ?? undefined, column.key) ?? null);
   };
 
@@ -227,6 +321,7 @@ export function DataGrid<R>({
       aria-colcount={columns.length}
       aria-multiselectable={selectionMode === "multiple" || undefined}
       aria-activedescendant={activeRow >= 0 && activeColumn >= 0 ? cellId(activeRow, activeColumn) : undefined}
+      ref={mergeRefs(grid, ref)}
       tabIndex={0}
       className={cx("ma-datagrid", className)}
       onKeyDown={handleKeyDown}
@@ -237,18 +332,37 @@ export function DataGrid<R>({
       }}
     >
       <div ref={header} role="rowgroup" className="ma-datagrid__head">
-        <div role="row" aria-rowindex={1} className="ma-datagrid__header-row" style={{ width: totalWidth, gridTemplateColumns: template }}>
+        <div ref={headerRow} role="row" aria-rowindex={1} className="ma-datagrid__header-row" style={{ width: totalWidth, gridTemplateColumns: template }}>
           {columns.map((column, c) => {
             const sorted = sort?.key === column.key ? sort.direction : undefined;
             const sortable = column.sortable !== false;
+            const name = typeof column.header === "string" ? column.header : column.key;
             return (
               <div
                 key={column.key}
                 role="columnheader"
                 aria-colindex={c + 1}
                 aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : sortable ? "none" : undefined}
-                className={cx("ma-datagrid__header", `ma-datagrid__cell--${columnAlign(column)}`)}
+                className={cx(
+                  "ma-datagrid__header",
+                  `ma-datagrid__cell--${columnAlign(column)}`,
+                  reorder.dragging === column.key && "ma-datagrid__header--dragging",
+                  dropMark?.key === column.key && `ma-datagrid__header--drop-${dropMark.side}`,
+                )}
+                onPointerDown={(event) => reorder.onHeaderPointerDown(event, column.key, c)}
               >
+                {column.resizable !== false && (
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={`Resize ${name}`}
+                    aria-valuenow={widths[c]}
+                    aria-valuemin={column.minWidth ?? DEFAULT_MIN_COLUMN_WIDTH}
+                    className="ma-datagrid__resize"
+                    onPointerDown={(event) => startColumnResize(event, widths[c]!, column.minWidth ?? DEFAULT_MIN_COLUMN_WIDTH, (w) => layout.setWidth(column.key, w))}
+                    onDoubleClick={() => layout.setWidth(column.key, column.width ?? widths[c]!)}
+                  />
+                )}
                 {sortable ? (
                   <button type="button" tabIndex={-1} className="ma-datagrid__sort" onClick={() => sortBy(column)}>
                     <span className="ma-datagrid__header-text">{column.header}</span>
@@ -268,7 +382,7 @@ export function DataGrid<R>({
                         type="search"
                         clearable
                         placeholder="Filter"
-                        aria-label={`Filter ${typeof column.header === "string" ? column.header : column.key}`}
+                        aria-label={`Filter ${name}`}
                         value={filters[column.key] ?? ""}
                         onValueChange={(text) => setFilters({ ...filters, [column.key]: text })}
                       />
@@ -313,6 +427,7 @@ export function DataGrid<R>({
                   selected={selectionMode === "none" ? undefined : selection.isSelected(key)}
                   activeColumn={index === activeRow ? activeColumn : -1}
                   cellId={cellId}
+                  editor={editing?.key === key ? editorFor(index) : undefined}
                 />
               );
             })}
