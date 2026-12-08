@@ -526,7 +526,7 @@ _Nothing recorded yet._
 | M.COMP-T503 | 2026-12-07 | feature | open | MindAttic.Components.Maui: the MAUI + Blazor Hybrid kit (Razor components matching the Electron kit set: layout shell, tabs, terminal view, chat view, charts, markdown, tree) and a UiHost protocol client, so the Orchestrator MAUI app is built only from kit components | — |
 | M.COMP-T504 | 2026-12-07 | fix | closed | The scaffolder's app template passes its own lint: host hooks object, number formatting, eslint sees main and preload | ce384a1 |
 | M.COMP-T505 | 2026-12-07 | feature | closed | createApp and mountApp take a bridge role so apps declare their hello role without overriding createBridge | b68a42c |
-| M.COMP-T506 | 2026-12-07 | feature | open | The builder can read an app's version from a command when Directory.Build.props and vN tags are absent | — |
+| M.COMP-T506 | 2026-12-07 | feature | closed | The builder can read an app's version from a command when Directory.Build.props and vN tags are absent | 1fcb424 |
 | M.COMP-T507 | 2026-12-07 | fix | open | A command bound in the window and shown on a native menu item runs once, not twice | — |
 | M.COMP-T508 | 2026-12-07 | feature | open | Badge kinds and TabStrip statuses are registerable so apps add their own without wrappers | — |
 | M.COMP-T509 | 2026-12-07 | feature | open | An app talks to several backends at once, each with its own discovery, lifecycle, bridge, hooks and banner | — |
