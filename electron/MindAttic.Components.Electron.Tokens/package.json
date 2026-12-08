@@ -12,7 +12,8 @@
     },
     "./palette.css": "./dist/palette.css",
     "./scale.css": "./dist/scale.css",
-    "./themes/*.css": "./dist/themes/*.css"
+    "./themes/*.css": "./dist/themes/*.css",
+    "./all.css": "./dist/all.css"
   },
   "files": [
     "dist"
