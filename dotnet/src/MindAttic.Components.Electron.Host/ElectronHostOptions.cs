@@ -50,6 +50,15 @@ public sealed class ElectronHostOptions
     /// <summary>How many patches per state path are kept for <c>state.resume</c>.</summary>
     public int PatchWindow { get; set; } = 256;
 
+    /// <summary>Whether the host logs into MindAttic.Log (on by default).</summary>
+    public bool UseMindAtticLog { get; set; } = true;
+
+    /// <summary>
+    /// The app's <c>MindAttic.Log.db</c>. Defaults to MindAttic.Log's folder,
+    /// <c>%APPDATA%\MindAttic\Logging\&lt;AppName&gt;\MindAttic.Log.db</c> (see <see cref="HostLogging.DefaultDbPath"/>).
+    /// </summary>
+    public string? LogDbPath { get; set; }
+
     /// <summary>
     /// Extra <c>Origin</c> values allowed to open a socket, beside no Origin, <c>app://&lt;appname&gt;</c> and the
     /// host's own loopback origin.

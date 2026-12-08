@@ -41,6 +41,14 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<ResumeBuffer>();
         builder.Services.AddSingleton<PatchPublisher>();
         builder.Services.AddSingleton<IElectronEvents, ElectronEvents>();
+        builder.Services.AddSingleton<HostLifetime>();
+        builder.Services.AddSingleton<IElectronHostLifetime>(sp => sp.GetRequiredService<HostLifetime>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<HostLifetime>());
+        if (options.UseMindAtticLog)
+        {
+            HostLogging.Add(builder.Services, options);
+        }
+
         return builder;
     }
 
@@ -56,6 +64,7 @@ public static class ElectronHostExtensions
         var info = services.GetRequiredService<IElectronHostInfo>();
         StateMethods.Map(registry, store, info);
         ResumeMethod.Map(registry, store, services.GetRequiredService<ResumeBuffer>(), info);
+        BuiltInMethods.Map(registry, info, services.GetRequiredService<HostLifetime>());
         services.GetRequiredService<PatchPublisher>();
 
         app.UseWebSockets();
