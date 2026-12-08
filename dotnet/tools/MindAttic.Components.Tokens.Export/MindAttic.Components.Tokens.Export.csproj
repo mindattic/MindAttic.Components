@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Description>Writes MaPalette Dark and Light to the Electron kit's palette.json (CSS hex), so
+      @mindattic/electron-tokens reads its colours from the one C# source.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MindAttic.Components.Tokens\MindAttic.Components.Tokens.csproj" />
+  </ItemGroup>
+
+</Project>
