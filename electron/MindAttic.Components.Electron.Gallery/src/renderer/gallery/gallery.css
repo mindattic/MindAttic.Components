@@ -195,3 +195,39 @@
 .gallery-terminal > * {
   height: 100%;
 }
+
+.gallery-grids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-4);
+  height: 32rem;
+}
+
+.gallery-grids__grid {
+  display: flex;
+  flex: 3 1 32rem;
+  min-width: 0;
+  height: 100%;
+}
+
+.gallery-grids__properties {
+  flex: 1 1 16rem;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+
+.gallery-grids__grid > *,
+.gallery-dock > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gallery-dock {
+  display: flex;
+  height: 30rem;
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-sm);
+  overflow: hidden;
+}

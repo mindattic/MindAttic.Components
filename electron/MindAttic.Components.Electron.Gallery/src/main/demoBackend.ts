@@ -157,6 +157,18 @@ export function startDemoBackend({ tickMs, logMs, metricsMs, chunkMs }: DemoBack
 
   echoShell(host);
 
+  let notices = 0;
+  host.mapMethod<ParamsOf<Contract, "demo.notify">, Empty>("demo.notify", ({ level }) => {
+    host.emit("toast", {
+      title: `Backend ${level}`,
+      message: `Notice ${String(++notices)} from the demo backend.`,
+      level,
+      source: "Gallery.NodeHost",
+      actions: level === "error" ? [{ label: "Retry", command: "demo.retry" }] : undefined,
+    } satisfies EventOf<Contract, "toast">);
+    return {};
+  });
+
   let step = 0;
   setInterval(() => {
     step++;

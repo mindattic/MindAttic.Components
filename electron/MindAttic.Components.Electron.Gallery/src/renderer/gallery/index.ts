@@ -1,5 +1,6 @@
 export {
   ControlPage,
+  compareThemesSetting,
   controlPage,
   useCompareThemes,
   type ControlPageProps,

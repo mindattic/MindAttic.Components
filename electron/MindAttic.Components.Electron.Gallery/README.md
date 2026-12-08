@@ -11,6 +11,14 @@ kit ([docs/electron/ARCHITECTURE.md](../../docs/electron/ARCHITECTURE.md) sectio
   contribution; a section's `StateMatrix` renders a control across its named states, each beside its `Snippet`, and
   the page's switch shows each state in dark and light side by side.
 
+Pages (`src/renderer/pages`): Home, Buttons, Inputs, Navigation, Layout, Overlays, Markdown, Terminal, Charts,
+Notifications (with LogView), Grids and Docking. The Gallery also contributes the Gallery settings section (dark and
+light side by side) and the commands Send a test notification and Clear notifications.
+
+The demo backend (`contract.ts`) also serves `demo.answer` (a markdown answer streamed as `answer.chunk` events),
+`terminal.input` and `terminal.resize` (an echo shell writing `terminal.output`), `demo.notify` (a `toast` event)
+and a `metrics` event twice a second for the Charts.
+
 From `electron/`:
 
 ```text
