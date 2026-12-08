@@ -4,7 +4,7 @@
  *
  * Bridge channels are served by `attachSocketRelay`. Window, dialog and app channels are served by Main
  * (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes in `src/preload/api.ts`.
- * Desktop channels (deep links, menus) come from `desktopChannels.ts`.
+ * Desktop channels (deep links, menus, shortcuts) come from `desktopChannels.ts`.
  */
 import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, DesktopChannel } from './desktopChannels.js';
 

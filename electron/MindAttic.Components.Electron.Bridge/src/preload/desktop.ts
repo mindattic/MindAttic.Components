@@ -92,6 +92,43 @@ export interface ContextMenuRequest {
   readonly y?: number;
 }
 
+/** `global` fires even when the app is in the background; `local` only while one of its windows is focused. */
+export type ShortcutScope = 'global' | 'local';
+
+/** A shortcut an app declares: a plain object, so Shell's useShortcut and command palette can share it. */
+export interface ShortcutModel {
+  /** The command id sent in a ShortcutEvent. */
+  readonly id: string;
+  /** An Electron accelerator, e.g. `CmdOrCtrl+Shift+K`. */
+  readonly accelerator: string;
+  readonly scope: ShortcutScope;
+  readonly label?: string;
+}
+
+export interface ShortcutEvent {
+  readonly id: string;
+  readonly accelerator: string;
+  readonly scope: ShortcutScope;
+}
+
+/**
+ * A shortcut that did not register: `conflict` when another application holds a global accelerator, `duplicate`
+ * when an earlier declared shortcut already uses it, `invalid` when the accelerator does not parse.
+ */
+export interface ShortcutFailure {
+  readonly id: string;
+  readonly accelerator: string;
+  readonly scope: ShortcutScope;
+  readonly reason: 'conflict' | 'duplicate' | 'invalid';
+  /** The id of the shortcut it duplicates. */
+  readonly conflictsWith?: string;
+}
+
+export interface ShortcutStatus {
+  readonly shortcuts: readonly ShortcutModel[];
+  readonly failures: readonly ShortcutFailure[];
+}
+
 export interface MindatticDesktopApi {
   /** The link the app was launched with, or null; each link is handed out once. */
   takeDeepLink(): Promise<DeepLink | null>;
@@ -102,6 +139,10 @@ export interface MindatticDesktopApi {
   /** Shows a context menu over this window; resolves when it closes. Clicks arrive through onMenuCommand. */
   popupContextMenu(request: ContextMenuRequest): Promise<void>;
   onMenuCommand(listener: (command: MenuCommand) => void): () => void;
+  /** The declared shortcuts and the ones that failed to register. */
+  shortcuts(): Promise<ShortcutStatus>;
+  onShortcut(listener: (event: ShortcutEvent) => void): () => void;
+  onShortcutFailures(listener: (failures: readonly ShortcutFailure[]) => void): () => void;
 }
 
 type Listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void) => () => void;
@@ -113,5 +154,8 @@ export function createDesktopApi(ipc: IpcRenderer, listen: Listen): MindatticDes
     setMenus: (update) => ipc.invoke(DesktopChannel.menuSetModel, update) as Promise<void>,
     popupContextMenu: (request) => ipc.invoke(DesktopChannel.menuPopup, request) as Promise<void>,
     onMenuCommand: (listener) => listen<[MenuCommand]>(DesktopChannel.menuCommand, listener),
+    shortcuts: () => ipc.invoke(DesktopChannel.shortcutStatus) as Promise<ShortcutStatus>,
+    onShortcut: (listener) => listen<[ShortcutEvent]>(DesktopChannel.shortcutFired, listener),
+    onShortcutFailures: (listener) => listen<[ShortcutFailure[]]>(DesktopChannel.shortcutFailed, listener),
   };
 }

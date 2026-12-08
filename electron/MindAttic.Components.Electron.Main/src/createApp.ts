@@ -4,6 +4,7 @@ import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.j
 import { BackendSupervisor } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
+import { ShortcutHost } from "./desktop/shortcuts.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
@@ -33,6 +34,8 @@ export interface MindAtticApp {
   readonly deepLinks: DeepLinkRouter | undefined;
   /** The app menu, tray and context menus, when the app has `menus`. */
   readonly menus: MenuHost | undefined;
+  /** The app's global and local shortcuts, when it has `shortcuts`. */
+  readonly shortcuts: ShortcutHost | undefined;
 }
 
 /**
@@ -99,6 +102,12 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   registerDialogs(origin);
   const menus = resolved.menus ? new MenuHost({ model: resolved.menus, origin, getWindow: () => mainWindow }) : undefined;
   if (menus) app.on("will-quit", () => menus.dispose());
+  const shortcuts = resolved.shortcuts
+    ? new ShortcutHost(
+        { origin, getWindow: () => mainWindow, log: logger.forCategory("shortcuts") },
+        resolved.shortcuts,
+      )
+    : undefined;
 
   const endpoint = resolved.bridgeEndpoint ?? (backend ? loopbackEndpoint(backend.target) : undefined);
   const states = new WindowStateStore();
@@ -119,6 +128,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
         ...(backend && !resolved.bridgeEndpoint ? { token: backend.token } : {}),
       });
     }
+    shortcuts?.attach(window);
     window.on("closed", () => {
       if (mainWindow === window) mainWindow = undefined;
     });
@@ -144,5 +154,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     },
     deepLinks,
     menus,
+    shortcuts,
   };
 }
