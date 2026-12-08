@@ -27,3 +27,5 @@ export {
   type ChartThreshold,
   type ThresholdSeverity,
 } from "./Charts/thresholds.js";
+export { Terminal, type TerminalProps, type TerminalHandle, type TerminalSize } from "./Terminal/Terminal.js";
+export { readTerminalTheme } from "./Terminal/xtermTheme.js";
