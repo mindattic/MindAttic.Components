@@ -1,0 +1,366 @@
+using System.Globalization;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
+
+namespace MindAttic.Components.Electron.Host;
+
+/// <summary>
+/// One client connection (PROTOCOL.md sections 1 and 3): the first frame must be <c>session.hello</c> with the
+/// launch token, then JSON-RPC requests flow in and responses and notifications flow out through one writer.
+/// </summary>
+public sealed class HostSession
+{
+    private static int _nextId;
+
+    private readonly WebSocket _socket;
+    private readonly ElectronHostOptions _options;
+    private readonly IElectronHostInfo _info;
+    private readonly LaunchToken _token;
+    private readonly ILogger<HostSession> _logger;
+    private readonly Channel<Outbound> _outbox = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly CancellationTokenSource _closed = new();
+    private int _closeSent;
+
+    /// <summary>Creates a session over an accepted socket.</summary>
+    public HostSession(
+        WebSocket socket,
+        ElectronHostOptions options,
+        IElectronHostInfo info,
+        LaunchToken token,
+        ILogger<HostSession> logger)
+    {
+        _socket = socket;
+        _options = options;
+        _info = info;
+        _token = token;
+        _logger = logger;
+        Id = "s-" + Interlocked.Increment(ref _nextId).ToString("D4", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The opaque id of this session, for logs.</summary>
+    public string Id { get; }
+
+    /// <summary>The effective capabilities: the flags both the client and the host list. Empty before hello.</summary>
+    public IReadOnlySet<string> Capabilities { get; private set; } = new HashSet<string>();
+
+    /// <summary>The client name and version from hello.</summary>
+    public string Client { get; private set; } = "";
+
+    /// <summary>Cancelled when the session ends.</summary>
+    public CancellationToken Closed => _closed.Token;
+
+    /// <summary>True when both sides list <paramref name="capability"/>.</summary>
+    public bool Has(string capability) => Capabilities.Contains(capability);
+
+    /// <summary>Queues one JSON-RPC message for this client.</summary>
+    public void Send(JsonNode message) => _outbox.Writer.TryWrite(new Outbound(message.ToJsonString(), null, null));
+
+    /// <summary>Queues a notification <c>{method, params}</c> for this client.</summary>
+    public void Notify(string method, JsonNode? parameters) => Send(JsonRpcFrames.Notification(method, parameters));
+
+    /// <summary>Closes the socket with <paramref name="code"/> once everything queued before it has been sent.</summary>
+    public void Close(int code, string reason)
+    {
+        if (Interlocked.Exchange(ref _closeSent, 1) == 0)
+        {
+            _outbox.Writer.TryWrite(new Outbound(null, code, reason));
+            _outbox.Writer.TryComplete();
+        }
+    }
+
+    internal async Task RunAsync(CancellationToken aborted)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(aborted, _closed.Token);
+        var writer = WriteLoopAsync(linked.Token);
+        try
+        {
+            if (await HelloAsync(linked.Token))
+            {
+                await ReadLoopAsync(linked.Token);
+            }
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException)
+        {
+            _logger.LogDebug("Session {SessionId} socket ended: {Message}", Id, ex.Message);
+        }
+        finally
+        {
+            _outbox.Writer.TryComplete();
+            await Task.WhenAny(writer, Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None));
+            await _closed.CancelAsync();
+            if (_socket.State is not WebSocketState.Closed and not WebSocketState.Aborted)
+            {
+                _socket.Abort();
+            }
+
+            _logger.LogInformation("Session {SessionId} closed ({CloseStatus})", Id, _socket.CloseStatus);
+        }
+    }
+
+    private async Task<bool> HelloAsync(CancellationToken cancellationToken)
+    {
+        var receive = ReceiveTextAsync(cancellationToken);
+        var deadline = Task.Delay(_options.HelloTimeout, cancellationToken);
+        if (await Task.WhenAny(receive, deadline) == deadline)
+        {
+            _logger.LogInformation("Session {SessionId} sent no hello in time", Id);
+            Close(HostCloseCodes.HelloTimeout, "hello timeout");
+            return false;
+        }
+
+        var text = await receive;
+        if (text is null)
+        {
+            return false;
+        }
+
+        JsonObject? hello;
+        try
+        {
+            hello = JsonNode.Parse(text) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            hello = null;
+        }
+
+        if (hello is null || (string?)hello["method"] != "session.hello" || hello["id"] is not JsonValue)
+        {
+            Close(HostCloseCodes.BadHello, "expected session.hello");
+            return false;
+        }
+
+        if (hello["params"] is not JsonObject parameters
+            || !TryGetInt(parameters["protocolVersion"], out var version)
+            || parameters["capabilities"] is not JsonArray capabilities)
+        {
+            Close(HostCloseCodes.BadHello, "malformed session.hello");
+            return false;
+        }
+
+        var token = parameters["token"] is JsonValue tokenValue && tokenValue.TryGetValue<string>(out var t) ? t : null;
+        if (!_token.Verify(token))
+        {
+            _logger.LogWarning("Session {SessionId} refused: wrong or missing token", Id);
+            Close(HostCloseCodes.Unauthorized, "unauthorized");
+            return false;
+        }
+
+        if (version < HostProtocol.MinVersion || version > HostProtocol.Version)
+        {
+            _logger.LogWarning("Session {SessionId} refused: client protocol {Version}", Id, version);
+            Close(
+                HostCloseCodes.ProtocolMismatch,
+                $"{{\"protocolVersion\":{HostProtocol.Version},\"minProtocolVersion\":{HostProtocol.MinVersion}}}");
+            return false;
+        }
+
+        var offered = capabilities.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null);
+        Capabilities = HostProtocol.Capabilities.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
+        Client = $"{(string?)parameters["client"]} {(string?)parameters["clientVersion"]}".Trim();
+
+        Send(JsonRpcFrames.Result(hello["id"], new JsonObject
+        {
+            ["protocolVersion"] = version,
+            ["minProtocolVersion"] = HostProtocol.MinVersion,
+            ["host"] = _info.HostName,
+            ["hostVersion"] = _info.HostVersion,
+            ["pid"] = _info.Pid,
+            ["sessionId"] = Id,
+            ["epoch"] = _info.Epoch,
+            ["capabilities"] = new JsonArray([.. HostProtocol.Capabilities.Select(c => (JsonNode)c)]),
+        }));
+        _logger.LogInformation("Session {SessionId} opened by {Client}, protocol {Version}", Id, Client, version);
+        return true;
+    }
+
+    private async Task ReadLoopAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var text = await ReceiveTextAsync(cancellationToken);
+            if (text is null)
+            {
+                return;
+            }
+
+            OnFrame(text);
+        }
+    }
+
+    private void OnFrame(string text)
+    {
+        JsonNode? node;
+        try
+        {
+            node = JsonNode.Parse(text);
+        }
+        catch (JsonException)
+        {
+            Send(JsonRpcFrames.Error(null, JsonRpcErrorCodes.ParseError, "Parse error."));
+            return;
+        }
+
+        if (node is JsonArray)
+        {
+            Send(JsonRpcFrames.Error(null, JsonRpcErrorCodes.InvalidRequest, "Batches are not supported."));
+            return;
+        }
+
+        if (node is not JsonObject message
+            || (string?)message["jsonrpc"] != "2.0"
+            || message["method"] is not JsonValue methodValue
+            || !methodValue.TryGetValue<string>(out var method))
+        {
+            Send(JsonRpcFrames.Error((node as JsonObject)?["id"], JsonRpcErrorCodes.InvalidRequest, "Invalid request."));
+            return;
+        }
+
+        var id = message["id"];
+        if (method == "session.hello")
+        {
+            Send(JsonRpcFrames.Error(id, JsonRpcErrorCodes.InvalidRequest, "The session already said hello."));
+            return;
+        }
+
+        if (id is not null)
+        {
+            Send(JsonRpcFrames.Error(
+                id, JsonRpcErrorCodes.MethodNotFound, $"Unknown method {method}.", new JsonObject { ["method"] = method }));
+        }
+    }
+
+    /// <summary>One whole text message, or null when the socket closed (a close or an error frame was sent).</summary>
+    private async Task<string?> ReceiveTextAsync(CancellationToken cancellationToken)
+    {
+        var buffer = new byte[16 * 1024];
+        using var message = new MemoryStream();
+        while (true)
+        {
+            var result = await _socket.ReceiveAsync(buffer, cancellationToken);
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                Close(HostCloseCodes.Normal, "");
+                return null;
+            }
+
+            if (result.MessageType == WebSocketMessageType.Binary)
+            {
+                Close(HostCloseCodes.UnsupportedData, "binary frames are not supported");
+                return null;
+            }
+
+            if (message.Length + result.Count > _options.MaxFrameBytes)
+            {
+                Close(HostCloseCodes.TooBig, "frame too big");
+                return null;
+            }
+
+            message.Write(buffer, 0, result.Count);
+            if (result.EndOfMessage)
+            {
+                return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+            }
+        }
+    }
+
+    private async Task WriteLoopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await foreach (var item in _outbox.Reader.ReadAllAsync(cancellationToken))
+            {
+                if (item.Json is not null)
+                {
+                    await _socket.SendAsync(Encoding.UTF8.GetBytes(item.Json), WebSocketMessageType.Text, true, cancellationToken);
+                }
+                else if (item.CloseCode is { } code && _socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                {
+                    await _socket.CloseOutputAsync((WebSocketCloseStatus)code, item.CloseReason, cancellationToken);
+                    return;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException)
+        {
+            _logger.LogDebug("Session {SessionId} writer stopped: {Message}", Id, ex.Message);
+        }
+    }
+
+    private static bool TryGetInt(JsonNode? node, out int value)
+    {
+        value = 0;
+        return node is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue(out value);
+    }
+
+    private sealed record Outbound(string? Json, int? CloseCode, string? CloseReason);
+}
+
+/// <summary>JSON-RPC 2.0 error codes on the wire (PROTOCOL.md section 10).</summary>
+public static class JsonRpcErrorCodes
+{
+    /// <summary>The frame is not JSON.</summary>
+    public const int ParseError = -32700;
+
+    /// <summary>Not a JSON-RPC request, a batch, or a second hello.</summary>
+    public const int InvalidRequest = -32600;
+
+    /// <summary>No handler for the method.</summary>
+    public const int MethodNotFound = -32601;
+
+    /// <summary>Params do not bind.</summary>
+    public const int InvalidParams = -32602;
+
+    /// <summary>The handler threw something unexpected.</summary>
+    public const int Internal = -32603;
+
+    /// <summary><c>$/cancel</c> stopped the handler.</summary>
+    public const int Cancelled = -32800;
+
+    /// <summary>A service behind the method is down.</summary>
+    public const int HostUnavailable = 1001;
+
+    /// <summary>An id or state path does not exist.</summary>
+    public const int NotFound = 1002;
+
+    /// <summary>The target changed since the client's seq.</summary>
+    public const int Conflict = 1003;
+
+    /// <summary>A rule refused it; the message is shown as is.</summary>
+    public const int Refused = 1004;
+
+    /// <summary>The target is mid-operation.</summary>
+    public const int Busy = 1005;
+}
+
+internal static class JsonRpcFrames
+{
+    public static JsonObject Result(JsonNode? id, JsonNode? result) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["id"] = id?.DeepClone(),
+        ["result"] = result ?? new JsonObject(),
+    };
+
+    public static JsonObject Error(JsonNode? id, int code, string message, JsonNode? data = null)
+    {
+        var error = new JsonObject { ["code"] = code, ["message"] = message };
+        if (data is not null)
+        {
+            error["data"] = data;
+        }
+
+        return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id?.DeepClone(), ["error"] = error };
+    }
+
+    public static JsonObject Notification(string method, JsonNode? parameters) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["method"] = method,
+        ["params"] = parameters ?? new JsonObject(),
+    };
+}

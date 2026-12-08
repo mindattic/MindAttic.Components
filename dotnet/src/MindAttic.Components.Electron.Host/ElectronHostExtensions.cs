@@ -34,16 +34,18 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton(LaunchToken.FromEnvironmentOrNew());
         builder.Services.AddSingleton<DiscoveryFile>();
         builder.Services.AddHostedService<DiscoveryFileService>();
+        builder.Services.AddSingleton<HostSessions>();
         return builder;
     }
 
-    /// <summary>Turns on WebSockets with the host's keepalive and maps the host's socket endpoint.</summary>
+    /// <summary>Turns on WebSockets and maps the host's socket endpoint at <see cref="ElectronHostOptions.Path"/>.</summary>
     public static WebApplication MapElectronHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
 
         var options = app.Services.GetRequiredService<ElectronHostOptions>();
-        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = options.KeepAliveInterval });
+        app.UseWebSockets();
+        HostSocketEndpoint.Map(app, options);
         return app;
     }
 
