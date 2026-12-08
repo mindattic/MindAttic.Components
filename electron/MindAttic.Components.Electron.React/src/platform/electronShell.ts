@@ -1,4 +1,4 @@
-import type { MindatticApi } from "@mindattic/electron-bridge";
+import type { MindatticApi, MindatticDesktopApi } from "@mindattic/electron-bridge";
 import type { ShellApi, ShellVersions } from "./ShellApi.js";
 
 const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
@@ -9,6 +9,13 @@ const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
  */
 export function electronShell(api: Partial<MindatticApi> & { readonly versions?: ShellVersions }): ShellApi {
   const { window, dialog, desktop, app } = api;
+  // An older preload's desktop API lacks the later calls.
+  const calls: Partial<MindatticDesktopApi> = desktop ?? {};
+  const notify = calls.notify?.bind(calls);
+  const openWindow = calls.openWindow?.bind(calls);
+  const getZoom = calls.getZoom?.bind(calls);
+  const setZoom = calls.setZoom?.bind(calls);
+  const pathForFile = calls.pathForFile?.bind(calls);
   return {
     kind: "electron",
     capabilities: {
@@ -17,17 +24,36 @@ export function electronShell(api: Partial<MindatticApi> & { readonly versions?:
       fileDialogs: !!dialog,
       deepLinks: !!desktop,
       globalShortcuts: !!desktop,
-      notifications: false,
-      zoom: false,
-      secondaryWindows: false,
-      droppedFilePaths: false,
+      notifications: !!notify,
+      zoom: !!getZoom && !!setZoom,
+      secondaryWindows: !!openWindow,
+      droppedFilePaths: !!pathForFile,
     },
     window,
     dialog,
     menus: desktop,
     deepLinks: desktop,
     shortcuts: desktop,
+    ...(getZoom && setZoom
+      ? {
+          zoom: {
+            get: () => getZoom(),
+            async set(factor) {
+              await setZoom(factor);
+            },
+          },
+        }
+      : {}),
     versions: api.versions,
+    ...(notify ? { notify: ({ title, body }) => notify({ title, body: body ?? "" }) } : {}),
+    ...(openWindow
+      ? {
+          async openWindow(route) {
+            await openWindow({ route });
+          },
+        }
+      : {}),
+    ...(pathForFile ? { pathForFile: (file) => pathForFile(file) ?? undefined } : {}),
     async pickFiles(options) {
       if (!dialog) return [];
       const paths = await dialog.openFile(options);
