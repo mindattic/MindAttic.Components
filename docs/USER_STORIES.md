@@ -386,10 +386,10 @@ _Nothing recorded yet._
 | M.COMP-T363 | 2026-12-07 | feature | open | createApp registers <app>:// (dev args included), parses second-instance and open-url links and sends a validated route event to the renderer | — |
 | M.COMP-T364 | 2026-12-07 | feature | open | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | — |
 | M.COMP-T365 | 2026-12-07 | feature | open | Apps declare global and focused shortcuts; conflicts are reported and fired shortcuts reach the renderer | — |
-| M.COMP-T366 | 2026-12-07 | feature | open | The main process finds, reuses or starts the app's backend and keeps it alive | — |
+| M.COMP-T366 | 2026-12-07 | feature | closed | The main process finds, reuses or starts the app's backend and keeps it alive | 6ae42b7 |
 | M.COMP-T367 | 2026-12-07 | feature | closed | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | 93fe5d1 |
 | M.COMP-T368 | 2026-12-07 | feature | closed | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | 6ae42b7 |
-| M.COMP-T369 | 2026-12-07 | feature | open | Main and renderer logs and crashes are recorded locally with no secrets | — |
+| M.COMP-T369 | 2026-12-07 | feature | closed | Main and renderer logs and crashes are recorded locally with no secrets | 8e8b556 |
 | M.COMP-T370 | 2026-12-07 | feature | closed | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | 8e8b556 |
 | M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
 | M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
@@ -494,3 +494,4 @@ _Nothing recorded yet._
 | M.COMP-T471 | 2026-12-07 | feature | open | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | — |
 | M.COMP-T472 | 2026-12-07 | feature | open | Drag a pane to drop targets to dock it beside or into another group | — |
 | M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
+| M.COMP-T474 | 2026-12-07 | feature | open | Membrane of React rich controls: its stories work together end to end | — |
