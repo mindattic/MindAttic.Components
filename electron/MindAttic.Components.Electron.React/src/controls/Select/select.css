@@ -1,0 +1,44 @@
+/* Select: a .ma-field button showing the chosen option and a chevron. */
+.ma-select {
+  justify-content: space-between;
+  width: 100%;
+  padding-right: var(--ma-space-3);
+  font: inherit;
+  font-size: var(--ma-text-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ma-select:focus-visible {
+  outline: none;
+  border-color: var(--ma-focus);
+  box-shadow: inset 0 0 0 1px var(--ma-focus);
+}
+
+.ma-select:disabled {
+  cursor: default;
+}
+
+.ma-select__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-select__value--placeholder {
+  color: var(--ma-muted);
+}
+
+.ma-select__chevron {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-select--open > .ma-select__chevron {
+  transform: rotate(180deg);
+}

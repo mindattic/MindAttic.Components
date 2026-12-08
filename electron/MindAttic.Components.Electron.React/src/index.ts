@@ -47,6 +47,17 @@ export {
 export { Textbox, type TextboxProps } from "./controls/Textbox/Textbox.js";
 export { TextArea, type TextAreaProps } from "./controls/TextArea/TextArea.js";
 export { NumberBox, type NumberBoxProps } from "./controls/NumberBox/NumberBox.js";
+export { Popover, type PopoverProps, type PopoverSide, type PopoverAlign } from "./primitives/Popover.js";
+export {
+  Listbox,
+  listNavigation,
+  optionId,
+  useTypeahead,
+  type ListOption,
+  type ListboxProps,
+} from "./primitives/Listbox.js";
+export { Select, type SelectProps } from "./controls/Select/Select.js";
+export { Combo, type ComboProps } from "./controls/Combo/Combo.js";
 export { Button, type ButtonProps } from "./controls/Button/Button.js";
 export { IconButton, type IconButtonProps } from "./controls/Button/IconButton.js";
 export { ToolButton, type ToolButtonProps } from "./controls/Button/ToolButton.js";
