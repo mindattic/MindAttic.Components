@@ -1,12 +1,14 @@
 import type { IpcRenderer, IpcRendererEvent } from 'electron';
-import { IpcChannel } from '../main/ipcChannels.js';
+import { DEFAULT_BACKEND, IpcChannel } from '../main/ipcChannels.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
 
 export type * from './desktop.js';
 
-/** The renderer's side of the socket relay: frames only, never a token. */
+/** The renderer's side of one backend's socket relay: frames only, never a token. */
 export interface MindatticBridgeApi {
-  /** Opens a relay connection for this window and resolves its id once the host socket is open. */
+  /** The backend this relay reaches. */
+  readonly backend: string;
+  /** Opens a relay connection to the backend for this window and resolves its id once the host socket is open. */
   open(): Promise<number>;
   send(id: number, text: string): void;
   close(id: number, code?: number, reason?: string): void;
@@ -74,7 +76,10 @@ export interface MindatticAppApi {
 
 /** `window.mindattic`, exposed by `@mindattic/electron-bridge/preload`. */
 export interface MindatticApi {
+  /** The relay to the `"default"` backend: the app's `backend` or `bridgeEndpoint`. */
   readonly bridge: MindatticBridgeApi;
+  /** The relay to a backend named in Main's `createApp({ backends })`. */
+  bridgeFor(backend: string): MindatticBridgeApi;
   readonly window: MindatticWindowApi;
   readonly dialog: MindatticDialogApi;
   readonly app: MindatticAppApi;
@@ -93,14 +98,23 @@ export function createMindatticApi(ipc: IpcRenderer): MindatticApi {
       ipc.removeListener(channel, wrapped);
     };
   };
+  const bridgeFor = (backend: string): MindatticBridgeApi => ({
+    backend,
+    open: () => ipc.invoke(IpcChannel.bridgeOpen, backend) as Promise<number>,
+    send: (id, text) => ipc.send(IpcChannel.bridgeSend, backend, id, text),
+    close: (id, code, reason) => ipc.send(IpcChannel.bridgeClose, backend, id, code, reason),
+    onMessage: (listener) =>
+      listen<[string, number, string]>(IpcChannel.bridgeMessage, (from, id, text) => {
+        if (from === backend) listener(id, text);
+      }),
+    onClose: (listener) =>
+      listen<[string, number, number, string]>(IpcChannel.bridgeClosed, (from, id, code, reason) => {
+        if (from === backend) listener(id, code, reason);
+      }),
+  });
   return {
-    bridge: {
-      open: () => ipc.invoke(IpcChannel.bridgeOpen) as Promise<number>,
-      send: (id, text) => ipc.send(IpcChannel.bridgeSend, id, text),
-      close: (id, code, reason) => ipc.send(IpcChannel.bridgeClose, id, code, reason),
-      onMessage: (listener) => listen<[number, string]>(IpcChannel.bridgeMessage, listener),
-      onClose: (listener) => listen<[number, number, string]>(IpcChannel.bridgeClosed, listener),
-    },
+    bridge: bridgeFor(DEFAULT_BACKEND),
+    bridgeFor: (backend) => bridgeFor(String(backend)),
     window: {
       minimize: () => ipc.invoke(IpcChannel.windowMinimize) as Promise<void>,
       toggleMaximize: () => ipc.invoke(IpcChannel.windowToggleMaximize) as Promise<boolean>,

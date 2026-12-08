@@ -139,6 +139,14 @@ The renderer's Bridge client talks to Main over the preload's IPC channel, and M
 The renderer's `session.hello` carries **no `token`**; Main's relay adds `params.token` to that one frame before
 forwarding it. Every other frame passes through unchanged. A renderer that sends a `token` has it replaced.
 
+An app can have several backends (Main's `createApp({ backends })`), each with its own discovery, supervisor, token
+and role. Main attaches one relay per window and backend, and the bridge IPC channels are namespaced by backend:
+every bridge frame's first argument is the backend's name (`open(backend)`, `send(backend, id, text)`,
+`close(backend, id, code, reason)`, and Main's `message(backend, id, text)` and `closed(backend, id, code, reason)`).
+Each relay adds only its own backend's token. The renderer reaches a backend with `ipcTransport(name)` or
+`window.mindattic.bridgeFor(name)`; `window.mindattic.bridge` and `ipcTransport()` reach the backend named `default`,
+which is an app's single `backend` (or `bridgeEndpoint`). A name Main has no relay for is refused.
+
 ### 2.5 Browser transport
 
 The page's own ASP.NET host (the same process as the Bridge host) issues a session token:

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { TransportFactory } from "@mindattic/electron-bridge";
+import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-bridge";
 import { app } from "electron";
 import type { BackendOptions } from "./backend/supervisor.js";
 import type { ShortcutModel } from "./desktop/shortcuts.js";
@@ -70,8 +70,14 @@ export interface CreateAppOptions {
    * With a `backend`, the relay connects to it and adds its token.
    */
   readonly bridgeEndpoint?: TransportFactory;
-  /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. */
+  /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. It is the backend named `"default"`. */
   readonly backend?: BackendOptions;
+  /**
+   * More backends by name, each with its own discovery, supervisor, restarts, token and relay per window: a backend
+   * exe (or a live one found by its `appName`'s discovery file), or a fixed `{ endpoint }` such as an in-process Node
+   * host's. The renderer reaches one with `ipcTransport(name)`. `"default"` may be named here instead of `backend`.
+   */
+  readonly backends?: Readonly<Record<string, BackendSpec>>;
   /**
    * The hello `role` Main's own backend connections send (PROTOCOL.md section 3); the client name stays
    * `electron-main`. Overrides `backend.role`. The renderer's role is the Shell's `mountApp` `role` option.
@@ -84,6 +90,18 @@ export interface CreateAppOptions {
   readonly onSecondInstance?: (argv: readonly string[], workingDirectory: string) => void;
 }
 
+/** A backend Main connects to without supervising it: an in-process Node host's `endpoint()` or another fixed one. */
+export interface EndpointBackendOptions {
+  readonly endpoint: TransportFactory;
+}
+
+/** One of `backends`: supervised (`BackendOptions`) or a fixed endpoint. */
+export type BackendSpec = BackendOptions | EndpointBackendOptions;
+
+export function isEndpointBackend(spec: BackendSpec): spec is EndpointBackendOptions {
+  return "endpoint" in spec;
+}
+
 /** The options with every default filled in. */
 export interface ResolvedAppOptions extends CreateAppOptions {
   readonly title: string;
@@ -91,6 +109,8 @@ export interface ResolvedAppOptions extends CreateAppOptions {
   readonly rendererEntry: string;
   readonly preload: string;
   readonly devServerUrl: string | undefined;
+  /** Every backend by name: `backend` (or `bridgeEndpoint`) as `"default"`, then `backends`. */
+  readonly allBackends: Readonly<Record<string, BackendSpec>>;
 }
 
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -98,6 +118,16 @@ const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
   if (!NAME_PATTERN.test(options.name)) {
     throw new Error(`createApp: name "${options.name}" must be lower-case letters, digits and dashes.`);
+  }
+  const allBackends: Record<string, BackendSpec> = {};
+  if (options.backend) allBackends[DEFAULT_BACKEND] = options.backend;
+  else if (options.bridgeEndpoint) allBackends[DEFAULT_BACKEND] = { endpoint: options.bridgeEndpoint };
+  for (const [name, spec] of Object.entries(options.backends ?? {})) {
+    if (!NAME_PATTERN.test(name)) {
+      throw new Error(`createApp: backend name "${name}" must be lower-case letters, digits and dashes.`);
+    }
+    if (name in allBackends) throw new Error(`createApp: backend "${name}" is also the app's backend or bridgeEndpoint.`);
+    allBackends[name] = spec;
   }
   const appPath = app.getAppPath();
   const devServerUrl = options.devServerUrl ?? process.env[DEV_SERVER_URL_ENV];
@@ -108,5 +138,6 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     rendererEntry: options.rendererEntry ?? "index.html",
     preload: options.preload ?? join(appPath, "dist", "preload", "index.cjs"),
     devServerUrl: devServerUrl ? devServerUrl : undefined,
+    allBackends,
   };
 }

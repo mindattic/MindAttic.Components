@@ -8,16 +8,23 @@
  */
 import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, DesktopChannel } from './desktopChannels.js';
 
+/** The backend an app with a single `backend` (or `bridgeEndpoint`) has, and the one an unnamed bridge talks to. */
+export const DEFAULT_BACKEND = 'default';
+
+/**
+ * Bridge channels are namespaced by backend: every bridge frame's first argument is the backend's name, and each
+ * window has one relay per backend.
+ */
 export const IpcChannel = {
-  /** invoke() → connection id: open a relay connection for the calling window (closes its previous one). */
+  /** invoke(backend) → connection id: open a relay connection to that backend for the calling window (closes its previous one). */
   bridgeOpen: 'mindattic:bridge:open',
-  /** send(id, text): one frame from the renderer to the host. */
+  /** send(backend, id, text): one frame from the renderer to the host. */
   bridgeSend: 'mindattic:bridge:send',
-  /** send(id, code, reason): the renderer closes its connection. */
+  /** send(backend, id, code, reason): the renderer closes its connection. */
   bridgeClose: 'mindattic:bridge:close',
-  /** Main → renderer (id, text): one frame from the host. */
+  /** Main → renderer (backend, id, text): one frame from the host. */
   bridgeMessage: 'mindattic:bridge:message',
-  /** Main → renderer (id, code, reason): the connection closed. */
+  /** Main → renderer (backend, id, code, reason): the connection closed. */
   bridgeClosed: 'mindattic:bridge:closed',
 
   /** invoke(): minimize the calling window. */

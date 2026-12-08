@@ -1,14 +1,22 @@
 import type { Transport, TransportFactory } from '../client/transport.js';
 import { BridgeError } from '../protocol/errors.js';
+import { DEFAULT_BACKEND } from '../main/ipcChannels.js';
 import type { MindatticApi, MindatticBridgeApi } from '../preload/api.js';
 
 /**
- * The desktop renderer's transport: frames go over the preload's `window.mindattic.bridge` to Main's socket relay,
- * which adds the token to hello. Pass it to BridgeClient with no `token`.
+ * The desktop renderer's transport: frames go over the preload's relay API to Main's socket relay for one backend,
+ * which adds the token to hello. Pass it to BridgeClient with no `token`. Give a backend's name (Main's
+ * `createApp({ backends })`) or its relay API; with neither it reaches the `"default"` backend (`window.mindattic.bridge`).
  */
-export function ipcTransport(bridge?: MindatticBridgeApi): TransportFactory {
+export function ipcTransport(bridge?: MindatticBridgeApi | string): TransportFactory {
   return async () => {
-    const api = bridge ?? (globalThis as { mindattic?: MindatticApi }).mindattic?.bridge;
+    const mindattic = (globalThis as { mindattic?: MindatticApi }).mindattic;
+    const api =
+      typeof bridge === 'object'
+        ? bridge
+        : bridge === undefined || bridge === DEFAULT_BACKEND
+          ? mindattic?.bridge
+          : mindattic?.bridgeFor(bridge);
     if (!api) throw new BridgeError('notConnected', 'window.mindattic is missing: this page was not loaded with the Bridge preload.');
     const messageListeners = new Set<(text: string) => void>();
     const closeListeners = new Set<(code: number, reason: string) => void>();

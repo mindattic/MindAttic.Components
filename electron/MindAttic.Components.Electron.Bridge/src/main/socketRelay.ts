@@ -4,7 +4,7 @@ import { CloseCode } from '../protocol/codes.js';
 import { DEFAULT_MAX_FRAME_BYTES, utf8ByteLength } from '../protocol/frames.js';
 import { BRIDGE_PATH } from '../protocol/messages.js';
 import { webSocketTransport } from '../transports/webSocketTransport.js';
-import { IpcChannel } from './ipcChannels.js';
+import { DEFAULT_BACKEND, IpcChannel } from './ipcChannels.js';
 
 /** Where a loopback host listens; a DiscoveryFile fits as is. */
 export interface LoopbackTarget {
@@ -28,6 +28,11 @@ export interface SocketRelayOptions {
   readonly ipcMain: IpcMain;
   /** The window's `webContents`; only its main frame may use the relay. */
   readonly webContents: WebContents;
+  /**
+   * The backend this relay reaches: the renderer's `window.mindattic.bridgeFor(name)` and `ipcTransport(name)`.
+   * Default: `"default"`, which `window.mindattic.bridge` and `ipcTransport()` use.
+   */
+  readonly backend?: string;
   /** Opens one host connection per renderer connect: `loopbackEndpoint(...)` or an in-process `nodeHost.endpoint()`. */
   readonly endpoint: TransportFactory;
   /**
@@ -41,6 +46,7 @@ export interface SocketRelayOptions {
 
 export interface SocketRelay {
   readonly webContents: WebContents;
+  readonly backend: string;
   /** Closes the window's connection and stops relaying. Called on its own when the webContents is destroyed. */
   dispose(): void;
 }
@@ -52,9 +58,9 @@ interface Connection {
 }
 
 /**
- * Relays one window's Bridge frames between its renderer (over the allow-listed IPC channels) and the host. The
- * renderer never sees the token: the relay adds it to `session.hello` on the way out. One relay per window; attaching
- * a second relay to the same webContents replaces the first.
+ * Relays one window's Bridge frames between its renderer (over the allow-listed IPC channels) and one backend's host.
+ * The renderer never sees the token: the relay adds it to `session.hello` on the way out. One relay per window and
+ * backend; attaching a second relay for the same webContents and backend replaces the first.
  */
 export function attachSocketRelay(options: SocketRelayOptions): SocketRelay {
   const router = routerFor(options.ipcMain);
@@ -65,6 +71,7 @@ export function attachSocketRelay(options: SocketRelayOptions): SocketRelay {
 
 class Relay implements SocketRelay {
   readonly webContents: WebContents;
+  readonly backend: string;
   readonly #options: SocketRelayOptions;
   readonly #onDispose: () => void;
   readonly #unwatch: () => void;
@@ -74,6 +81,7 @@ class Relay implements SocketRelay {
 
   constructor(options: SocketRelayOptions, onDispose: () => void) {
     this.webContents = options.webContents;
+    this.backend = options.backend ?? DEFAULT_BACKEND;
     this.#options = options;
     this.#onDispose = onDispose;
     const onDestroyed = () => this.dispose();
@@ -152,7 +160,7 @@ class Relay implements SocketRelay {
   }
 
   #toRenderer(channel: string, ...args: unknown[]): void {
-    if (!this.webContents.isDestroyed()) this.webContents.send(channel, ...args);
+    if (!this.webContents.isDestroyed()) this.webContents.send(channel, this.backend, ...args);
   }
 
   #withToken(text: string): string {
@@ -187,32 +195,43 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Registers the bridge channels once per ipcMain and routes each message to its window's relay. */
+/** Registers the bridge channels once per ipcMain and routes each message to its window's relay for the named backend. */
 class Router {
-  readonly #relays = new Map<number, Relay>();
+  readonly #relays = new Map<number, Map<string, Relay>>();
 
   constructor(ipcMain: IpcMain) {
-    ipcMain.handle(IpcChannel.bridgeOpen, (event) => {
-      const relay = this.#relayFor(event);
-      if (!relay) throw new Error('This frame may not open a Bridge connection.');
+    ipcMain.handle(IpcChannel.bridgeOpen, (event, backend: unknown) => {
+      const relay = this.#relayFor(event, backend);
+      if (!relay) throw new Error('This frame may not open a Bridge connection to that backend.');
       return relay.open();
     });
-    ipcMain.on(IpcChannel.bridgeSend, (event, id: unknown, text: unknown) => this.#relayFor(event)?.send(id, text));
-    ipcMain.on(IpcChannel.bridgeClose, (event, id: unknown, code: unknown, reason: unknown) => this.#relayFor(event)?.close(id, code, reason));
+    ipcMain.on(IpcChannel.bridgeSend, (event, backend: unknown, id: unknown, text: unknown) => this.#relayFor(event, backend)?.send(id, text));
+    ipcMain.on(IpcChannel.bridgeClose, (event, backend: unknown, id: unknown, code: unknown, reason: unknown) =>
+      this.#relayFor(event, backend)?.close(id, code, reason),
+    );
   }
 
   add(relay: Relay): void {
-    this.#relays.get(relay.webContents.id)?.dispose();
-    this.#relays.set(relay.webContents.id, relay);
+    let relays = this.#relays.get(relay.webContents.id);
+    if (!relays) {
+      relays = new Map();
+      this.#relays.set(relay.webContents.id, relays);
+    }
+    relays.get(relay.backend)?.dispose();
+    relays.set(relay.backend, relay);
   }
 
   remove(relay: Relay): void {
-    if (this.#relays.get(relay.webContents.id) === relay) this.#relays.delete(relay.webContents.id);
+    const relays = this.#relays.get(relay.webContents.id);
+    if (relays?.get(relay.backend) !== relay) return;
+    relays.delete(relay.backend);
+    if (relays.size === 0) this.#relays.delete(relay.webContents.id);
   }
 
-  /** The sender's relay, only when the message comes from that window's main frame. */
-  #relayFor(event: IpcMainEvent | IpcMainInvokeEvent): Relay | undefined {
-    const relay = this.#relays.get(event.sender.id);
+  /** The sender's relay for the backend, only when the message comes from that window's main frame. */
+  #relayFor(event: IpcMainEvent | IpcMainInvokeEvent, backend: unknown): Relay | undefined {
+    if (typeof backend !== 'string') return undefined;
+    const relay = this.#relays.get(event.sender.id)?.get(backend);
     if (!relay || relay.webContents !== event.sender) return undefined;
     const frame = event.senderFrame;
     const main = event.sender.mainFrame;

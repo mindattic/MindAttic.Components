@@ -1,14 +1,15 @@
+import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-bridge";
 import { attachSocketRelay, loopbackEndpoint } from "@mindattic/electron-bridge/main";
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
-import { BackendSupervisor } from "./backend/supervisor.js";
+import { BackendSupervisor, type BackendOptions } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { ShortcutHost } from "./desktop/shortcuts.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
-import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
+import { isEndpointBackend, resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
@@ -26,8 +27,10 @@ export interface MindAtticApp {
   readonly rendererUrl: string;
   /** The main process's MindAttic.Log logger. */
   readonly logger: MindAtticLogger;
-  /** The backend's supervisor, when the app has one. */
+  /** The `"default"` backend's supervisor, when the app has one. */
   readonly backend: BackendSupervisor | undefined;
+  /** Every supervised backend's supervisor by name (`"default"` for `backend`); fixed endpoints have none. */
+  readonly backends: Readonly<Record<string, BackendSupervisor>>;
   /** The main window, until it closes. */
   readonly mainWindow: BrowserWindow | undefined;
   /** Routes `<protocol>://` links to the renderer, when the app has a `protocol`. */
@@ -61,7 +64,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     registerDeepLinkProtocol(resolved.protocol);
   }
 
-  const logName = resolved.logName ?? resolved.backend?.appName ?? resolved.title;
+  const supervised = Object.values(resolved.allBackends).filter((spec): spec is BackendOptions => !isEndpointBackend(spec));
+  const logName = resolved.logName ?? supervised[0]?.appName ?? resolved.title;
   enableCrashDumps(logName);
   registerAppScheme();
   await app.whenReady();
@@ -86,17 +90,30 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     forwardRendererConsole(contents, logger);
   });
 
-  const backendOptions =
-    resolved.backend && resolved.bridgeRole !== undefined ? { ...resolved.backend, role: resolved.bridgeRole } : resolved.backend;
-  const backend = backendOptions ? new BackendSupervisor(backendOptions, logger.forCategory("backend")) : undefined;
-  if (backend) {
-    backend.start().catch(() => undefined);
+  const supervisors: Record<string, BackendSupervisor> = {};
+  const relays: Array<{ readonly name: string; readonly endpoint: TransportFactory; readonly token?: () => string | undefined }> = [];
+  for (const [name, spec] of Object.entries(resolved.allBackends)) {
+    if (isEndpointBackend(spec)) {
+      relays.push({ name, endpoint: spec.endpoint });
+      continue;
+    }
+    const backendOptions =
+      name === DEFAULT_BACKEND && resolved.bridgeRole !== undefined ? { ...spec, role: resolved.bridgeRole } : spec;
+    const category = name === DEFAULT_BACKEND ? "backend" : `backend:${name}`;
+    const supervisor = new BackendSupervisor(backendOptions, logger.forCategory(category));
+    supervisors[name] = supervisor;
+    if (name === DEFAULT_BACKEND && resolved.bridgeEndpoint) relays.push({ name, endpoint: resolved.bridgeEndpoint });
+    else relays.push({ name, endpoint: loopbackEndpoint(supervisor.target), token: supervisor.token });
+    supervisor.start().catch(() => undefined);
+  }
+  const backend = supervisors[DEFAULT_BACKEND];
+  if (Object.keys(supervisors).length > 0) {
     let stopped = false;
     app.on("before-quit", (event) => {
       if (stopped) return;
       event.preventDefault();
       stopped = true;
-      void backend.stop().finally(() => app.quit());
+      void Promise.allSettled(Object.values(supervisors).map((supervisor) => supervisor.stop())).finally(() => app.quit());
     });
   }
 
@@ -111,7 +128,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       )
     : undefined;
 
-  const endpoint = resolved.bridgeEndpoint ?? (backend ? loopbackEndpoint(backend.target) : undefined);
   const states = new WindowStateStore();
   const open = (): BrowserWindow => {
     const window = createWindow({
@@ -122,12 +138,13 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       preload: resolved.preload,
       states,
     });
-    if (endpoint) {
+    for (const relay of relays) {
       attachSocketRelay({
         ipcMain,
         webContents: window.webContents,
-        endpoint,
-        ...(backend && !resolved.bridgeEndpoint ? { token: backend.token } : {}),
+        backend: relay.name,
+        endpoint: relay.endpoint,
+        ...(relay.token ? { token: relay.token } : {}),
       });
     }
     shortcuts?.attach(window);
@@ -151,6 +168,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     rendererUrl,
     logger,
     backend,
+    backends: supervisors,
     get mainWindow() {
       return mainWindow;
     },
