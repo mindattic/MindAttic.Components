@@ -68,7 +68,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
   if (resolved.protocol) {
     deepLinks = new DeepLinkRouter({ scheme: resolved.protocol, origin, getWindow: () => mainWindow });
-    registerDeepLinkProtocol(resolved.protocol);
+    const register = resolved.registerProtocol ?? true;
+    if (typeof register === "function" ? register() : register) registerDeepLinkProtocol(resolved.protocol);
   }
 
   const supervised = Object.values(resolved.allBackends).filter((spec): spec is BackendOptions => !isEndpointBackend(spec));

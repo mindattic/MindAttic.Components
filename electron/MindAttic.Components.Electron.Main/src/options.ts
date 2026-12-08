@@ -45,6 +45,12 @@ export interface CreateAppOptions {
    */
   readonly protocol?: string;
   /**
+   * Whether createApp makes this app the OS handler for `protocol` (read once, before the app is ready). When it is
+   * false, links of the scheme that reach the app (argv, `open-url`, notifications) still route, but launching one
+   * does not open this app. Default: true.
+   */
+  readonly registerProtocol?: boolean | (() => boolean);
+  /**
    * The app menu, tray and named context menus. Clicks reach the renderer as `onMenuCommand` events and the renderer
    * can replace the model with `setMenus` (`window.mindattic.desktop`). Default: Electron's menu, no tray.
    */
