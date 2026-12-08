@@ -443,7 +443,7 @@ _Nothing recorded yet._
 | M.COMP-T420 | 2026-12-07 | feature | closed | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | filed M.COMP-T422..T474: shell stories T422 T425 T428 T430 + membrane T438 under T410; features T432 (rich controls), T433 (testing), T447 (Gallery) |
 | M.COMP-T421 | 2026-12-07 | feature | wont-do | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | duplicate of M.COMP-T420 |
 | M.COMP-T422 | 2026-12-07 | feature | open | Ctrl+Shift+P opens a command palette over every contributed command, and command shortcuts bind once with conflicts caught | — |
-| M.COMP-T423 | 2026-12-07 | feature | open | CommandPalette: a modal combobox with fuzzy match highlighting, groups, accelerator text, recent-first order and full keyboard | — |
+| M.COMP-T423 | 2026-12-07 | feature | closed | CommandPalette: a modal combobox with fuzzy match highlighting, groups, accelerator text, recent-first order and full keyboard | 9cc8cfc |
 | M.COMP-T424 | 2026-12-07 | feature | open | Command shortcuts bind once through useShortcut with conflicts caught, and Ctrl+Shift+P opens the palette over the registry | — |
 | M.COMP-T425 | 2026-12-07 | feature | open | Settings contributions become a Settings page with typed fields, and a theme picker switches the app theme live and remembers it | — |
 | M.COMP-T426 | 2026-12-07 | feature | open | SettingsPage from settings contributions with typed fields, search, validation, local or backend storage and useSetting | — |
@@ -489,10 +489,10 @@ _Nothing recorded yet._
 | M.COMP-T466 | 2026-12-07 | feature | open | PropertyGrid edits an object's properties by category with the core inputs | — |
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
 | M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
-| M.COMP-T469 | 2026-12-07 | feature | open | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | — |
+| M.COMP-T469 | 2026-12-07 | feature | closed | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | children done |
 | M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
 | M.COMP-T471 | 2026-12-07 | feature | closed | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | e70c3b0 |
-| M.COMP-T472 | 2026-12-07 | feature | open | Drag a pane to drop targets to dock it beside or into another group | — |
+| M.COMP-T472 | 2026-12-07 | feature | closed | Drag a pane to drop targets to dock it beside or into another group | 016c6a2 |
 | M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
 | M.COMP-T474 | 2026-12-07 | feature | open | Membrane of React rich controls: its stories work together end to end | — |
 | M.COMP-T475 | 2026-12-07 | feature | closed | mindattic-contract can write the DTOs and name constants without the HostMethod interface, so a UI-neutral assembly (Orchestrator Core) holds the generated records without referencing MindAttic.Components.Electron.Host | f875a9d |
