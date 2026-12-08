@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "node scripts/build-order.mjs",
     "clean": "npm run clean --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
