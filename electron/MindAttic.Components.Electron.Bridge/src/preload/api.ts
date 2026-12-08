@@ -1,5 +1,8 @@
 import type { IpcRenderer, IpcRendererEvent } from 'electron';
 import { IpcChannel } from '../main/ipcChannels.js';
+import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
+
+export type * from './desktop.js';
 
 /** The renderer's side of the socket relay: frames only, never a token. */
 export interface MindatticBridgeApi {
@@ -75,6 +78,7 @@ export interface MindatticApi {
   readonly window: MindatticWindowApi;
   readonly dialog: MindatticDialogApi;
   readonly app: MindatticAppApi;
+  readonly desktop: MindatticDesktopApi;
 }
 
 /**
@@ -113,5 +117,6 @@ export function createMindatticApi(ipc: IpcRenderer): MindatticApi {
       info: () => ipc.invoke(IpcChannel.appInfo) as Promise<AppInfo>,
       quit: () => ipc.invoke(IpcChannel.appQuit) as Promise<void>,
     },
+    desktop: createDesktopApi(ipc, listen),
   };
 }

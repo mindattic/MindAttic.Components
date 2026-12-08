@@ -37,6 +37,11 @@ export interface CreateAppOptions {
   /** The dev server URL. Default: the `MINDATTIC_DEV_SERVER_URL` environment variable; unset in production. */
   readonly devServerUrl?: string;
   readonly window?: WindowOptions;
+  /**
+   * The app's deep-link scheme: `x` makes `x://path` open or focus the app and route `/path` to the renderer
+   * (`window.mindattic.desktop.takeDeepLink` and `onDeepLink`). Default: none.
+   */
+  readonly protocol?: string;
   /** Origins (`https://mindattic.com`) or protocols (`mailto:`) whose links open in the default browser. Default: none. */
   readonly externalLinks?: ExternalLinkAllowList;
   /** Electron permission names the renderer may be granted (e.g. `clipboard-sanitized-write`). Default: none. */

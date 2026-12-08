@@ -4,7 +4,10 @@
  *
  * Bridge channels are served by `attachSocketRelay`. Window, dialog and app channels are served by Main
  * (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes in `src/preload/api.ts`.
+ * Desktop channels (deep links) come from `desktopChannels.ts`.
  */
+import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, DesktopChannel } from './desktopChannels.js';
+
 export const IpcChannel = {
   /** invoke() → connection id: open a relay connection for the calling window (closes its previous one). */
   bridgeOpen: 'mindattic:bridge:open',
@@ -39,6 +42,8 @@ export const IpcChannel = {
   appInfo: 'mindattic:app:info',
   /** invoke(): quit the app. */
   appQuit: 'mindattic:app:quit',
+
+  ...DesktopChannel,
 } as const;
 
 export type IpcChannelName = (typeof IpcChannel)[keyof typeof IpcChannel];
@@ -57,6 +62,7 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.dialogMessage,
   IpcChannel.appInfo,
   IpcChannel.appQuit,
+  ...DESKTOP_RENDERER_TO_MAIN_CHANNELS,
 ];
 
 /** The channels Main sends to a renderer. */
@@ -64,4 +70,5 @@ export const MAIN_TO_RENDERER_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.bridgeMessage,
   IpcChannel.bridgeClosed,
   IpcChannel.windowMaximizedChanged,
+  ...DESKTOP_MAIN_TO_RENDERER_CHANNELS,
 ];

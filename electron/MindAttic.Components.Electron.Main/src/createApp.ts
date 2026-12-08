@@ -3,6 +3,7 @@ import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { BackendSupervisor } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
+import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
@@ -27,6 +28,8 @@ export interface MindAtticApp {
   readonly backend: BackendSupervisor | undefined;
   /** The main window, until it closes. */
   readonly mainWindow: BrowserWindow | undefined;
+  /** Routes `<protocol>://` links to the renderer, when the app has a `protocol`. */
+  readonly deepLinks: DeepLinkRouter | undefined;
 }
 
 /**
@@ -39,7 +42,18 @@ export interface MindAtticApp {
 export async function createApp(options: CreateAppOptions): Promise<MindAtticApp | undefined> {
   const resolved = resolveOptions(options);
   let mainWindow: BrowserWindow | undefined;
-  if (!acquireSingleInstance(() => mainWindow, resolved.onSecondInstance)) return undefined;
+  let deepLinks: DeepLinkRouter | undefined;
+  const onSecondInstance = (argv: readonly string[], workingDirectory: string): void => {
+    deepLinks?.routeArgv(argv);
+    resolved.onSecondInstance?.(argv, workingDirectory);
+  };
+  if (!acquireSingleInstance(() => mainWindow, onSecondInstance)) return undefined;
+
+  const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
+  if (resolved.protocol) {
+    deepLinks = new DeepLinkRouter({ scheme: resolved.protocol, origin, getWindow: () => mainWindow });
+    registerDeepLinkProtocol(resolved.protocol);
+  }
 
   const logName = resolved.logName ?? resolved.backend?.appName ?? resolved.title;
   enableCrashDumps(logName);
@@ -52,7 +66,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   app.on("will-quit", () => logger.close());
   logger.info("main", `${app.getName()} ${app.getVersion()} started.`);
 
-  const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
   const policy = buildCsp({ devServerUrl: resolved.devServerUrl, additions: resolved.csp ?? {} });
   handleAppProtocol(session.defaultSession, {
@@ -124,5 +137,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     get mainWindow() {
       return mainWindow;
     },
+    deepLinks,
   };
 }
