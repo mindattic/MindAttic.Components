@@ -379,7 +379,7 @@ _Nothing recorded yet._
 | M.COMP-T356 | 2026-12-07 | feature | open | Membrane of .NET Electron host: its stories work together end to end | — |
 | M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
 | M.COMP-T358 | 2026-12-07 | feature | open | createApp gives one instance, a locked-down window and restored window state with no app code | — |
-| M.COMP-T359 | 2026-12-07 | feature | open | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | — |
+| M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
 | M.COMP-T360 | 2026-12-07 | feature | open | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | — |
 | M.COMP-T361 | 2026-12-07 | feature | open | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | — |
 | M.COMP-T362 | 2026-12-07 | feature | open | Deep links, tray, native menus and shortcuts come from declarative options | — |
@@ -468,3 +468,5 @@ _Nothing recorded yet._
 | M.COMP-T445 | 2026-12-07 | feature | open | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | — |
 | M.COMP-T446 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
+| M.COMP-T448 | 2026-12-07 | feature | open | Playwright electronApp and window fixtures with isolated folders and failure artifacts | — |
+| M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
