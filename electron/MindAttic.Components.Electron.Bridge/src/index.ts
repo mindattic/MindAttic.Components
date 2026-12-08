@@ -11,3 +11,5 @@ export * from './client/events.js';
 export * from './client/backoff.js';
 export * from './client/connectionState.js';
 export * from './client/reconnect.js';
+export * from './renderer/ipcTransport.js';
+export type * from './preload/api.js';

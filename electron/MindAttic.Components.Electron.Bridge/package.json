@@ -25,13 +25,20 @@
     "./contract": {
       "types": "./dist/contract.d.ts",
       "import": "./dist/contract.js"
+    },
+    "./global": {
+      "types": "./types/global.d.ts"
     }
   },
   "files": [
     "dist",
-    "protocol"
+    "protocol",
+    "types"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/preload.js",
+    "./dist/preload/index.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
