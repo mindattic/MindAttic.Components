@@ -1,0 +1,114 @@
+/* The Gallery's page pattern on the kit's --ma-* tokens: a control page, its sections and a state matrix. */
+.gallery-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-6);
+  max-width: 90rem;
+  padding: var(--ma-space-6);
+}
+
+.gallery-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ma-space-4);
+}
+
+.gallery-page__title {
+  margin: 0;
+  font-size: var(--ma-text-title);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.gallery-page__description,
+.gallery-section__description {
+  margin: var(--ma-space-2) 0 0;
+  max-width: 60rem;
+  color: var(--ma-muted);
+}
+
+.gallery-page__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-2) var(--ma-space-4);
+  font-size: var(--ma-text-sm);
+}
+
+.gallery-page__toc a {
+  color: var(--ma-link);
+}
+
+.gallery-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-3);
+  scroll-margin-top: var(--ma-space-4);
+}
+
+.gallery-section__title {
+  margin: 0;
+  font-size: var(--ma-text-heading);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.gallery-matrix {
+  display: grid;
+  gap: var(--ma-space-4);
+}
+
+.gallery-matrix__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--ma-space-3);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-chrome);
+}
+
+.gallery-matrix__name {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+  text-transform: capitalize;
+}
+
+.gallery-matrix__note {
+  font-weight: var(--ma-font-weight-regular);
+  text-transform: none;
+  color: var(--ma-muted);
+}
+
+.gallery-matrix__stage {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-height: 3rem;
+  padding: var(--ma-space-3);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+}
+
+.gallery-matrix__stage[data-theme] {
+  padding-top: var(--ma-space-6);
+}
+
+.gallery-matrix__theme {
+  position: absolute;
+  top: var(--ma-space-1);
+  left: var(--ma-space-2);
+  font-size: var(--ma-text-xs);
+  color: var(--ma-muted);
+}
+
+.gallery-snippet {
+  min-width: 0;
+  font-size: var(--ma-text-sm);
+}
