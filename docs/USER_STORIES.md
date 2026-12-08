@@ -363,7 +363,7 @@ _Nothing recorded yet._
 | M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
 | M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
 | M.COMP-T342 | 2026-12-07 | feature | open | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | — |
-| M.COMP-T343 | 2026-12-07 | feature | open | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | — |
+| M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
 | M.COMP-T344 | 2026-12-07 | feature | open | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | — |
 | M.COMP-T345 | 2026-12-07 | feature | open | Authenticated sessions call registered .NET methods with typed errors and cancellation | — |
 | M.COMP-T346 | 2026-12-07 | feature | open | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | — |
@@ -454,3 +454,11 @@ _Nothing recorded yet._
 | M.COMP-T431 | 2026-12-07 | feature | open | ConnectionBanner for connecting, reconnecting and down states with Retry, mounted by AppFrame | — |
 | M.COMP-T432 | 2026-12-07 | feature | open | @mindattic/electron-react rich controls: MarkdownView, Terminal, Charts, NotificationCenter, DataGrid, PropertyGrid and dockable panes under the ./rich entry | — |
 | M.COMP-T433 | 2026-12-07 | feature | open | @mindattic/electron-testing: Playwright-for-Electron fixtures and a fake Host speaking the Bridge protocol, so apps test their UI without their real backend | — |
+| M.COMP-T434 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely, appends streamed text without re-rendering the document and highlights code from tokens | — |
+| M.COMP-T435 | 2026-12-07 | feature | open | FakeHost is a scripted JSON-RPC peer speaking the Bridge protocol over loopback or in memory, so renderer and app tests run without the real backend | — |
+| M.COMP-T436 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely from tokens, with links kept out of the window | — |
+| M.COMP-T437 | 2026-12-07 | feature | open | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | — |
+| M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
+| M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
+| M.COMP-T440 | 2026-12-07 | feature | open | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | — |
+| M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
