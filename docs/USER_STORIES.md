@@ -415,20 +415,20 @@ _Nothing recorded yet._
 | M.COMP-T392 | 2026-12-07 | feature | closed | Text inputs with placeholder, clear, secret mode and number stepping, and FormRow for label, hint and error | 5016d76 |
 | M.COMP-T393 | 2026-12-07 | feature | closed | Select and editable Combo on shared Popover (flip positioning) and Listbox primitives | 1eca47c |
 | M.COMP-T394 | 2026-12-07 | feature | closed | Checkbox (with indeterminate), Toggle switch, Radio and RadioGroup, Range slider and Chip | 0447a27 |
-| M.COMP-T395 | 2026-12-07 | feature | open | Tabs, tree, list, menus and toolbar with full keyboard, virtualization and drag and drop | — |
+| M.COMP-T395 | 2026-12-07 | feature | closed | Tabs, tree, list, menus and toolbar with full keyboard, virtualization and drag and drop | children done |
 | M.COMP-T396 | 2026-12-07 | feature | closed | Tabs and a TabStrip with drag reorder, close, lock, vertical placement, trailing content and a status light | 421b3af |
 | M.COMP-T397 | 2026-12-07 | feature | closed | Shared virtualization, selection and drag-and-drop primitives, and ListView built on them | b388d23 |
 | M.COMP-T398 | 2026-12-07 | feature | closed | A virtualized TreeView with expand/collapse, group-expands/leaf-selects, checkboxes, dividers, aria-tree keyboard, multi-select and drag and drop | f1f7332 |
 | M.COMP-T399 | 2026-12-07 | feature | closed | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | 648eaac |
-| M.COMP-T400 | 2026-12-07 | feature | open | Toolbar with roving focus and overflow of items into a menu | — |
+| M.COMP-T400 | 2026-12-07 | feature | closed | Toolbar with roving focus and overflow of items into a menu | 53c667a |
 | M.COMP-T401 | 2026-12-07 | feature | closed | Title bar, sidebar, status bar and splitter make a frameless app window | children done |
 | M.COMP-T402 | 2026-12-07 | feature | closed | A frameless TitleBar with drag region, title, menu slot and caption buttons wired to the preload's window API | 52ff7cf |
 | M.COMP-T403 | 2026-12-07 | feature | closed | Sidebar (collapsible, persisted width), StatusBar (left and right items) and Splitter with persisted pane sizes | e878f80 |
-| M.COMP-T404 | 2026-12-07 | feature | open | Modal and dialogs, toasts, tooltips, progress and small display pieces | — |
+| M.COMP-T404 | 2026-12-07 | feature | closed | Modal and dialogs, toasts, tooltips, progress and small display pieces | children done |
 | M.COMP-T405 | 2026-12-07 | feature | wont-do | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | duplicate of M.COMP-T406 (planner refiled it with its parent) |
 | M.COMP-T406 | 2026-12-07 | feature | closed | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | 45dda87 |
 | M.COMP-T407 | 2026-12-07 | feature | closed | ToastHost with a toast() API, flipping Tooltip, ProgressBar and Spinner | 59f027a |
-| M.COMP-T408 | 2026-12-07 | feature | open | Card, EmptyState, Badge (busy, asking, idle and status kinds) and Avatar | — |
+| M.COMP-T408 | 2026-12-07 | feature | closed | Card, EmptyState, Badge (busy, asking, idle and status kinds) and Avatar | cb52cea |
 | M.COMP-T409 | 2026-12-07 | feature | open | Membrane of React core controls: its stories work together end to end | — |
 | M.COMP-T410 | 2026-12-07 | feature | open | @mindattic/electron-shell: defineApp gives every app its frame, routing, commands, About, Settings and connection banner from contributions | — |
 | M.COMP-T411 | 2026-12-07 | feature | open | Apps and plugins contribute pages, commands, menus, panels, settings and status items as plain objects | — |
@@ -509,7 +509,7 @@ _Nothing recorded yet._
 | M.COMP-T486 | 2026-12-07 | feature | closed | ElectronHostOptions.SingleInstance keeps one host per app and user | cc18507 |
 | M.COMP-T487 | 2026-12-07 | feature | closed | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | 2dc375c |
 | M.COMP-T488 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(parse-error) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
-| M.COMP-T489 | 2026-12-07 | feature | open | Main's relay connects to the socket path uihost.json names, so a host at /ui works | — |
+| M.COMP-T489 | 2026-12-07 | feature | closed | Main's relay connects to the socket path uihost.json names, so a host at /ui works | b620e5a |
 | M.COMP-T490 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(batch-rejected) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T491 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractParamsAreChecked — Assert.That((int)error["code"]!, Is.EqualTo(JsonRpcErrorCodes.InvalidParams)) Expected: -32602 But was: -32603 (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T492 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractCallReturnsItsTypedResult — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
