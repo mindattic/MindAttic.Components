@@ -381,7 +381,7 @@ _Nothing recorded yet._
 | M.COMP-T358 | 2026-12-07 | feature | open | createApp gives one instance, a locked-down window and restored window state with no app code | — |
 | M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
 | M.COMP-T360 | 2026-12-07 | feature | closed | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | 7e2e211 |
-| M.COMP-T361 | 2026-12-07 | feature | open | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | — |
+| M.COMP-T361 | 2026-12-07 | feature | closed | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | 144331b |
 | M.COMP-T362 | 2026-12-07 | feature | open | Deep links, tray, native menus and shortcuts come from declarative options | — |
 | M.COMP-T363 | 2026-12-07 | feature | open | createApp registers <app>:// (dev args included), parses second-instance and open-url links and sends a validated route event to the renderer | — |
 | M.COMP-T364 | 2026-12-07 | feature | open | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | — |
@@ -481,3 +481,4 @@ _Nothing recorded yet._
 | M.COMP-T458 | 2026-12-07 | feature | open | Notification history store over toast() and host events, persisted, with Do Not Disturb | — |
 | M.COMP-T459 | 2026-12-07 | feature | open | NotificationCenter history panel and a NotificationBell with unread count | — |
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
+| M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
