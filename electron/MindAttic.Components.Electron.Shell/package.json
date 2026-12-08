@@ -1,0 +1,36 @@
+{
+  "name": "@mindattic/electron-shell",
+  "version": "1.0.0",
+  "description": "MindAttic Electron Shell: defineApp merges an app's and its plugins' contributions (pages, commands, menus, panels, settings, status items) into one registry, and mountApp renders it inside the kit and Bridge providers.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@mindattic/electron-bridge": "1.0.0",
+    "@mindattic/electron-react": "1.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@mindattic/electron-build": "1.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

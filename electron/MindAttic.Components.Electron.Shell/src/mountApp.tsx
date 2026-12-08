@@ -1,0 +1,82 @@
+import type { ContractSpec } from "@mindattic/electron-bridge/contract";
+import {
+  BridgeProvider,
+  createBridge,
+  DialogHost,
+  KitProvider,
+  ToastHost,
+  type Bridge,
+  type ThemeChoice,
+} from "@mindattic/electron-react";
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import type { AppDefinition } from "./defineApp.js";
+import { ShellContext } from "./ShellContext.js";
+
+export interface ShellOptions {
+  /** The Bridge to the backend. Default: createBridge() over the preload. false: no backend (host hooks unavailable). */
+  readonly bridge?: Bridge | false;
+  /** The app's contract (defineContract), for typed calls with its timeouts. */
+  readonly contract?: ContractSpec;
+  /** The first theme when nothing is saved. Default: the tokens' default. */
+  readonly defaultTheme?: ThemeChoice;
+}
+
+export interface ShellRootProps extends ShellOptions {
+  readonly app: AppDefinition;
+  /** What fills the window. */
+  readonly children?: ReactNode;
+}
+
+function FirstPage({ app }: { readonly app: AppDefinition }) {
+  const page = app.registry.pages[0];
+  if (!page) return null;
+  const Page = page.component;
+  return <Page params={{}} />;
+}
+
+/** The app inside KitProvider and (unless bridge is false) BridgeProvider, with DialogHost and ToastHost mounted once. */
+export function ShellRoot({ app, bridge, contract, defaultTheme, children }: ShellRootProps) {
+  const content = (
+    <ShellContext value={app}>
+      {children ?? <FirstPage app={app} />}
+      <DialogHost />
+      <ToastHost />
+    </ShellContext>
+  );
+  return (
+    <KitProvider defaultTheme={defaultTheme}>
+      {bridge ? (
+        <BridgeProvider bridge={bridge} contract={contract}>
+          {content}
+        </BridgeProvider>
+      ) : (
+        content
+      )}
+    </KitProvider>
+  );
+}
+
+export interface MountedApp {
+  /** The Bridge mountApp created or was given; undefined with bridge: false. */
+  readonly bridge?: Bridge;
+  /** Unmounts the app and, when mountApp created the Bridge, disposes it. */
+  unmount(): void;
+}
+
+/** Renders the app into `container` (an element or a selector such as "#root"). */
+export function mountApp(app: AppDefinition, container: Element | string, options: ShellOptions = {}): MountedApp {
+  const element = typeof container === "string" ? document.querySelector(container) : container;
+  if (!element) throw new Error(`mountApp: no element matches "${String(container)}".`);
+  const owned = options.bridge === undefined;
+  const bridge = options.bridge === undefined ? createBridge() : options.bridge || undefined;
+  const root = createRoot(element);
+  root.render(<ShellRoot {...options} app={app} bridge={bridge ?? false} />);
+  return {
+    bridge,
+    unmount() {
+      root.unmount();
+      if (owned) bridge?.dispose();
+    },
+  };
+}

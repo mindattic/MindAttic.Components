@@ -1,0 +1,8 @@
+{
+  "extends": "@mindattic/electron-build/tsconfig/renderer",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}

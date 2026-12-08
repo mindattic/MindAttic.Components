@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+import type { Contributions, ShellPlugin } from "./contributions.js";
+import { createRegistry, type Registry } from "./registry.js";
+
+/** An app: its own contributions plus its plugins'. */
+export interface AppConfig extends Contributions {
+  /** The app's name, e.g. "Tickets"; errors name the app's own contributions by it. */
+  readonly name: string;
+  /** The title bar text. Default: name. */
+  readonly title?: string;
+  /** The title bar icon: a glyph or element. */
+  readonly icon?: ReactNode;
+  /** Plugin packages whose contributions merge in after the app's, in this order. */
+  readonly plugins?: readonly ShellPlugin[];
+}
+
+/** The defined app: what mountApp renders. */
+export interface AppDefinition {
+  readonly name: string;
+  readonly title: string;
+  readonly icon?: ReactNode;
+  readonly plugins: readonly string[];
+  readonly registry: Registry;
+}
+
+/**
+ * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two
+ * contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page.
+ */
+export function defineApp({ name, title, icon, plugins = [], ...contributions }: AppConfig): AppDefinition {
+  const registry = createRegistry([
+    { name: `app "${name}"`, contributions },
+    ...plugins.map((plugin) => ({ name: `plugin "${plugin.name}"`, contributions: plugin })),
+  ]);
+  return { name, title: title ?? name, icon, plugins: plugins.map((plugin) => plugin.name), registry };
+}
