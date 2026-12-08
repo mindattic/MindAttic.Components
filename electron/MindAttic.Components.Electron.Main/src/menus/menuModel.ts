@@ -89,6 +89,7 @@ export function sanitizeMenuItems(raw: unknown): MenuItemModel[] {
         type: type ?? (submenu ? "submenu" : undefined),
         label: text(item.label),
         accelerator: text(item.accelerator),
+        registerAccelerator: flag(item.registerAccelerator),
         enabled: flag(item.enabled),
         visible: flag(item.visible),
         checked: flag(item.checked),

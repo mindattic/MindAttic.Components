@@ -18,7 +18,9 @@ export class UnknownMenuParentError extends Error {
 /**
  * The menu model for one location: its top-level contributions in order, each submenu holding the item's own submenu
  * entries and then the contributions that name it as parent. An item whose id is a command takes the command's title
- * and accelerator when it has none of its own.
+ * and accelerator when it has none of its own. The Shell binds a command's accelerator in the window, so an item
+ * showing that accelerator has registerAccelerator: false and the key runs the command once; a key only the menu
+ * item names stays the native menu's.
  */
 export function menuModel(registry: Registry, location: MenuLocation): MenuItemModel[] {
   const ids = new Set(registry.menus.map((menu) => menu.id));
@@ -29,10 +31,12 @@ export function menuModel(registry: Registry, location: MenuLocation): MenuItemM
     if (path.includes(menu.id)) throw new Error(`Menu "${menu.id}" from ${menu.source} is its own ancestor (${[...path, menu.id].join(" > ")}).`);
     const command = menu.item.id === undefined ? undefined : registry.commands.find((candidate) => candidate.id === menu.item.id);
     const children = registry.menus.filter((child) => child.parent === menu.id).map((child) => build(child, [...path, menu.id]));
+    const accelerator = menu.item.accelerator ?? command?.accelerator;
     const item: MenuItemModel = {
       ...menu.item,
       label: menu.item.label ?? command?.title,
-      accelerator: menu.item.accelerator ?? command?.accelerator,
+      accelerator,
+      ...(accelerator !== undefined && accelerator === command?.accelerator ? { registerAccelerator: false } : {}),
     };
     return children.length ? { ...item, submenu: [...(menu.item.submenu ?? []), ...children] } : item;
   };

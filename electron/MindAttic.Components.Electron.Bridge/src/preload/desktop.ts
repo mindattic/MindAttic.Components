@@ -52,6 +52,11 @@ export interface MenuItemModel {
   readonly label?: string;
   /** An Electron accelerator, e.g. `CmdOrCtrl+Shift+P`. In the app menu it fires while the app is focused. */
   readonly accelerator?: string;
+  /**
+   * False: the item shows `accelerator` but the menu does not fire it, because the renderer binds that key itself
+   * (the Shell does for its commands' accelerators), so the command runs once. Default: true.
+   */
+  readonly registerAccelerator?: boolean;
   /** Default: true. */
   readonly enabled?: boolean;
   /** Default: true. */
