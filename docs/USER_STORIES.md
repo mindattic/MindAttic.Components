@@ -464,14 +464,14 @@ _Nothing recorded yet._
 | M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
 | M.COMP-T442 | 2026-12-07 | feature | open | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | — |
 | M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
-| M.COMP-T444 | 2026-12-07 | feature | open | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | — |
+| M.COMP-T444 | 2026-12-07 | feature | closed | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | children done |
 | M.COMP-T445 | 2026-12-07 | feature | closed | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | d0891c2 |
 | M.COMP-T446 | 2026-12-07 | feature | wont-do | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | Duplicate of M.COMP-T447: filed twice when the ticket database timed out (planner pass M.COMP-T420) |
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
-| M.COMP-T448 | 2026-12-07 | feature | open | Playwright electronApp and window fixtures with isolated folders and failure artifacts | — |
+| M.COMP-T448 | 2026-12-07 | feature | closed | Playwright electronApp and window fixtures with isolated folders and failure artifacts | 18ecf71 |
 | M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
 | M.COMP-T450 | 2026-12-07 | feature | open | One Chart wrapper draws line, area, bar and sparkline series from tokens, streams points and marks thresholds | — |
-| M.COMP-T451 | 2026-12-07 | feature | open | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | — |
+| M.COMP-T451 | 2026-12-07 | feature | closed | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | b48db7b |
 | M.COMP-T452 | 2026-12-07 | feature | open | Gallery package with createApp, a Node-host demo backend and a defineApp renderer with a Home page | — |
 | M.COMP-T453 | 2026-12-07 | feature | open | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | — |
 | M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
@@ -514,5 +514,6 @@ _Nothing recorded yet._
 | M.COMP-T491 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractParamsAreChecked — Assert.That((int)error["code"]!, Is.EqualTo(JsonRpcErrorCodes.InvalidParams)) Expected: -32602 But was: -32603 (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T492 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractCallReturnsItsTypedResult — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T493 | 2026-12-07 | feature | open | Membrane of Electron kit: a scaffolded app on every kit package works end to end | — |
-| M.COMP-T494 | 2026-12-07 | chore | open | Publish MindAttic.Components.Electron.Host 2.0.0 to C:\LocalNuGet with the binder fix and lifecycle options | — |
+| M.COMP-T494 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 2.0.0 to C:\LocalNuGet with the binder fix and lifecycle options | 3a4a072 |
 | M.COMP-T495 | 2026-12-07 | feature | open | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | — |
+| M.COMP-T496 | 2026-12-07 | feature | open | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | — |
