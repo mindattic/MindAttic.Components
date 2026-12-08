@@ -353,7 +353,7 @@ _Nothing recorded yet._
 | M.COMP-T330 | 2026-12-07 | feature | closed | The client reconnects with capped jittered backoff, resumes subscriptions from their last seq, and exposes an observable connection state | 21a1e3b |
 | M.COMP-T331 | 2026-12-07 | feature | open | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | — |
 | M.COMP-T332 | 2026-12-07 | feature | open | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | — |
-| M.COMP-T333 | 2026-12-07 | feature | open | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | — |
+| M.COMP-T333 | 2026-12-07 | feature | closed | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | 8d1e84d |
 | M.COMP-T334 | 2026-12-07 | feature | open | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | — |
 | M.COMP-T335 | 2026-12-07 | feature | open | An app with no .NET backend registers methods, state and events in the main process under the same protocol | — |
 | M.COMP-T336 | 2026-12-07 | feature | open | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | — |
@@ -470,3 +470,5 @@ _Nothing recorded yet._
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T448 | 2026-12-07 | feature | open | Playwright electronApp and window fixtures with isolated folders and failure artifacts | — |
 | M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
+| M.COMP-T450 | 2026-12-07 | feature | open | One Chart wrapper draws line, area, bar and sparkline series from tokens, streams points and marks thresholds | — |
+| M.COMP-T451 | 2026-12-07 | feature | open | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | — |
