@@ -490,7 +490,7 @@ _Nothing recorded yet._
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
 | M.COMP-T468 | 2026-12-07 | feature | closed | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | 4c97306 |
 | M.COMP-T469 | 2026-12-07 | feature | closed | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | children done |
-| M.COMP-T470 | 2026-12-07 | feature | open | Gallery Notifications, Grids and Docking pages | — |
+| M.COMP-T470 | 2026-12-07 | feature | closed | Gallery Notifications, Grids and Docking pages | 1f520a4 |
 | M.COMP-T471 | 2026-12-07 | feature | closed | DockLayout over a JSON layout tree with splits, tab groups, saved layout and reset | e70c3b0 |
 | M.COMP-T472 | 2026-12-07 | feature | closed | Drag a pane to drop targets to dock it beside or into another group | 016c6a2 |
 | M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
