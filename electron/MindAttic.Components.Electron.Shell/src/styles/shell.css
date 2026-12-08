@@ -1,0 +1,119 @@
+/* The Shell's standard layout: title bar, sidebar and page area with panels, status bar; on the --ma-* tokens. */
+.ma-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ma-surface);
+  color: var(--ma-text);
+}
+
+.ma-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.ma-shell__body > .ma-splitter,
+.ma-shell__body > .ma-shell__page-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ma-shell__page-area,
+.ma-shell__page {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ma-shell-split--closed > .ma-splitter__pane:first-child {
+  flex-basis: 100% !important;
+}
+
+.ma-shell-split--closed > :not(:first-child) {
+  display: none;
+}
+
+.ma-shell-nav__list {
+  margin: 0;
+  padding: var(--ma-space-1) 0;
+  list-style: none;
+}
+
+.ma-shell-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  min-height: 32px;
+  margin: 0 var(--ma-space-1);
+  padding: 0 var(--ma-space-3);
+  border-radius: var(--ma-radius-sm);
+  color: var(--ma-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ma-shell-nav__link:hover {
+  background: var(--ma-hover);
+}
+
+.ma-shell-nav__link:focus-visible {
+  outline: none;
+  box-shadow: var(--ma-focus-ring);
+}
+
+.ma-shell-nav__link--active {
+  background: var(--ma-hover-strong);
+  box-shadow: inset 3px 0 0 var(--ma-accent);
+}
+
+.ma-shell-nav__icon {
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+
+.ma-shell-nav__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ma-sidebar--collapsed .ma-shell-nav__label {
+  display: none;
+}
+
+.ma-shell-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--ma-chrome);
+}
+
+.ma-shell-panel__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-height: 32px;
+  padding: 0 var(--ma-space-1) 0 var(--ma-space-3);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.ma-shell-panel__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--ma-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-shell-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

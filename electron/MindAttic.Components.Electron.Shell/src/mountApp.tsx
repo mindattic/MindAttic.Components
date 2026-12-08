@@ -11,7 +11,8 @@ import {
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { AppDefinition } from "./defineApp.js";
-import { PageView, Router } from "./routing/router.js";
+import { AppFrame } from "./layout/AppFrame.js";
+import { Router } from "./routing/router.js";
 import { ShellContext } from "./ShellContext.js";
 
 export interface ShellOptions {
@@ -27,18 +28,18 @@ export interface ShellOptions {
 
 export interface ShellRootProps extends ShellOptions {
   readonly app: AppDefinition;
-  /** What fills the window. */
+  /** What fills the window. Default <AppFrame />. */
   readonly children?: ReactNode;
 }
 
 /**
  * The app inside KitProvider, (unless bridge is false) BridgeProvider and the hash Router, with DialogHost and ToastHost
- * mounted once. Children default to the routed PageView.
+ * mounted once. Children default to the standard layout, AppFrame; import "@mindattic/electron-shell/styles.css" once.
  */
 export function ShellRoot({ app, bridge, contract, defaultTheme, deepLinks, children }: ShellRootProps) {
   const content = (
     <ShellContext value={app}>
-      <Router deepLinks={deepLinks}>{children ?? <PageView />}</Router>
+      <Router deepLinks={deepLinks}>{children ?? <AppFrame />}</Router>
       <DialogHost />
       <ToastHost />
     </ShellContext>
