@@ -377,7 +377,7 @@ _Nothing recorded yet._
 | M.COMP-T354 | 2026-12-07 | feature | closed | AddContract<TMethods>() maps a generated methods interface onto the registry by its [HostMethod] names | 5198c9e |
 | M.COMP-T355 | 2026-12-07 | feature | closed | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | 9aaab36 |
 | M.COMP-T356 | 2026-12-07 | feature | closed | Membrane of .NET Electron host: its stories work together end to end | children done |
-| M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
+| M.COMP-T357 | 2026-12-07 | feature | closed | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | children done |
 | M.COMP-T358 | 2026-12-07 | feature | closed | createApp gives one instance, a locked-down window and restored window state with no app code | children done |
 | M.COMP-T359 | 2026-12-07 | feature | closed | @mindattic/electron-main exports createApp with single-instance lock, app:// file protocol, dev URL support and the Bridge relay wired to the preload | 75f0e56 |
 | M.COMP-T360 | 2026-12-07 | feature | closed | Every window gets the kit's webPreferences, CSP header, navigation and new-window lockdown and a deny-by-default permission handler | 7e2e211 |
@@ -391,7 +391,7 @@ _Nothing recorded yet._
 | M.COMP-T368 | 2026-12-07 | feature | closed | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | 6ae42b7 |
 | M.COMP-T369 | 2026-12-07 | feature | closed | Main and renderer logs and crashes are recorded locally with no secrets | 8e8b556 |
 | M.COMP-T370 | 2026-12-07 | feature | closed | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | 8e8b556 |
-| M.COMP-T371 | 2026-12-07 | feature | open | Membrane of Electron main-process kit: its stories work together end to end | — |
+| M.COMP-T371 | 2026-12-07 | feature | closed | Membrane of Electron main-process kit: its stories work together end to end | children done |
 | M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
 | M.COMP-T373 | 2026-12-07 | feature | closed | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | children done |
 | M.COMP-T374 | 2026-12-07 | chore | closed | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | 1f21ff7 |
@@ -544,7 +544,7 @@ _Nothing recorded yet._
 | M.COMP-T521 | 2026-12-08 | feature | closed | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | 1bcaf71 |
 | M.COMP-T522 | 2026-12-08 | feature | closed | electronShell enables secondary windows, zoom, notifications and dropped paths from the preload | 864b786 |
 | M.COMP-T523 | 2026-12-08 | feature | closed | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | 9f30edb |
-| M.COMP-T524 | 2026-12-08 | feature | open | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | — |
+| M.COMP-T524 | 2026-12-08 | feature | closed | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | 246f867 |
 | M.COMP-T525 | 2026-12-08 | feature | open | Top-level areas switched by a tab strip, keep-alive pages, and AppFrame slots through mountApp | — |
 | M.COMP-T526 | 2026-12-08 | feature | open | defineApp({ areas }) with per-area pages, panels and sidebar, switched by a top tab strip | — |
 | M.COMP-T527 | 2026-12-08 | feature | open | Keep-alive pages and areas, and mountApp frame slots such as sidebarFooter | — |
