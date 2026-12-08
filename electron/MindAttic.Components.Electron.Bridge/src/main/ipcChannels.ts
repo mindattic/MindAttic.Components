@@ -1,0 +1,67 @@
+/**
+ * Every IPC channel the preload may use: nothing else crosses from the renderer to Main. This module imports nothing,
+ * so the sandboxed preload can bundle it.
+ *
+ * Bridge channels are served by `attachSocketRelay`. Window, dialog and app channels are served by Main
+ * (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes in `src/preload/api.ts`.
+ */
+export const IpcChannel = {
+  /** invoke() → connection id: open a relay connection for the calling window (closes its previous one). */
+  bridgeOpen: 'mindattic:bridge:open',
+  /** send(id, text): one frame from the renderer to the host. */
+  bridgeSend: 'mindattic:bridge:send',
+  /** send(id, code, reason): the renderer closes its connection. */
+  bridgeClose: 'mindattic:bridge:close',
+  /** Main → renderer (id, text): one frame from the host. */
+  bridgeMessage: 'mindattic:bridge:message',
+  /** Main → renderer (id, code, reason): the connection closed. */
+  bridgeClosed: 'mindattic:bridge:closed',
+
+  /** invoke(): minimize the calling window. */
+  windowMinimize: 'mindattic:window:minimize',
+  /** invoke() → boolean: maximize or restore the calling window; answers whether it is now maximized. */
+  windowToggleMaximize: 'mindattic:window:toggleMaximize',
+  /** invoke(): close the calling window. */
+  windowClose: 'mindattic:window:close',
+  /** invoke() → boolean: whether the calling window is maximized. */
+  windowIsMaximized: 'mindattic:window:isMaximized',
+  /** Main → renderer (maximized: boolean): sent when the window is maximized or restored. */
+  windowMaximizedChanged: 'mindattic:window:maximizedChanged',
+
+  /** invoke(OpenFileOptions) → string[]: the chosen paths, empty when cancelled. */
+  dialogOpenFile: 'mindattic:dialog:openFile',
+  /** invoke(SaveFileOptions) → string | null: the chosen path, null when cancelled. */
+  dialogSaveFile: 'mindattic:dialog:saveFile',
+  /** invoke(MessageBoxOptions) → number: the index of the button pressed. */
+  dialogMessage: 'mindattic:dialog:message',
+
+  /** invoke() → AppInfo. */
+  appInfo: 'mindattic:app:info',
+  /** invoke(): quit the app. */
+  appQuit: 'mindattic:app:quit',
+} as const;
+
+export type IpcChannelName = (typeof IpcChannel)[keyof typeof IpcChannel];
+
+/** The channels a renderer may invoke or send on. */
+export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
+  IpcChannel.bridgeOpen,
+  IpcChannel.bridgeSend,
+  IpcChannel.bridgeClose,
+  IpcChannel.windowMinimize,
+  IpcChannel.windowToggleMaximize,
+  IpcChannel.windowClose,
+  IpcChannel.windowIsMaximized,
+  IpcChannel.dialogOpenFile,
+  IpcChannel.dialogSaveFile,
+  IpcChannel.dialogMessage,
+  IpcChannel.appInfo,
+  IpcChannel.appQuit,
+];
+
+/** The channels Main sends to a renderer. */
+export const MAIN_TO_RENDERER_CHANNELS: readonly IpcChannelName[] = [
+  IpcChannel.bridgeMessage,
+  IpcChannel.bridgeClosed,
+  IpcChannel.windowMaximizedChanged,
+];
