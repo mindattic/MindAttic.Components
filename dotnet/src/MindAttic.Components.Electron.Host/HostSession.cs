@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
@@ -25,6 +26,7 @@ public sealed class HostSession
     private readonly JsonRpcDispatcher _dispatcher;
     private readonly Channel<Outbound> _outbox = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _closed = new();
+    private readonly ConcurrentDictionary<string, byte> _subscriptions = new(StringComparer.Ordinal);
     private int _closeSent;
 
     /// <summary>Creates a session over an accepted socket.</summary>
@@ -60,6 +62,13 @@ public sealed class HostSession
 
     /// <summary>True when both sides list <paramref name="capability"/>.</summary>
     public bool Has(string capability) => Capabilities.Contains(capability);
+
+    /// <summary>True when this session receives pushes for <paramref name="path"/>.</summary>
+    public bool IsSubscribed(string path) => _subscriptions.ContainsKey(path);
+
+    internal void Subscribe(string path) => _subscriptions.TryAdd(path, 0);
+
+    internal void Unsubscribe(string path) => _subscriptions.TryRemove(path, out _);
 
     /// <summary>Queues one JSON-RPC message for this client.</summary>
     public void Send(JsonNode message) => _outbox.Writer.TryWrite(new Outbound(message.ToJsonString(), null, null));

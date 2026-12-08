@@ -36,6 +36,8 @@ public static class ElectronHostExtensions
         builder.Services.AddHostedService<DiscoveryFileService>();
         builder.Services.AddSingleton<HostSessions>();
         builder.Services.AddSingleton<MethodRegistry>();
+        builder.Services.AddSingleton<StateStore>();
+        builder.Services.AddSingleton<IElectronState>(sp => sp.GetRequiredService<StateStore>());
         return builder;
     }
 
@@ -45,6 +47,12 @@ public static class ElectronHostExtensions
         ArgumentNullException.ThrowIfNull(app);
 
         var options = app.Services.GetRequiredService<ElectronHostOptions>();
+        var services = app.Services;
+        StateMethods.Map(
+            services.GetRequiredService<MethodRegistry>(),
+            services.GetRequiredService<StateStore>(),
+            services.GetRequiredService<IElectronHostInfo>());
+
         app.UseWebSockets();
         HostSocketEndpoint.Map(app, options);
         return app;
