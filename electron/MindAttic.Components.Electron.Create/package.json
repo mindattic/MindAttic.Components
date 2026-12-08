@@ -1,0 +1,16 @@
+{
+  "name": "@mindattic/create-electron-app",
+  "version": "1.0.0",
+  "description": "npm create @mindattic/electron-app <App>: scaffolds a MindAttic Electron app on the kit (main on createApp, the Bridge preload, a renderer on defineApp, the contract) that builds with mindattic-electron.",
+  "type": "module",
+  "bin": {
+    "create-electron-app": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=24"
+  }
+}
