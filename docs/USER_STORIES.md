@@ -335,8 +335,8 @@ _Nothing recorded yet._
 | M.COMP-T312 | 2026-12-07 | chore | closed | electron/ becomes one npm workspace with a strict TypeScript base and an empty @mindattic/electron-tokens package, and `npm run build` succeeds at electron/ | 74721133636b99570bc27dcb6b1d8d65874cb9f9 |
 | M.COMP-T313 | 2026-12-07 | chore | closed | A small .NET tool writes MaPalette Dark and Light to palette.json so the Electron kit reads its colours from the one C# source | 53390f5 |
 | M.COMP-T314 | 2026-12-07 | feature | closed | The Tokens build turns palette.json into palette.css and a typed TokenName union | ce7f18a |
-| M.COMP-T315 | 2026-12-07 | feature | open | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | — |
-| M.COMP-T316 | 2026-12-07 | feature | open | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | — |
+| M.COMP-T315 | 2026-12-07 | feature | closed | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | children done |
+| M.COMP-T316 | 2026-12-07 | feature | closed | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | f22d792 |
 | M.COMP-T317 | 2026-12-07 | feature | open | Every web package theme and high contrast is a token set an app can switch to at runtime | — |
 | M.COMP-T318 | 2026-12-07 | feature | open | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | — |
 | M.COMP-T319 | 2026-12-07 | feature | open | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | — |
@@ -345,7 +345,7 @@ _Nothing recorded yet._
 | M.COMP-T322 | 2026-12-07 | feature | closed | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | children done |
 | M.COMP-T323 | 2026-12-07 | docs | closed | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | f03f1f1 |
 | M.COMP-T324 | 2026-12-07 | feature | open | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | — |
-| M.COMP-T325 | 2026-12-07 | feature | open | The @mindattic/electron-bridge package exists with TypeScript types for every PROTOCOL.md message, code and capability | — |
+| M.COMP-T325 | 2026-12-07 | feature | closed | The @mindattic/electron-bridge package exists with TypeScript types for every PROTOCOL.md message, code and capability | 5d530a8 |
 | M.COMP-T326 | 2026-12-07 | feature | open | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | — |
 | M.COMP-T327 | 2026-12-07 | feature | open | The renderer holds a live mirror of backend state from a snapshot plus JSON Patch updates, and receives named events | — |
 | M.COMP-T328 | 2026-12-07 | feature | open | StateMirror subscribes to paths, applies RFC 6902 patches by sequence with snapshot fallback, and an events emitter delivers named events | — |
