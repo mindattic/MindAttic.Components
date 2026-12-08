@@ -344,9 +344,9 @@ _Nothing recorded yet._
 | M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
 | M.COMP-T322 | 2026-12-07 | feature | closed | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | children done |
 | M.COMP-T323 | 2026-12-07 | docs | closed | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | f03f1f1 |
-| M.COMP-T324 | 2026-12-07 | feature | open | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | — |
+| M.COMP-T324 | 2026-12-07 | feature | closed | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | children done |
 | M.COMP-T325 | 2026-12-07 | feature | closed | The @mindattic/electron-bridge package exists with TypeScript types for every PROTOCOL.md message, code and capability | 5d530a8 |
-| M.COMP-T326 | 2026-12-07 | feature | open | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | — |
+| M.COMP-T326 | 2026-12-07 | feature | closed | BridgeClient performs hello, sends calls with per-call timeouts and AbortSignal cancellation, and rejects pending calls on close | b9bac6a |
 | M.COMP-T327 | 2026-12-07 | feature | open | The renderer holds a live mirror of backend state from a snapshot plus JSON Patch updates, and receives named events | — |
 | M.COMP-T328 | 2026-12-07 | feature | open | StateMirror subscribes to paths, applies RFC 6902 patches by sequence with snapshot fallback, and an events emitter delivers named events | — |
 | M.COMP-T329 | 2026-12-07 | feature | open | When the backend restarts or the socket drops, the client reconnects with backoff and resumes from its last sequence | — |
@@ -396,7 +396,7 @@ _Nothing recorded yet._
 | M.COMP-T373 | 2026-12-07 | feature | closed | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | children done |
 | M.COMP-T374 | 2026-12-07 | chore | closed | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | 1f21ff7 |
 | M.COMP-T375 | 2026-12-07 | feature | open | Apps bundle and run in dev with the kit's Vite presets and one CLI | — |
-| M.COMP-T376 | 2026-12-07 | feature | open | Vite presets build main (node), preload (single sandbox-safe file) and renderer (React, CSP-friendly) for any app | — |
+| M.COMP-T376 | 2026-12-07 | feature | closed | Vite presets build main (node), preload (single sandbox-safe file) and renderer (React, CSP-friendly) for any app | 79406e9 |
 | M.COMP-T377 | 2026-12-07 | feature | open | The mindattic-electron CLI runs build and dev: Vite dev server, Electron launch, main restart on change | — |
 | M.COMP-T378 | 2026-12-07 | feature | open | Release builds <App>.Electron.exe into a flat folder /release copies beside the old UI | — |
 | M.COMP-T379 | 2026-12-07 | feature | open | An electron-builder preset produces an unpacked <App>.Electron.exe with asar, icon and the repo's whole-number version | — |
@@ -450,3 +450,5 @@ _Nothing recorded yet._
 | M.COMP-T427 | 2026-12-07 | feature | open | Appearance section with a live ThemePicker, a Change theme command and the saved theme restored before first paint | — |
 | M.COMP-T428 | 2026-12-07 | feature | open | Every app gets an About page with its name, version, kit, Electron and backend versions and copyable diagnostics | — |
 | M.COMP-T429 | 2026-12-07 | feature | open | AboutPage with app, backend, protocol, Electron and kit versions and Copy diagnostics, under Help and the palette | — |
+| M.COMP-T430 | 2026-12-07 | feature | open | A banner shows while the backend is connecting, reconnecting or down, offers retry and clears itself on resume | — |
+| M.COMP-T431 | 2026-12-07 | feature | open | ConnectionBanner for connecting, reconnecting and down states with Retry, mounted by AppFrame | — |
