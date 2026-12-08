@@ -369,7 +369,7 @@ _Nothing recorded yet._
 | M.COMP-T346 | 2026-12-07 | feature | closed | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | e52539c |
 | M.COMP-T347 | 2026-12-07 | feature | closed | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | f993b12 |
 | M.COMP-T348 | 2026-12-07 | feature | open | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | — |
-| M.COMP-T349 | 2026-12-07 | feature | open | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | — |
+| M.COMP-T349 | 2026-12-07 | feature | closed | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | 322fe4b |
 | M.COMP-T350 | 2026-12-07 | feature | open | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | — |
 | M.COMP-T351 | 2026-12-07 | feature | open | The host logs into MindAttic.Log and shuts down gracefully on request or signal | — |
 | M.COMP-T352 | 2026-12-07 | feature | open | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | — |
