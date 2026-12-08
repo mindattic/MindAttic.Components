@@ -448,8 +448,8 @@ _Nothing recorded yet._
 | M.COMP-T425 | 2026-12-07 | feature | closed | Settings contributions become a Settings page with typed fields, and a theme picker switches the app theme live and remembers it | children done |
 | M.COMP-T426 | 2026-12-07 | feature | closed | SettingsPage from settings contributions with typed fields, search, validation, local or backend storage and useSetting | 05578f6 |
 | M.COMP-T427 | 2026-12-07 | feature | closed | Appearance section with a live ThemePicker, a Change theme command and the saved theme restored before first paint | 1da0054 |
-| M.COMP-T428 | 2026-12-07 | feature | open | Every app gets an About page with its name, version, kit, Electron and backend versions and copyable diagnostics | — |
-| M.COMP-T429 | 2026-12-07 | feature | open | AboutPage with app, backend, protocol, Electron and kit versions and Copy diagnostics, under Help and the palette | — |
+| M.COMP-T428 | 2026-12-07 | feature | closed | Every app gets an About page with its name, version, kit, Electron and backend versions and copyable diagnostics | children done |
+| M.COMP-T429 | 2026-12-07 | feature | closed | AboutPage with app, backend, protocol, Electron and kit versions and Copy diagnostics, under Help and the palette | 2a55ae1 |
 | M.COMP-T430 | 2026-12-07 | feature | open | A banner shows while the backend is connecting, reconnecting or down, offers retry and clears itself on resume | — |
 | M.COMP-T431 | 2026-12-07 | feature | open | ConnectionBanner for connecting, reconnecting and down states with Retry, mounted by AppFrame | — |
 | M.COMP-T432 | 2026-12-07 | feature | open | @mindattic/electron-react rich controls: MarkdownView, Terminal, Charts, NotificationCenter, DataGrid, PropertyGrid and dockable panes under the ./rich entry | — |
