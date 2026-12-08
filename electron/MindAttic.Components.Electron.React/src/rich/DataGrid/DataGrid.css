@@ -1,0 +1,148 @@
+/* DataGrid: a header strip (sort buttons and filter boxes) over a virtualized body, both laid out on the same column
+   template; the header follows the body's horizontal scroll. Rows take the list hover and the accent bar when
+   selected, as ListView and LogView do; the active cell shows the focus ring while the grid has focus. */
+.ma-datagrid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-datagrid:focus-visible {
+  outline: var(--ma-focus-ring);
+}
+
+.ma-datagrid__head {
+  flex: none;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ma-control-border);
+  background: var(--ma-chrome);
+}
+
+.ma-datagrid__header-row {
+  display: grid;
+}
+
+.ma-datagrid__header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--ma-space-2);
+  min-width: 0;
+  padding: var(--ma-space-2) var(--ma-space-3);
+  border-right: 1px solid var(--ma-chrome-border);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-datagrid__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ma-space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.ma-datagrid__sort:hover {
+  color: var(--ma-accent);
+}
+
+.ma-datagrid__cell--end .ma-datagrid__sort {
+  flex-direction: row-reverse;
+}
+
+.ma-datagrid__header-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-datagrid__sort-icon {
+  flex: none;
+  color: var(--ma-accent);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-datagrid__filter {
+  min-height: 0;
+  font-weight: normal;
+}
+
+.ma-datagrid__viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ma-datagrid__body {
+  position: relative;
+}
+
+.ma-datagrid__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  align-items: center;
+  border-bottom: 1px solid var(--ma-chrome-border);
+  cursor: default;
+  user-select: none;
+}
+
+.ma-datagrid__row:hover {
+  background: var(--ma-hover);
+}
+
+.ma-datagrid__row--selected,
+.ma-datagrid__row--selected:hover {
+  background: var(--ma-hover-strong);
+  box-shadow: inset 3px 0 0 var(--ma-accent);
+}
+
+.ma-datagrid__cell {
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--ma-space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-datagrid__cell--end {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-datagrid__cell--center {
+  text-align: center;
+}
+
+.ma-datagrid:focus-visible .ma-datagrid__cell--active,
+.ma-datagrid:focus .ma-datagrid__cell--active {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-datagrid__check {
+  color: var(--ma-accent);
+}
+
+.ma-datagrid__empty {
+  padding: var(--ma-space-8);
+  color: var(--ma-muted);
+  text-align: center;
+}

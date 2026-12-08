@@ -112,3 +112,19 @@ export {
   type ClosedPane,
   type DockLayoutState,
 } from "./Dock/layoutModel.js";
+export { DataGrid, type DataGridProps } from "./DataGrid/DataGrid.js";
+export {
+  cellValue,
+  formatCell,
+  compareCells,
+  type DataGridColumn,
+  type DataGridColumnType,
+} from "./DataGrid/columns.js";
+export {
+  nextSort,
+  matchesCellFilter,
+  sortFilterRows,
+  type DataGridSort,
+  type DataGridFilters,
+  type SortDirection,
+} from "./DataGrid/sortFilter.js";
