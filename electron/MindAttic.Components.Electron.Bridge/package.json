@@ -31,6 +31,7 @@
     }
   },
   "files": [
+    "bin",
     "dist",
     "protocol",
     "types"
@@ -53,5 +54,11 @@
     "electron": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "esbuild": "0.28.2"
+  },
+  "bin": {
+    "mindattic-contract": "./bin/mindattic-contract.mjs"
   }
 }

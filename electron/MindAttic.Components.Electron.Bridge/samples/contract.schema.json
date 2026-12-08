@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mindattic:contract:Echo",
+  "title": "Echo contract",
+  "methods": {
+    "echo.say": {
+      "description": "Echoes the text back as a message and appends it to the history.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "repeat": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC time."
+          },
+          "repeat": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "level",
+          "sentAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "echo.history.clear": {
+      "timeoutMs": 5000,
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "cleared": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cleared"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "echo.stats.get": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "since"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "byLevel": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "version": {
+            "const": 1
+          }
+        },
+        "required": [
+          "total",
+          "byLevel",
+          "ratio",
+          "ok",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "state": {
+    "echo.history": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "warning",
+                  "error"
+                ]
+              },
+              "sentAt": {
+                "type": "string",
+                "description": "ISO 8601 UTC time."
+              },
+              "repeat": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "level",
+              "sentAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "count",
+        "messages"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "events": {
+    "said": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
