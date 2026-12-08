@@ -505,7 +505,7 @@ _Nothing recorded yet._
 | M.COMP-T482 | 2026-12-07 | feature | open | LogView streaming: bounded append buffer, follow-tail and a useLogStream hook over the Bridge | — |
 | M.COMP-T483 | 2026-12-07 | feature | open | LogView: a virtualized log list with level colouring, controlled filters and row selection | — |
 | M.COMP-T484 | 2026-12-07 | feature | open | The host exits when idle, runs one instance per app, logs with a component and keeps app loggers, and serves the socket path its discovery file names | — |
-| M.COMP-T485 | 2026-12-07 | feature | open | HostSessions raises SessionsChanged and IdleExitAfter shuts an idle host down | — |
+| M.COMP-T485 | 2026-12-07 | feature | closed | HostSessions raises SessionsChanged and IdleExitAfter shuts an idle host down | 7bf9fab |
 | M.COMP-T486 | 2026-12-07 | feature | open | ElectronHostOptions.SingleInstance keeps one host per app and user | — |
 | M.COMP-T487 | 2026-12-07 | feature | open | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | — |
 | M.COMP-T488 | 2026-12-07 | fix | open | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(parse-error) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | main@ea2b0d6 |
