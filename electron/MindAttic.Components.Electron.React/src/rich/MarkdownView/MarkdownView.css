@@ -1,0 +1,163 @@
+/* MarkdownView: rendered markdown on the surface, text in MaText, links in MaLink, code on MaChrome. */
+.ma-md {
+  min-width: 0;
+  color: var(--ma-text);
+  font-family: var(--ma-font-family);
+  font-size: var(--ma-text-base);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ma-md > :first-child {
+  margin-top: 0;
+}
+
+.ma-md > :last-child {
+  margin-bottom: 0;
+}
+
+.ma-md p,
+.ma-md ul,
+.ma-md ol,
+.ma-md blockquote,
+.ma-md .ma-md__pre,
+.ma-md .ma-md__table-wrap {
+  margin: 0 0 var(--ma-space-5);
+}
+
+.ma-md h1,
+.ma-md h2,
+.ma-md h3,
+.ma-md h4,
+.ma-md h5,
+.ma-md h6 {
+  margin: var(--ma-space-8) 0 var(--ma-space-4);
+  font-weight: var(--ma-font-weight-semibold);
+  line-height: 1.25;
+}
+
+.ma-md h1 {
+  font-size: var(--ma-text-stat);
+}
+
+.ma-md h2 {
+  font-size: var(--ma-text-title);
+}
+
+.ma-md h3 {
+  font-size: var(--ma-text-heading);
+}
+
+.ma-md h4 {
+  font-size: var(--ma-text-lg);
+}
+
+.ma-md h5,
+.ma-md h6 {
+  font-size: var(--ma-text-md);
+}
+
+.ma-md h6 {
+  color: var(--ma-muted);
+}
+
+.ma-md ul,
+.ma-md ol {
+  padding-left: var(--ma-space-10);
+}
+
+.ma-md li > ul,
+.ma-md li > ol,
+.ma-md li > p {
+  margin-bottom: var(--ma-space-2);
+}
+
+.ma-md .ma-md__task {
+  list-style: none;
+}
+
+.ma-md .ma-md__check {
+  margin: 0 var(--ma-space-3) 0 calc(-1 * var(--ma-space-8));
+  vertical-align: middle;
+  accent-color: var(--ma-accent);
+}
+
+.ma-md blockquote {
+  padding: 0 var(--ma-space-5);
+  border-left: 3px solid var(--ma-chrome-border);
+  color: var(--ma-muted);
+}
+
+.ma-md .ma-md__link {
+  color: var(--ma-link, var(--ma-accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ma-md .ma-md__link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.ma-md .ma-md__link:focus-visible {
+  border-radius: var(--ma-radius-xs);
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
+}
+
+.ma-md .ma-md__inline-code,
+.ma-md .ma-md__code {
+  font-family: var(--ma-font-mono, ui-monospace, "Cascadia Mono", Consolas, monospace);
+  font-size: 0.9em;
+}
+
+.ma-md .ma-md__inline-code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-chrome);
+}
+
+.ma-md .ma-md__pre {
+  overflow: auto;
+  padding: var(--ma-space-5);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-chrome);
+  line-height: 1.45;
+}
+
+.ma-md .ma-md__code {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.ma-md .ma-md__table-wrap {
+  overflow-x: auto;
+}
+
+.ma-md .ma-md__table {
+  border-collapse: collapse;
+}
+
+.ma-md th,
+.ma-md td {
+  padding: var(--ma-space-2) var(--ma-space-5);
+  border: 1px solid var(--ma-chrome-border);
+  text-align: left;
+}
+
+.ma-md th {
+  background: var(--ma-chrome);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-md .ma-md__rule {
+  height: 1px;
+  margin: var(--ma-space-8) 0;
+  border: 0;
+  background: var(--ma-chrome-border);
+}
+
+.ma-md .ma-md__img {
+  max-width: 100%;
+}

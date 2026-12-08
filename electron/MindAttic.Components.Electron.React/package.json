@@ -10,6 +10,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./rich": {
+      "types": "./dist/rich/index.d.ts",
+      "import": "./dist/rich/index.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "files": [
@@ -24,7 +28,9 @@
   },
   "dependencies": {
     "@mindattic/electron-bridge": "1.0.0",
-    "@mindattic/electron-tokens": "1.0.0"
+    "@mindattic/electron-tokens": "1.0.0",
+    "markdown-it": "14.3.3",
+    "uplot": "1.6.32"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -32,6 +38,7 @@
   },
   "devDependencies": {
     "@mindattic/electron-build": "1.0.0",
+    "@types/markdown-it": "14.2.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
