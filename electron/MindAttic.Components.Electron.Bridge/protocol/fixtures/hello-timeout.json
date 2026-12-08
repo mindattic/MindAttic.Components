@@ -1,0 +1,13 @@
+{
+  "name": "hello-timeout",
+  "description": "The client opens the socket and sends nothing; after the hello timeout (10 s) the host closes with 4408.",
+  "frames": [
+    {
+      "from": "server",
+      "close": {
+        "code": 4408,
+        "reason": "hello timeout"
+      }
+    }
+  ]
+}

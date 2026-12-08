@@ -1,0 +1,73 @@
+{
+  "name": "event",
+  "description": "A named event is a notification whose method is \"event.\" + the name; params is the payload. Events are not sequenced or replayed.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1,
+          "minProtocolVersion": 1,
+          "host": "Gallery.UiHost",
+          "hostVersion": "1.0.0",
+          "pid": 4242,
+          "sessionId": "s-0001",
+          "epoch": "e7f3a9c1",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "event.toast",
+        "params": {
+          "level": "info",
+          "message": "Export finished."
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "event.focus",
+        "params": {
+          "itemId": "i-1"
+        }
+      }
+    }
+  ]
+}

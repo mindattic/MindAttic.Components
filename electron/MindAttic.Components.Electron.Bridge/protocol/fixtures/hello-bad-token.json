@@ -1,0 +1,35 @@
+{
+  "name": "hello-bad-token",
+  "description": "The token does not match. The host sends no response and closes with 4401.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "wrong-token",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "close": {
+        "code": 4401,
+        "reason": "unauthorized"
+      }
+    }
+  ]
+}

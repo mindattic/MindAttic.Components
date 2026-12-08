@@ -1,0 +1,562 @@
+---
+layer: contract
+status: living
+ticket: M.COMP-T323
+---
+# MindAttic.Components.Electron — Bridge protocol
+
+The wire protocol between `@mindattic/electron-bridge` (the TypeScript client) and
+`MindAttic.Components.Electron.Host` (the .NET backend). Both sides are built against this page and the golden
+fixtures in `electron/MindAttic.Components.Electron.Bridge/protocol/fixtures/` (format:
+[protocol/README.md](../../electron/MindAttic.Components.Electron.Bridge/protocol/README.md)). Every example below is
+rendered from its fixture; when the two disagree, the fixture is wrong and both are fixed in one commit.
+
+Design: [ARCHITECTURE.md](ARCHITECTURE.md) sections 2 to 4. Codes are Orchestrator's where it has them
+(M.ORCH-T3645, `MindAttic.Orchestrator/docs/electron/protocol.md`) so Orchestrator can adopt the kit unchanged.
+Orchestrator's "slice" is this page's state **path**, and its "rev" is this page's **seq**.
+
+Protocol version: **1**. Words: *client* is the Bridge client (in the Electron main process for the desktop
+transport, in the page for the browser transport); *host* is the .NET backend (`<App>.UiHost`) or a Node backend
+registered on the same contract.
+
+## 1. Transport and envelope
+
+- One WebSocket per client session, `ws://127.0.0.1:<port>/bridge` (desktop) or `wss://<app origin>/bridge`
+  (browser). The host binds loopback only (`127.0.0.1`, never `0.0.0.0`) for the desktop transport.
+- The host refuses the upgrade (HTTP 403) when the request carries an `Origin` header that is not the host's own
+  origin. The desktop client (Node, in Electron main) sends no `Origin`; a web page on some other site therefore
+  cannot reach a loopback host.
+- One JSON-RPC 2.0 message per **text** frame, UTF-8, property names camelCase. Binary frames close the socket with
+  1003. A frame over the host's size cap (default 4 MiB) closes with 1009.
+- **Request**: `{"jsonrpc":"2.0","id":<int>,"method":<string>,"params":<object>}`. `params` is always an object
+  (`{}` when empty), never an array. Client ids are integers, unique per connection, increasing from 1.
+- **Response**: `{"jsonrpc":"2.0","id":<int>,"result":<any>}` or `{"jsonrpc":"2.0","id":<int>,"error":{"code":<int>,"message":<string>,"data"?:<any>}}`.
+  Exactly one response per request id, never two.
+- **Notification**: a request without `id`. No response.
+- Direction: the client sends requests and the `$/cancel` notification; the host sends responses and notifications.
+  **The host never sends requests** in protocol 1. A client receives an unexpected request by ignoring it.
+- Batches (JSON arrays) are not supported: the host answers one error `-32600` with `id: null`. A frame that is not
+  JSON answers `-32700` with `id: null`. Neither closes the connection.
+- Keepalive: the host sends a WebSocket ping every 15 s and closes with 1011 if no pong arrives within 30 s. Browsers
+  and Node answer pings on their own; clients need no code for it.
+- Method names are dotted lower camelCase (`area.noun.verb`). The prefixes `session.`, `state.`, `host.`,
+  `event.` and `$/` are reserved for this protocol; app methods use their app's prefix (`gallery.items.rename`).
+
+<!-- fixture:batch-rejected -->
+Fixture `fixtures/batch-rejected.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> [{"jsonrpc":"2.0","id":2,"method":"gallery.items.list","params":{}},{"jsonrpc":"2.0","id":3,"method":"gallery.items.list","params":{}}]
+S-> {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Batches are not supported."}}
+```
+<!-- /fixture -->
+
+<!-- fixture:parse-error -->
+Fixture `fixtures/parse-error.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> (raw text) {"jsonrpc":"2.0","id":2,
+S-> {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error."}}
+```
+<!-- /fixture -->
+
+## 2. Token handoff
+
+No token ever reaches the renderer, a log, a command line or the discovery file.
+
+**Token format.** 32 bytes from a cryptographic RNG, base64url without padding (43 characters). **Token hash**:
+`"sha256:" + lowercase hex(SHA-256(UTF-8 bytes of the token))`. The host compares tokens in constant time.
+
+### 2.1 A backend Main starts
+
+1. Main generates a per-launch token.
+2. Main starts the backend exe with the environment variable `MINDATTIC_UIHOST_TOKEN=<token>` (and, optionally,
+   `MINDATTIC_UIHOST_PORT=<port>`; absent or `0` means the host picks a free loopback port). The token is not passed
+   as an argument, because arguments are visible to every process.
+3. The host reads the variable, removes it from its own environment so child processes do not inherit it, binds,
+   then writes the discovery file and the token file (2.3).
+4. Main waits (default 20 s) for a discovery file whose `pid` is the child's pid and whose `tokenHash` is the hash
+   of its token, then connects and sends `session.hello`.
+
+A host started without `MINDATTIC_UIHOST_TOKEN` (run by hand, by a service, by another tool) generates its own token
+the same way and writes the same files.
+
+### 2.2 A backend Main reuses
+
+1. Main reads `uihost.json`. Missing, unparsable, a `protocolVersion` range that excludes the client's version, or a
+   `pid` that is not alive: the file is stale; start a backend (2.1).
+2. Main reads `uihost.token` beside it and checks its hash equals `tokenHash`. Mismatch: stale; start a backend.
+3. Main connects to `ws://127.0.0.1:<port><path>` and sends `session.hello` with that token. A hello result means
+   reuse; a close with 4401, a refused connection or a hello timeout means stale; start a backend.
+
+### 2.3 The discovery file and the token file
+
+- `%LOCALAPPDATA%\MindAttic\<App>\uihost.json`: written by the host after it is listening. It holds the hash only.
+- `%LOCALAPPDATA%\MindAttic\<App>\uihost.token`: the token as UTF-8 text, no newline, nothing else. Its ACL is
+  protected (no inherited entries) and grants the current user only; on non-Windows the mode is `0600`.
+- Both are written atomically (write `*.tmp`, then rename over), token file first. The host deletes both on a clean
+  exit, and only if their `pid` is still its own.
+
+| `uihost.json` field | Type | Meaning |
+|---|---|---|
+| `protocolVersion` | int | the newest protocol the host speaks |
+| `minProtocolVersion` | int | the oldest protocol the host speaks |
+| `host` | string | host name, e.g. `Gallery.UiHost` |
+| `hostVersion` | string | the host build's version |
+| `pid` | int | the host process id |
+| `startedAt` | string | ISO 8601 UTC start time (guards against a reused pid) |
+| `port` | int | the loopback port |
+| `path` | string | the WebSocket path, `/bridge` |
+| `epoch` | string | the state epoch of this host start (section 5) |
+| `tokenHash` | string | `sha256:<hex>` of the token |
+
+<!-- fixture:discovery-file -->
+Fixture `fixtures/discovery-file.json`:
+
+```json
+{
+  "protocolVersion": 1,
+  "minProtocolVersion": 1,
+  "host": "Gallery.UiHost",
+  "hostVersion": "1.0.0",
+  "pid": 4242,
+  "startedAt": "2026-12-07T10:00:00Z",
+  "port": 51234,
+  "path": "/bridge",
+  "epoch": "e7f3a9c1",
+  "tokenHash": "sha256:bdd9668337ada9ea6eb5778fa176930251f17fa56cd90c0e0c87af5edfbf21eb"
+}
+```
+<!-- /fixture -->
+
+### 2.4 The renderer never sees a token (desktop)
+
+The renderer's Bridge client talks to Main over the preload's IPC channel, and Main relays frames to the socket.
+The renderer's `session.hello` carries **no `token`**; Main's relay adds `params.token` to that one frame before
+forwarding it. Every other frame passes through unchanged. A renderer that sends a `token` has it replaced.
+
+### 2.5 Browser transport
+
+The page's own ASP.NET host (the same process as the Bridge host) issues a session token:
+
+- `POST /bridge/session`, same origin, authenticated by the app's own sign-in (cookie), answered with
+  `Cache-Control: no-store` and `{"token": <string>, "expiresInSeconds": 60}`. Cross-origin requests get 403.
+- The token is single-use: it is valid for one `session.hello` within its lifetime and is then spent. A reconnect
+  asks for a new one.
+- The page connects to `wss://<same origin>/bridge` and sends the token in `session.hello` as on the desktop.
+
+<!-- fixture:browser-session-token -->
+Fixture `fixtures/browser-session-token.json`:
+
+```text
+POST /bridge/session
+Origin: https://gallery.example.test
+
+200
+Content-Type: application/json
+Cache-Control: no-store
+
+{"token":"SESSION_TOKEN_fixture_only_000000000000000","expiresInSeconds":60}
+```
+<!-- /fixture -->
+
+## 3. Hello, version and capabilities
+
+The first frame on every connection is the `session.hello` request.
+
+| `session.hello` params | Type | |
+|---|---|---|
+| `token` | string | required on the wire (added by Main's relay on the desktop transport) |
+| `protocolVersion` | int | the client's protocol version |
+| `client` | string | client name, e.g. `electron-bridge` |
+| `clientVersion` | string | client package version |
+| `capabilities` | string[] | the flags the client supports |
+
+| `session.hello` result | Type | |
+|---|---|---|
+| `protocolVersion` | int | the version this session speaks: always the client's `protocolVersion` |
+| `minProtocolVersion` | int | the oldest version the host speaks |
+| `host` | string | host name |
+| `hostVersion` | string | host build version |
+| `pid` | int | host process id |
+| `sessionId` | string | opaque id of this session, for logs |
+| `epoch` | string | the host's state epoch (section 5) |
+| `capabilities` | string[] | the flags the host supports |
+
+**Version rule.** The protocol version is one integer. It changes only for a breaking change to this page (envelope,
+hello, state rules). The host speaks every version from `minProtocolVersion` to `protocolVersion`. If the client's
+version is outside that range the host closes with **4426** and the close reason is
+`{"protocolVersion":<max>,"minProtocolVersion":<min>}`. A client that gets a result whose `protocolVersion` is not
+its own fails the connection with a version error. Additive changes never bump the version: they add a capability.
+
+**Capabilities.** A feature is used only when both sides list it; the effective set is the intersection. Unknown
+names are ignored by both sides, so an old app and a newer host (and the reverse) interoperate.
+
+| Flag | When both list it |
+|---|---|
+| `cancel` | the host honours `$/cancel` (section 4). Without it the client still times out locally but sends nothing. |
+| `state` | `state.subscribe`, `state.unsubscribe`, `state.snapshot` (section 5). |
+| `state.patch` | changes arrive as `state.patch`. Without it the host sends a full `state.snapshot` (next seq) per change. |
+| `state.resume` | `state.resume` (section 6). Without it a reconnecting client re-subscribes and gets snapshots. |
+| `events` | the host sends `event.*` notifications (section 7). Without it the host sends none. |
+| `shutdown` | `host.shutdown` is accepted (section 8). |
+
+**Close codes during hello.** The host sends no JSON-RPC response for these; it closes the socket.
+
+| Close | Name | When |
+|---|---|---|
+| 4400 | badHello | the first frame was not `session.hello`, or its params were malformed |
+| 4401 | unauthorized | wrong, missing, expired or spent token |
+| 4408 | helloTimeout | no hello within 10 s of the upgrade |
+| 4426 | protocolMismatch | the client's version is outside the host's range |
+
+After a successful hello, another `session.hello` answers `-32600`.
+
+<!-- fixture:hello -->
+Fixture `fixtures/hello.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+```
+<!-- /fixture -->
+
+<!-- fixture:hello-bad-token -->
+Fixture `fixtures/hello-bad-token.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"wrong-token","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> close 4401 "unauthorized"
+```
+<!-- /fixture -->
+
+<!-- fixture:hello-version-mismatch -->
+Fixture `fixtures/hello-version-mismatch.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":2,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> close 4426 "{\"protocolVersion\":1,\"minProtocolVersion\":1}"
+```
+<!-- /fixture -->
+
+<!-- fixture:hello-not-first -->
+Fixture `fixtures/hello-not-first.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"app.ping","params":{}}
+S-> close 4400 "expected session.hello"
+```
+<!-- /fixture -->
+
+<!-- fixture:hello-timeout -->
+Fixture `fixtures/hello-timeout.json`:
+
+```text
+S-> close 4408 "hello timeout"
+```
+<!-- /fixture -->
+
+## 4. Calls, timeouts and cancellation
+
+- An app call is a request whose method the host registered (`[HostMethod]` or `MapMethod`). `params` binds to the
+  handler's parameter object; the return value is `result` (`{}` for none).
+- **Timeouts are the client's.** Every call has one (default 30 s, overridable per call and per method in the app's
+  contract). When it passes, the client sends `$/cancel` for that id (if `cancel` is effective) and rejects the call
+  with `timeout`. The renderer never waits on the host without a timer.
+- **`$/cancel`** is a notification `{"id": <the call's id>}`. The host signals the handler's cancellation token. If
+  the handler stops, the host answers `-32800`; if it had already finished, the host sends the result it had. Either
+  way the client has already rejected the call and drops the late response. `$/cancel` for an unknown or answered id
+  is ignored.
+- A client rejects every pending call with `connectionClosed` when its socket closes; calls are never retried by the
+  Bridge (the app decides).
+
+<!-- fixture:call -->
+Fixture `fixtures/call.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"gallery.items.rename","params":{"itemId":"i-7","name":"Renamed"}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"itemId":"i-7","name":"Renamed"}}
+```
+<!-- /fixture -->
+
+<!-- fixture:call-error -->
+Fixture `fixtures/call-error.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"gallery.items.rename","params":{"itemId":"i-404","name":"x"}}
+S-> {"jsonrpc":"2.0","id":2,"error":{"code":1002,"message":"There is no item i-404.","data":{"itemId":"i-404"}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:call-unknown-method -->
+Fixture `fixtures/call-unknown-method.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"gallery.nope","params":{}}
+S-> {"jsonrpc":"2.0","id":2,"error":{"code":-32601,"message":"Unknown method gallery.nope.","data":{"method":"gallery.nope"}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:call-bad-params -->
+Fixture `fixtures/call-bad-params.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"gallery.items.rename","params":{"itemId":7}}
+S-> {"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"itemId must be a string; name is required.","data":{"fields":["itemId","name"]}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:cancel -->
+Fixture `fixtures/cancel.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"gallery.export","params":{"format":"pdf"}}
+C-> {"jsonrpc":"2.0","method":"$/cancel","params":{"id":2}}
+S-> {"jsonrpc":"2.0","id":2,"error":{"code":-32800,"message":"Cancelled."}}
+```
+<!-- /fixture -->
+
+## 5. State: subscribe, snapshot, patch
+
+The host publishes named **state paths**. A path is one or more segments of `[A-Za-z0-9_-]+` joined by `.`
+(`gallery.items`, `host`); it names a whole JSON value the host owns, not a JSON Pointer into one.
+
+- **`state.subscribe {paths: string[]}`** → `{paths: string[]}`. The host answers first, then sends one
+  `state.snapshot` per path. Subscribing to a path already subscribed is allowed and always sends a fresh snapshot;
+  this is how a client re-syncs one path. If any path is unknown the call fails with `1002` (`data.paths` lists the
+  unknown ones) and nothing is subscribed.
+- **`state.unsubscribe {paths: string[]}`** → `{}`. Pushes for those paths stop. Unknown or unsubscribed paths are
+  ignored.
+- **`state.snapshot`** notification `{path, epoch, seq, value}`: the whole value at that seq.
+- **`state.patch`** notification `{path, seq, ops}`: RFC 6902 operations (`add`, `remove`, `replace`, `move`,
+  `copy`, `test`; `path` and `from` are JSON Pointers into the value) that turn the value at `seq - 1` into the value
+  at `seq`.
+- **seq** is per path, an integer, and gapless: every change increments it by exactly 1, and a snapshot carries the
+  seq of the value it holds. Seq restarts at 1 when the host starts.
+- **epoch** is an opaque string the host generates at start (also in the hello result and the discovery file). A
+  seq is meaningful only with its epoch.
+- **Client rule.** Apply a patch only if the client holds that path at `seq - 1`. A patch with a lower seq is a
+  duplicate: drop it. A higher seq is a gap: drop it and call `state.subscribe` for that path. A patch that fails to
+  apply (a failed `test`, a missing target) is treated as a gap. Patches arriving before the first snapshot of a
+  path are dropped.
+- The host may coalesce several changes into one patch (one seq) within its batching window; it never splits one
+  change across seqs.
+
+<!-- fixture:state-subscribe -->
+Fixture `fixtures/state-subscribe.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.subscribe","params":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.items","epoch":"e7f3a9c1","seq":4,"value":{"count":1,"items":[{"id":"i-1","name":"One"}]}}}
+S-> {"jsonrpc":"2.0","method":"state.patch","params":{"path":"gallery.items","seq":5,"ops":[{"op":"add","path":"/items/-","value":{"id":"i-2","name":"Two"}},{"op":"replace","path":"/count","value":2}]}}
+S-> {"jsonrpc":"2.0","method":"state.patch","params":{"path":"gallery.items","seq":6,"ops":[{"op":"replace","path":"/items/0/name","value":"First"}]}}
+```
+<!-- /fixture -->
+
+<!-- fixture:state-subscribe-unknown-path -->
+Fixture `fixtures/state-subscribe-unknown-path.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.subscribe","params":{"paths":["gallery.nope"]}}
+S-> {"jsonrpc":"2.0","id":2,"error":{"code":1002,"message":"There is no state path gallery.nope.","data":{"paths":["gallery.nope"]}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:state-gap-resnapshot -->
+Fixture `fixtures/state-gap-resnapshot.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.subscribe","params":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.items","epoch":"e7f3a9c1","seq":6,"value":{"count":0,"items":[]}}}
+S-> {"jsonrpc":"2.0","method":"state.patch","params":{"path":"gallery.items","seq":8,"ops":[{"op":"replace","path":"/count","value":3}]}}
+C-> {"jsonrpc":"2.0","id":3,"method":"state.subscribe","params":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","id":3,"result":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.items","epoch":"e7f3a9c1","seq":8,"value":{"count":3,"items":[]}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:state-unsubscribe -->
+Fixture `fixtures/state-unsubscribe.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.subscribe","params":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.items","epoch":"e7f3a9c1","seq":1,"value":{"count":0,"items":[]}}}
+C-> {"jsonrpc":"2.0","id":3,"method":"state.unsubscribe","params":{"paths":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","id":3,"result":{}}
+```
+<!-- /fixture -->
+
+## 6. Resume after reconnect
+
+A reconnecting client opens a new socket, sends a new `session.hello` (a new token on the browser transport) and
+then, if `state.resume` is effective, sends:
+
+- **`state.resume {epoch, paths: {<path>: <last seq>}}`** → `{replayed: string[], snapshots: string[]}`. Every path
+  named is subscribed again. If `epoch` is the host's and the host still holds every patch after the client's seq
+  (its patch window, default the last 256 per path), the path is in `replayed` and the host sends the missed
+  `state.patch` notifications in order. Otherwise the path is in `snapshots` and the host sends one
+  `state.snapshot`. A different epoch puts every path in `snapshots`. Unknown paths fail the call with `1002` as in
+  `state.subscribe`.
+- The response comes first, then the notifications.
+- Without `state.resume`, the client calls `state.subscribe` for its paths and takes the snapshots.
+
+<!-- fixture:resume -->
+Fixture `fixtures/resume.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0002","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.resume","params":{"epoch":"e7f3a9c1","paths":{"gallery.items":6,"gallery.settings":2}}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"replayed":["gallery.items"],"snapshots":["gallery.settings"]}}
+S-> {"jsonrpc":"2.0","method":"state.patch","params":{"path":"gallery.items","seq":7,"ops":[{"op":"remove","path":"/items/1"},{"op":"replace","path":"/count","value":1}]}}
+S-> {"jsonrpc":"2.0","method":"state.patch","params":{"path":"gallery.items","seq":8,"ops":[{"op":"test","path":"/count","value":1},{"op":"copy","from":"/items/0","path":"/items/-"},{"op":"replace","path":"/count","value":2}]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.settings","epoch":"e7f3a9c1","seq":40,"value":{"theme":"cyberspace","density":"compact"}}}
+```
+<!-- /fixture -->
+
+<!-- fixture:resume-new-epoch -->
+Fixture `fixtures/resume-new-epoch.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":5150,"sessionId":"s-0001","epoch":"b21d4e08","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"state.resume","params":{"epoch":"e7f3a9c1","paths":{"gallery.items":8}}}
+S-> {"jsonrpc":"2.0","id":2,"result":{"replayed":[],"snapshots":["gallery.items"]}}
+S-> {"jsonrpc":"2.0","method":"state.snapshot","params":{"path":"gallery.items","epoch":"b21d4e08","seq":1,"value":{"count":1,"items":[{"id":"i-1","name":"First"}]}}}
+```
+<!-- /fixture -->
+
+## 7. Events
+
+A named event is a notification whose method is `event.<name>` (`event.toast`, `event.focus`); `params` is its
+payload object. The host sends every event to every session with `events` effective; the client filters by name.
+Events have no seq and are not replayed after a reconnect: anything that must survive a reconnect belongs in state.
+
+<!-- fixture:event -->
+Fixture `fixtures/event.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","method":"event.toast","params":{"level":"info","message":"Export finished."}}
+S-> {"jsonrpc":"2.0","method":"event.focus","params":{"itemId":"i-1"}}
+```
+<!-- /fixture -->
+
+## 8. Shutdown
+
+- **`host.shutdown {reason?: string}`** → `{}`. Requires `shutdown`. The host answers, sends
+  `host.shuttingDown {reason, restart: false}` to every other session, closes every socket with **1001**, deletes its
+  discovery and token files and exits. Main calls it on quit unless the backend outlives the UI by design.
+- **`host.shuttingDown {reason, restart}`** notification: the host is stopping on its own. It is followed by a close
+  with **1012** when `restart` is true (the client reconnects) or **1001** when false (the client goes down).
+
+<!-- fixture:shutdown -->
+Fixture `fixtures/shutdown.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+C-> {"jsonrpc":"2.0","id":2,"method":"host.shutdown","params":{"reason":"app quit"}}
+S-> {"jsonrpc":"2.0","id":2,"result":{}}
+S-> close 1001 "shutdown"
+```
+<!-- /fixture -->
+
+<!-- fixture:host-restarting -->
+Fixture `fixtures/host-restarting.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","method":"host.shuttingDown","params":{"reason":"restart","restart":true}}
+S-> close 1012 "restart"
+```
+<!-- /fixture -->
+
+## 9. Close codes
+
+| Close | Name | Sent by | Client then |
+|---|---|---|---|
+| 1000 | normal | client | stays closed (the client chose to close) |
+| 1001 | goingAway | host | down; no reconnect (host shut down, `restart: false`) |
+| 1003 | unsupportedData | host | reconnects (a client bug sent a binary frame) |
+| 1009 | tooBig | host | reconnects |
+| 1011 | keepaliveTimeout | host | reconnects |
+| 1012 | serviceRestart | host | reconnects with backoff, then resumes |
+| 4400 | badHello | host | down (a client bug) |
+| 4401 | unauthorized | host | down on the desktop (Main restarts or rediscovers the backend); on the browser, fetch a new session token once, then down |
+| 4408 | helloTimeout | host | reconnects |
+| 4426 | protocolMismatch | host | down, with a version error |
+| 4429 | tooFarBehind | host | reconnects and resumes |
+| any other, or the socket drops | | | reconnects with backoff, then resumes |
+
+<!-- fixture:too-far-behind -->
+Fixture `fixtures/too-far-behind.json`:
+
+```text
+C-> {"jsonrpc":"2.0","id":1,"method":"session.hello","params":{"token":"FIXTURE_TOKEN_not_a_secret_0123456789abcdef","protocolVersion":1,"client":"electron-bridge","clientVersion":"1.0.0","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"minProtocolVersion":1,"host":"Gallery.UiHost","hostVersion":"1.0.0","pid":4242,"sessionId":"s-0001","epoch":"e7f3a9c1","capabilities":["cancel","state","state.patch","state.resume","events","shutdown"]}}
+S-> close 4429 "send queue full"
+```
+<!-- /fixture -->
+
+## 10. Error codes
+
+`message` is plain English for the person; `data` never carries a secret, a token or a stack trace.
+
+| Code | Name | When |
+|---|---|---|
+| -32700 | parseError | the frame is not JSON (`id: null`) |
+| -32600 | invalidRequest | not a JSON-RPC request, a batch, or a second hello |
+| -32601 | methodNotFound | no handler for the method; `data.method` names it |
+| -32602 | invalidParams | params do not bind; `data.fields` names the fields |
+| -32603 | internal | the handler threw something unexpected |
+| -32800 | cancelled | `$/cancel` stopped the handler |
+| 1001 | hostUnavailable | a service behind the method is down |
+| 1002 | notFound | an id or state path does not exist |
+| 1003 | conflict | the target changed since the client's seq; `data` carries the current value |
+| 1004 | refused | a rule refused it; `message` is shown as is |
+| 1005 | busy | the target is mid-operation |
+
+Apps may define their own codes from 2000 up; -32000 to -32099 are reserved for this protocol.
+
+**Client-side errors.** The client surfaces every failure as a `BridgeError` with `code` (a name), `message`,
+`data` and `method`. Wire errors map to the names above; any other wire code is `remote` with the number in
+`rpcCode`. These names never appear on the wire:
+
+| Name | When |
+|---|---|
+| `timeout` | the call's timeout passed |
+| `cancelled` | the caller's AbortSignal fired (also the name for wire `-32800`) |
+| `notConnected` | a call was made while not connected and the caller did not opt to wait |
+| `connectionClosed` | the socket closed with the call pending |
+| `protocolMismatch` | close 4426, or a hello result with another version |
+| `unauthorized` | close 4401 |
+| `badHello` | close 4400 |
+| `capabilityMissing` | the call needs a capability that is not effective |

@@ -1,0 +1,148 @@
+{
+  "name": "resume",
+  "description": "After a reconnect and a new hello, state.resume names the epoch and the last seq per path. Paths still in the host's patch window get their missed patches; the others get a snapshot. All resumed paths are subscribed again.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1,
+          "minProtocolVersion": 1,
+          "host": "Gallery.UiHost",
+          "hostVersion": "1.0.0",
+          "pid": 4242,
+          "sessionId": "s-0002",
+          "epoch": "e7f3a9c1",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "state.resume",
+        "params": {
+          "epoch": "e7f3a9c1",
+          "paths": {
+            "gallery.items": 6,
+            "gallery.settings": 2
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "replayed": [
+            "gallery.items"
+          ],
+          "snapshots": [
+            "gallery.settings"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "state.patch",
+        "params": {
+          "path": "gallery.items",
+          "seq": 7,
+          "ops": [
+            {
+              "op": "remove",
+              "path": "/items/1"
+            },
+            {
+              "op": "replace",
+              "path": "/count",
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "state.patch",
+        "params": {
+          "path": "gallery.items",
+          "seq": 8,
+          "ops": [
+            {
+              "op": "test",
+              "path": "/count",
+              "value": 1
+            },
+            {
+              "op": "copy",
+              "from": "/items/0",
+              "path": "/items/-"
+            },
+            {
+              "op": "replace",
+              "path": "/count",
+              "value": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "state.snapshot",
+        "params": {
+          "path": "gallery.settings",
+          "epoch": "e7f3a9c1",
+          "seq": 40,
+          "value": {
+            "theme": "cyberspace",
+            "density": "compact"
+          }
+        }
+      }
+    }
+  ]
+}

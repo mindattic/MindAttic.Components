@@ -1,0 +1,22 @@
+{
+  "name": "hello-not-first",
+  "description": "The first frame is not session.hello. The host closes with 4400 without answering.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "app.ping",
+        "params": {}
+      }
+    },
+    {
+      "from": "server",
+      "close": {
+        "code": 4400,
+        "reason": "expected session.hello"
+      }
+    }
+  ]
+}

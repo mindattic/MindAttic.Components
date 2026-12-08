@@ -1,0 +1,35 @@
+{
+  "name": "hello-version-mismatch",
+  "description": "The client speaks protocol 2; this host supports 1..1. The host closes with 4426 and the reason carries its supported range as JSON.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 2,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "close": {
+        "code": 4426,
+        "reason": "{\"protocolVersion\":1,\"minProtocolVersion\":1}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "name": "call",
+  "description": "An app method call and its result.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1,
+          "minProtocolVersion": 1,
+          "host": "Gallery.UiHost",
+          "hostVersion": "1.0.0",
+          "pid": 4242,
+          "sessionId": "s-0001",
+          "epoch": "e7f3a9c1",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "gallery.items.rename",
+        "params": {
+          "itemId": "i-7",
+          "name": "Renamed"
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "itemId": "i-7",
+          "name": "Renamed"
+        }
+      }
+    }
+  ]
+}

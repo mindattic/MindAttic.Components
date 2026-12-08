@@ -1,0 +1,100 @@
+{
+  "name": "resume-new-epoch",
+  "description": "The host restarted, so the client's epoch is stale: every path gets a fresh snapshot under the new epoch and seq numbering restarts.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1,
+          "minProtocolVersion": 1,
+          "host": "Gallery.UiHost",
+          "hostVersion": "1.0.0",
+          "pid": 5150,
+          "sessionId": "s-0001",
+          "epoch": "b21d4e08",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "state.resume",
+        "params": {
+          "epoch": "e7f3a9c1",
+          "paths": {
+            "gallery.items": 8
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "replayed": [],
+          "snapshots": [
+            "gallery.items"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "state.snapshot",
+        "params": {
+          "path": "gallery.items",
+          "epoch": "b21d4e08",
+          "seq": 1,
+          "value": {
+            "count": 1,
+            "items": [
+              {
+                "id": "i-1",
+                "name": "First"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

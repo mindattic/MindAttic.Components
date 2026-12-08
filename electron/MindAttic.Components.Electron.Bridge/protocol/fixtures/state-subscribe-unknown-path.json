@@ -1,0 +1,81 @@
+{
+  "name": "state-subscribe-unknown-path",
+  "description": "Subscribing to a path the host does not publish fails the whole call with 1002 and subscribes nothing.",
+  "frames": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "session.hello",
+        "params": {
+          "token": "FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+          "protocolVersion": 1,
+          "client": "electron-bridge",
+          "clientVersion": "1.0.0",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1,
+          "minProtocolVersion": 1,
+          "host": "Gallery.UiHost",
+          "hostVersion": "1.0.0",
+          "pid": 4242,
+          "sessionId": "s-0001",
+          "epoch": "e7f3a9c1",
+          "capabilities": [
+            "cancel",
+            "state",
+            "state.patch",
+            "state.resume",
+            "events",
+            "shutdown"
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "state.subscribe",
+        "params": {
+          "paths": [
+            "gallery.nope"
+          ]
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "error": {
+          "code": 1002,
+          "message": "There is no state path gallery.nope.",
+          "data": {
+            "paths": [
+              "gallery.nope"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

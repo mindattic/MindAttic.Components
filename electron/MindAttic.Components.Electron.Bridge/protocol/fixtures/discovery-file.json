@@ -1,0 +1,19 @@
+{
+  "name": "discovery-file",
+  "description": "The discovery file the host writes at %LOCALAPPDATA%\\MindAttic\\<App>\\uihost.json. It holds the token hash, never the token. The token itself is in uihost.token beside it: FIXTURE_TOKEN_not_a_secret_0123456789abcdef",
+  "file": {
+    "path": "%LOCALAPPDATA%\\MindAttic\\Gallery\\uihost.json",
+    "content": {
+      "protocolVersion": 1,
+      "minProtocolVersion": 1,
+      "host": "Gallery.UiHost",
+      "hostVersion": "1.0.0",
+      "pid": 4242,
+      "startedAt": "2026-12-07T10:00:00Z",
+      "port": 51234,
+      "path": "/bridge",
+      "epoch": "e7f3a9c1",
+      "tokenHash": "sha256:bdd9668337ada9ea6eb5778fa176930251f17fa56cd90c0e0c87af5edfbf21eb"
+    }
+  }
+}

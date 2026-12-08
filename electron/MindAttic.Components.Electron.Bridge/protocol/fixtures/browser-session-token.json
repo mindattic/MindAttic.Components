@@ -1,0 +1,24 @@
+{
+  "name": "browser-session-token",
+  "description": "Browser transport: the page asks its own ASP.NET host for a single-use session token (same origin, the app's own sign-in cookie), then sends it in session.hello.",
+  "http": {
+    "request": {
+      "method": "POST",
+      "path": "/bridge/session",
+      "headers": {
+        "Origin": "https://gallery.example.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "token": "SESSION_TOKEN_fixture_only_000000000000000",
+        "expiresInSeconds": 60
+      }
+    }
+  }
+}
