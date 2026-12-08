@@ -1,8 +1,9 @@
 import type { IpcMain, IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron';
-import { webSocketTransport, type Transport, type TransportFactory } from '../client/transport.js';
+import type { Transport, TransportFactory } from '../client/transport.js';
 import { CloseCode } from '../protocol/codes.js';
 import { DEFAULT_MAX_FRAME_BYTES, utf8ByteLength } from '../protocol/frames.js';
 import { BRIDGE_PATH } from '../protocol/messages.js';
+import { webSocketTransport } from '../transports/webSocketTransport.js';
 import { IpcChannel } from './ipcChannels.js';
 
 /** Where a loopback host listens; a DiscoveryFile fits as is. */
