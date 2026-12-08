@@ -8,3 +8,6 @@ export * from './client/BridgeClient.js';
 export * from './client/jsonPatch.js';
 export * from './client/StateMirror.js';
 export * from './client/events.js';
+export * from './client/backoff.js';
+export * from './client/connectionState.js';
+export * from './client/reconnect.js';

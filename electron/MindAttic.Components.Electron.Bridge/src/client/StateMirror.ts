@@ -73,12 +73,12 @@ export class StateMirror {
     return [...this.#entries.keys()];
   }
 
-  /** The `state.resume` params for the held paths, or undefined when none has a snapshot yet. */
+  /** The `state.resume` params for the in-sync paths, or undefined when there are none. */
   resumeParams(): StateResumeParams | undefined {
     let epoch: string | undefined;
     const paths: Record<string, number> = {};
     for (const [path, entry] of this.#entries) {
-      if (!entry.hasValue) continue;
+      if (!entry.hasValue || entry.awaitingSnapshot) continue;
       epoch ??= entry.epoch;
       paths[path] = entry.seq;
     }
