@@ -131,7 +131,7 @@ public sealed class FixtureReplayTests
     /// <summary>Makes a server frame that no client frame causes happen on the host.</summary>
     private static void Trigger(JsonObject expected, bool replaying, ElectronTestHost host, IElectronState state)
     {
-        if (expected["id"] is not null)
+        if (expected.ContainsKey("id"))
         {
             return;
         }
