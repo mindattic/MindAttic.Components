@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { app } from "electron";
+import type { CspAdditions } from "./security/csp.js";
+import type { ExternalLinkAllowList } from "./security/navigation.js";
 
 /** The environment variable `mindattic-electron dev` sets to the Vite dev server URL. */
 export const DEV_SERVER_URL_ENV = "MINDATTIC_DEV_SERVER_URL";
@@ -33,6 +35,12 @@ export interface CreateAppOptions {
   /** The dev server URL. Default: the `MINDATTIC_DEV_SERVER_URL` environment variable; unset in production. */
   readonly devServerUrl?: string;
   readonly window?: WindowOptions;
+  /** Origins (`https://mindattic.com`) or protocols (`mailto:`) whose links open in the default browser. Default: none. */
+  readonly externalLinks?: ExternalLinkAllowList;
+  /** Electron permission names the renderer may be granted (e.g. `clipboard-sanitized-write`). Default: none. */
+  readonly permissions?: readonly string[];
+  /** Sources added to the kit's CSP. Script directives take quoted keywords only. */
+  readonly csp?: CspAdditions;
   /**
    * Called in the first instance when a second launch hands over its command line. The main window is already
    * restored and focused.
