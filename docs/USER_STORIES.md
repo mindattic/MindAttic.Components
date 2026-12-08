@@ -395,9 +395,9 @@ _Nothing recorded yet._
 | M.COMP-T372 | 2026-12-07 | feature | open | @mindattic/electron-build and npm create @mindattic/electron-app: shared configs, Vite presets, electron-builder and a flat Release output for /release | — |
 | M.COMP-T373 | 2026-12-07 | feature | closed | Kit packages and apps extend one strict tsconfig, ESLint and Prettier preset | children done |
 | M.COMP-T374 | 2026-12-07 | chore | closed | @mindattic/electron-build ships tsconfig, ESLint and Prettier presets and the Tokens, Bridge and Main packages extend them | 1f21ff7 |
-| M.COMP-T375 | 2026-12-07 | feature | open | Apps bundle and run in dev with the kit's Vite presets and one CLI | — |
+| M.COMP-T375 | 2026-12-07 | feature | closed | Apps bundle and run in dev with the kit's Vite presets and one CLI | children done |
 | M.COMP-T376 | 2026-12-07 | feature | closed | Vite presets build main (node), preload (single sandbox-safe file) and renderer (React, CSP-friendly) for any app | 79406e9 |
-| M.COMP-T377 | 2026-12-07 | feature | open | The mindattic-electron CLI runs build and dev: Vite dev server, Electron launch, main restart on change | — |
+| M.COMP-T377 | 2026-12-07 | feature | closed | The mindattic-electron CLI runs build and dev: Vite dev server, Electron launch, main restart on change | 8b4d5ea |
 | M.COMP-T378 | 2026-12-07 | feature | open | Release builds <App>.Electron.exe into a flat folder /release copies beside the old UI | — |
 | M.COMP-T379 | 2026-12-07 | feature | open | An electron-builder preset produces an unpacked <App>.Electron.exe with asar, icon and the repo's whole-number version | — |
 | M.COMP-T380 | 2026-12-07 | feature | open | `mindattic-electron release` writes a flat Release folder with the backend publish output beside it and checks for file collisions with the old UI | — |
