@@ -209,3 +209,9 @@
 .ma-tabs__panel:focus-visible {
   outline-offset: calc(-1 * var(--ma-space-1));
 }
+
+.ma-tab__badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}

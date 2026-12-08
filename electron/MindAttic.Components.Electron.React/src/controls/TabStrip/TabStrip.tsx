@@ -2,6 +2,8 @@ import { useId, useState, type ComponentPropsWithRef, type DragEvent, type Keybo
 import { cx } from "../../cx.js";
 import { useControllableState } from "../../useControllableState.js";
 import { useRovingFocus } from "../../a11y/useRovingFocus.js";
+import { Badge } from "../Badge/Badge.js";
+import type { BadgeKind } from "../Badge/variants.js";
 
 /** Segoe Fluent Icons cancel glyph. */
 const CLOSE = "";
@@ -9,8 +11,11 @@ const CLOSE = "";
 /** The drag data type a dragged tab carries; its value is the tab's key. */
 export const TAB_DRAG_TYPE = "application/x-mindattic-tab";
 
-/** A status light's state, as WPF MaStatus: good (MaGood), warning (MaWarn), bad (MaBad), other (MaOther). */
-export type TabStatus = "good" | "warning" | "bad" | "other";
+/** The status lights, as WPF MaStatus: good (MaGood), warning (MaWarn), bad (MaBad), other (MaOther). */
+const LIGHTS = ["good", "warning", "bad", "other"] as const;
+
+/** A status light (good, warning, bad, other) or any Badge kind, kit or registered with registerBadgeVariant. */
+export type TabStatus = (typeof LIGHTS)[number] | BadgeKind;
 
 /** Tabs run along the top (the default) or stack down a left sidebar column, as WPF TabStripPlacement="Left". */
 export type TabPlacement = "top" | "left";
@@ -20,8 +25,10 @@ export interface TabItem {
   readonly label: ReactNode;
   /** An icon glyph or element before the label. */
   readonly icon?: ReactNode;
-  /** A status light before the label. */
+  /** A status light before the label; a Badge kind other than the four lights shows as that bare Badge. */
   readonly status?: TabStatus;
+  /** Content before the label in place of the status, e.g. a <Badge kind="busy">2</Badge>. */
+  readonly badge?: ReactNode;
   /** The status light's accessible name and tooltip. Default the status word. */
   readonly statusLabel?: string;
   /** Muted text or content after the label, e.g. "23% left". */
@@ -80,7 +87,11 @@ export function reorderKeys(items: readonly TabItem[], movedKey: string, to: num
   return items.map((item) => (item.locked ? item.key : free[next++]!));
 }
 
-const STATUS_WORDS: Record<TabStatus, string> = { good: "Good", warning: "Warning", bad: "Bad", other: "Other" };
+const STATUS_WORDS: Record<(typeof LIGHTS)[number], string> = { good: "Good", warning: "Warning", bad: "Bad", other: "Other" };
+
+function isLight(status: TabStatus): status is (typeof LIGHTS)[number] {
+  return (LIGHTS as readonly string[]).includes(status);
+}
 
 interface DropTarget {
   readonly key: string;
@@ -185,7 +196,7 @@ export function TabStrip({
         {items.map((item, index) => {
           const ids = tabIds(prefix, item.key);
           const isSelected = item.key === selected;
-          const statusName = item.status ? (item.statusLabel ?? STATUS_WORDS[item.status]) : undefined;
+          const statusName = item.status ? (item.statusLabel ?? (isLight(item.status) ? STATUS_WORDS[item.status] : undefined)) : undefined;
           return (
             <div
               key={item.key}
@@ -228,8 +239,12 @@ export function TabStrip({
                 setDrop(undefined);
               }}
             >
-              {item.status && (
+              {item.badge != null ? (
+                <span className="ma-tab__badge">{item.badge}</span>
+              ) : item.status && isLight(item.status) ? (
                 <span className={`ma-tab__status ma-tab__status--${item.status}`} role="img" aria-label={statusName} title={statusName} />
+              ) : (
+                item.status && <Badge kind={item.status} label={statusName} title={statusName} className="ma-tab__badge" />
               )}
               {item.icon != null && (
                 <span className="ma-tab__icon ma-icon" aria-hidden="true">

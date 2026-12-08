@@ -1,35 +1,44 @@
 import type { ComponentPropsWithRef } from "react";
 import { cx } from "../../cx.js";
+import { Spinner } from "../Spinner/Spinner.js";
+import { badgeVariant, type BadgeKind } from "./variants.js";
 
-/** Activity kinds (a CLI working, waiting on the user, or doing nothing) and status kinds. */
-export type BadgeKind = "busy" | "asking" | "idle" | "neutral" | "info" | "good" | "warn" | "bad";
+export type { BadgeKind } from "./variants.js";
 
 export interface BadgeProps extends ComponentPropsWithRef<"span"> {
-  /** Default "neutral". */
+  /** Default "neutral". Apps add kinds with registerBadgeVariant. */
   readonly kind?: BadgeKind;
-  /** Lead with a status dot; busy pulses it. Default true for busy, asking and idle. */
+  /** Lead with a status dot; busy pulses it. Default the kind's (true for busy, asking and idle). */
   readonly dot?: boolean;
-  /** The accessible name of a badge with no text (a bare dot). Default the kind. */
+  /** The accessible name of a badge with no text (a bare dot). Default the kind's label, else the kind. */
   readonly label?: string;
 }
 
-const ACTIVITY: readonly BadgeKind[] = ["busy", "asking", "idle"];
-
 /**
  * A small pill, as WPF's MaBadge: a count, a tag or a state. busy (accent, pulsing dot), asking (warn) and idle
- * (muted) show what something is doing; info, good, warn and bad colour a status. With no text it is a bare dot.
+ * (muted) show what something is doing; info, good, warn and bad colour a status. With no text it is a bare dot. A
+ * registered kind adds its class and may lead with an icon or a spinner instead of the dot.
  */
 export function Badge({ kind = "neutral", dot, label, className, children, ...rest }: BadgeProps) {
-  const showDot = dot ?? ACTIVITY.includes(kind);
+  const spec = badgeVariant(kind);
   const bare = children == null || children === "";
+  const lead = spec?.spinner ? (
+    <Spinner size="xs" className="ma-badge__spinner" aria-hidden="true" />
+  ) : spec?.icon != null ? (
+    <span className="ma-badge__icon ma-icon" aria-hidden="true">
+      {spec.icon}
+    </span>
+  ) : (dot ?? spec?.dot ?? false) || bare ? (
+    <span className="ma-badge__dot" aria-hidden="true" />
+  ) : undefined;
   return (
     <span
       role={bare ? "img" : undefined}
-      aria-label={bare ? (label ?? kind) : undefined}
+      aria-label={bare ? (label ?? spec?.label ?? kind) : undefined}
       {...rest}
-      className={cx("ma-badge", `ma-badge--${kind}`, bare && "ma-badge--bare", className)}
+      className={cx("ma-badge", spec ? spec.className : `ma-badge--${kind}`, bare && "ma-badge--bare", className)}
     >
-      {(showDot || bare) && <span className="ma-badge__dot" aria-hidden="true" />}
+      {lead}
       {!bare && <span className="ma-badge__text">{children}</span>}
     </span>
   );

@@ -180,5 +180,12 @@ export { ContextMenu, type ContextMenuProps } from "./controls/ContextMenu/Conte
 export { Card, type CardProps } from "./controls/Card/Card.js";
 export { EmptyState, type EmptyStateProps } from "./controls/EmptyState/EmptyState.js";
 export { Badge, type BadgeProps, type BadgeKind } from "./controls/Badge/Badge.js";
+export {
+  registerBadgeVariant,
+  badgeVariant,
+  badgeVariantNames,
+  type BadgeVariants,
+  type BadgeVariantSpec,
+} from "./controls/Badge/variants.js";
 export { Avatar, type AvatarProps } from "./controls/Avatar/Avatar.js";
 export { Toolbar, type ToolbarItem, type ToolbarOrientation, type ToolbarProps } from "./controls/Toolbar/Toolbar.js";

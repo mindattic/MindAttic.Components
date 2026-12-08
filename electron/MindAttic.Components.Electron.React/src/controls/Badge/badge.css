@@ -72,3 +72,14 @@
     opacity: 0.35;
   }
 }
+
+.ma-badge__icon {
+  flex: none;
+  font-size: var(--ma-text-sm);
+  line-height: 1;
+}
+
+.ma-badge__spinner {
+  flex: none;
+  color: var(--ma-badge-tone);
+}
