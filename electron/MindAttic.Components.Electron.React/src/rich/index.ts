@@ -50,3 +50,52 @@ export { TerminalSession, type TerminalSessionSink } from "./Terminal/TerminalSe
 export { createLogStore, useLogRows, type LogStore, type LogStoreOptions } from "./LogView/logStore.js";
 export { useLogStream, type LogStream, type LogStreamOptions } from "./LogView/useLogStream.js";
 export { FollowTail, useFollowTail, type FollowTailProps, type FollowTailState } from "./LogView/FollowTail.js";
+export {
+  notificationSnapshot,
+  subscribeNotifications,
+  recordNotification,
+  markNotificationRead,
+  markAllNotificationsRead,
+  clearNotifications,
+  setDoNotDisturb,
+  setNotificationLimit,
+  type NotificationLevel,
+  type NotificationAction,
+  type NotificationEntry,
+  type NotificationSnapshot,
+  type StoredNotification,
+} from "./NotificationCenter/notificationStore.js";
+export { notify, type NotifyOptions } from "./NotificationCenter/notify.js";
+export { useNotifications, type Notifications, type NotificationsOptions } from "./NotificationCenter/useNotifications.js";
+export {
+  useHostNotifications,
+  type HostNotification,
+  type HostNotificationAction,
+  type HostNotificationsOptions,
+} from "./NotificationCenter/useHostNotifications.js";
+export { DockLayout, useDockLayout, type DockLayoutProps, type DockLayoutOptions, type DockLayoutController } from "./Dock/DockLayout.js";
+export { DockGroup, type DockGroupProps, type DockPane } from "./Dock/DockGroup.js";
+export {
+  dockLayout,
+  dockGroup,
+  dockSplit,
+  dockGroups,
+  openPanes,
+  groupOfPane,
+  activePane,
+  setActivePane,
+  setSplitSize,
+  reorderPanes,
+  closePane,
+  reopenPane,
+  movePane,
+  isDockLayout,
+  restoreLayout,
+  type DockDirection,
+  type DockPosition,
+  type DockGroupNode,
+  type DockSplitNode,
+  type DockNode,
+  type ClosedPane,
+  type DockLayoutState,
+} from "./Dock/layoutModel.js";

@@ -49,11 +49,27 @@ export function subscribeToasts(listener: () => void): () => void {
   };
 }
 
+/** Sees every toast() before it shows; returning false holds that toast back (it is not shown). */
+export type ToastListener = (entry: ToastEntry) => boolean | void;
+
+const toastListeners = new Set<ToastListener>();
+
+/** Calls `listener` for every toast() call, before the toast shows (a notification history records them here). */
+export function onToast(listener: ToastListener): () => void {
+  toastListeners.add(listener);
+  return () => {
+    toastListeners.delete(listener);
+  };
+}
+
 /** Shows a toast in the mounted ToastHost and returns its id. */
 export function toast(options: ToastOptions | string): string {
   const o = typeof options === "string" ? { message: options } : options;
   const kind = o.kind ?? "info";
   const entry: ToastEntry = { ...o, id: o.id ?? `ma-toast-${nextId++}`, kind, duration: o.duration ?? (kind === "error" ? 0 : 5000) };
+  let show = true;
+  for (const listener of toastListeners) if (listener(entry) === false) show = false;
+  if (!show) return entry.id;
   toasts = toasts.some((t) => t.id === entry.id) ? toasts.map((t) => (t.id === entry.id ? entry : t)) : [...toasts, entry];
   emit();
   return entry.id;
