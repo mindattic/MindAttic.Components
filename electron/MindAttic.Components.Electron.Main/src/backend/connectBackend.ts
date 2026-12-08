@@ -14,14 +14,17 @@ export interface ProbeOptions {
   readonly folder?: string;
   /** Told why a discovered backend was not reused (never with the token). */
   readonly onStale?: (reason: string) => void;
+  /** The role the probe sends in hello. Default: none. */
+  readonly role?: string;
 }
 
 /** Opens a connection to the discovered host, sends `session.hello` with its token and closes it again. */
-export async function probeBackend(found: Discovered, helloTimeoutMs = 5_000): Promise<HelloResult> {
+export async function probeBackend(found: Discovered, helloTimeoutMs = 5_000, role?: string): Promise<HelloResult> {
   const client = new BridgeClient({
     transport: loopbackEndpoint(found.discovery),
     token: found.token,
     client: "electron-main",
+    role,
     helloTimeoutMs,
   });
   const hello = await client.connect();
@@ -40,7 +43,7 @@ export async function findLiveBackend(appName: string, options: ProbeOptions = {
     return undefined;
   }
   try {
-    const hello = await probeBackend(result, options.helloTimeoutMs);
+    const hello = await probeBackend(result, options.helloTimeoutMs, options.role);
     return { discovery: result.discovery, token: result.token, hello };
   } catch (error) {
     options.onStale?.(`hello to port ${result.discovery.port} failed: ${(error as Error).message}`);

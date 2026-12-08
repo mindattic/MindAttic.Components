@@ -19,6 +19,8 @@ import { ShellContext } from "./ShellContext.js";
 export interface ShellOptions {
   /** The Bridge to the backend. Default: createBridge() over the preload. false: no backend (host hooks unavailable). */
   readonly bridge?: Bridge | false;
+  /** The hello `role` the Bridge mountApp creates sends (PROTOCOL.md section 3). Default: none. Ignored with `bridge`. */
+  readonly role?: string;
   /** The app's contract (defineContract), for typed calls with its timeouts. */
   readonly contract?: ContractSpec;
   /** The first theme when nothing is saved. Default: the tokens' default. */
@@ -72,7 +74,7 @@ export function mountApp(app: AppDefinition, container: Element | string, option
   const element = typeof container === "string" ? document.querySelector(container) : container;
   if (!element) throw new Error(`mountApp: no element matches "${String(container)}".`);
   const owned = options.bridge === undefined;
-  const bridge = options.bridge === undefined ? createBridge() : options.bridge || undefined;
+  const bridge = options.bridge === undefined ? createBridge({ role: options.role }) : options.bridge || undefined;
   restoreTheme(options.defaultTheme);
   const root = createRoot(element);
   root.render(<ShellRoot {...options} app={app} bridge={bridge ?? false} />);

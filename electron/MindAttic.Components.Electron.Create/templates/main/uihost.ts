@@ -4,6 +4,7 @@ await createApp({
   name: "__NAME__",
   title: "__TITLE__",
   protocol: "__SCHEME__",
+  bridgeRole: "electron",
   backend: {
     appName: "__APP__",
     exeName: "__UIHOST_EXE__",

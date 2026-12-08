@@ -73,6 +73,11 @@ export interface CreateAppOptions {
   /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. */
   readonly backend?: BackendOptions;
   /**
+   * The hello `role` Main's own backend connections send (PROTOCOL.md section 3); the client name stays
+   * `electron-main`. Overrides `backend.role`. The renderer's role is the Shell's `mountApp` `role` option.
+   */
+  readonly bridgeRole?: string;
+  /**
    * Called in the first instance when a second launch hands over its command line. The main window is already
    * restored and focused.
    */

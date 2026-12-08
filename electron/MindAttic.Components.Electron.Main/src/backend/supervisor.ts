@@ -23,6 +23,8 @@ export interface BackendOptions extends LocateExeOptions {
   readonly shutdownGraceMs?: number;
   readonly discoveryTimeoutMs?: number;
   readonly discoveryFolder?: string;
+  /** The role Main's own connections (the reuse probe, host.shutdown) send in hello. Default: none. */
+  readonly role?: string;
 }
 
 export type BackendState = "idle" | "starting" | "running" | "restarting" | "down" | "stopped";
@@ -105,6 +107,7 @@ export class BackendSupervisor {
         transport: loopbackEndpoint(current.discovery),
         token: current.token,
         client: "electron-main",
+        role: this.#options.role,
       });
       await client.connect();
       await client.call("host.shutdown", { reason: "app quit" }, { timeoutMs: grace });
@@ -130,6 +133,7 @@ export class BackendSupervisor {
   async #launch(): Promise<void> {
     const live = await findLiveBackend(this.#options.appName, {
       folder: this.#options.discoveryFolder,
+      role: this.#options.role,
       onStale: (reason) => this.#log("info", `Not reusing a backend: ${reason}.`),
     });
     if (live) {

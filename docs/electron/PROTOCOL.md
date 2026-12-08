@@ -175,7 +175,7 @@ The first frame on every connection is the `session.hello` request.
 | `client` | string | client name, e.g. `electron-bridge` |
 | `clientVersion` | string | client package version |
 | `capabilities` | string[] | the flags the client supports |
-| `role` | string | optional: the caller's role, e.g. `electron`, `chathost`, `test` (BridgeClient's `role` option). A host may restrict methods by it and answer 1006 `forbidden`; it is self-declared by a client that already passed the token check, so it scopes callers, it does not authenticate them. A host that ignores roles ignores it |
+| `role` | string | optional: the caller's role, e.g. `electron`, `chathost`, `test` (BridgeClient's `role` option). A host may restrict methods by it and answer 1006 `forbidden`; it is self-declared by a client that already passed the token check, so it scopes callers, it does not authenticate them. A host that ignores roles ignores it. Unset by default: the renderer sends one when the Shell's `mountApp` gets `role` (or `createBridge({ role })`), and Main's own probe and shutdown connections (client `electron-main`) when `createApp` gets `bridgeRole` |
 
 | `session.hello` result | Type | |
 |---|---|---|

@@ -86,7 +86,9 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     forwardRendererConsole(contents, logger);
   });
 
-  const backend = resolved.backend ? new BackendSupervisor(resolved.backend, logger.forCategory("backend")) : undefined;
+  const backendOptions =
+    resolved.backend && resolved.bridgeRole !== undefined ? { ...resolved.backend, role: resolved.bridgeRole } : resolved.backend;
+  const backend = backendOptions ? new BackendSupervisor(backendOptions, logger.forCategory("backend")) : undefined;
   if (backend) {
     backend.start().catch(() => undefined);
     let stopped = false;
