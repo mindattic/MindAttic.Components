@@ -5,6 +5,7 @@ import { commandsPlugin } from "./commands/PaletteHost.js";
 import { shortcutBindings } from "./commands/shortcutRegistry.js";
 import type { Contributions, ShellPlugin } from "./contributions.js";
 import { menuModel } from "./menus/menuBridge.js";
+import { areaCommands } from "./routing/areas.js";
 import { appearancePlugin } from "./settings/appearanceSection.js";
 import { settingsPlugin } from "./settings/index.js";
 import { settingFields } from "./settings/settingsStore.js";
@@ -38,16 +39,20 @@ export interface AppDefinition {
 const shellPlugins: readonly ShellPlugin[] = [commandsPlugin, settingsPlugin, appearancePlugin, aboutPlugin];
 
 /**
- * Collects the app's and its plugins' contributions into one registry. Throws DuplicateContributionError when two
- * contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page; two
+ * Collects the app's and its plugins' contributions into one registry, with a "Go to <area>" command per area. Throws
+ * DuplicateContributionError when two contributions of one kind share an id, naming both sources, so a clash fails startup instead of hiding a page; two
  * commands claiming one accelerator in one scope fail it the same way (DuplicateShortcutError), as do a repeated
  * setting key or a secret setting stored locally (SettingsError), and a menu
  * naming a parent no menu contribution has fails it the same way (UnknownMenuParentError).
  */
 export function defineApp({ name, title, icon, plugins = [], about, ...contributions }: AppConfig): AppDefinition {
+  const areas = [contributions, ...plugins].flatMap((source) => source.areas ?? []);
   const registry = createRegistry([
     { name: `app "${name}"`, contributions },
     ...[...plugins, ...shellPlugins].map((plugin) => ({ name: `plugin "${plugin.name}"`, contributions: plugin })),
+    ...(areas.length
+      ? [{ name: 'plugin "@mindattic/electron-shell areas"', contributions: { commands: areaCommands(areas) } }]
+      : []),
   ]);
   shortcutBindings(registry);
   settingFields(registry);

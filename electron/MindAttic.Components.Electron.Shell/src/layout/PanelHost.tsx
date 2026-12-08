@@ -9,6 +9,8 @@ const CLOSE = "";
 
 /** Opens and closes contributed panels; one panel shows per area at a time. */
 export interface Panels {
+  /** The panels this provider manages: the registry's, or those of its area. */
+  readonly available: readonly Registered<PanelContribution>[];
   /** The open panel's id per area. */
   readonly open: Readonly<Partial<Record<PanelArea, string>>>;
   readonly isOpen: (id: string) => boolean;
@@ -54,16 +56,19 @@ function Panel({ panel, onClose }: { readonly panel: Registered<PanelContributio
 export interface PanelsProviderProps {
   /** Saves which panels are open under this key. Default "ma-shell.panels.open". */
   readonly persistKey?: string;
+  /** The panels it manages. Default: every contributed panel. */
+  readonly panels?: readonly Registered<PanelContribution>[];
   readonly children?: ReactNode;
 }
 
 /** Keeps which contributed panel is open per area (first start: the defaultOpen ones) for usePanels(). */
-export function PanelsProvider({ persistKey = "ma-shell.panels.open", children }: PanelsProviderProps) {
+export function PanelsProvider({ persistKey = "ma-shell.panels.open", panels: managed, children }: PanelsProviderProps) {
   const { registry } = useShell();
-  const [open, setOpen] = usePersistedState<Partial<Record<PanelArea, string>>>(persistKey, () => firstOpen(registry.panels));
+  const available = managed ?? registry.panels;
+  const [open, setOpen] = usePersistedState<Partial<Record<PanelArea, string>>>(persistKey, () => firstOpen(available));
 
   const panels = useMemo<Panels>(() => {
-    const find = (id: string) => registry.panels.find((panel) => panel.id === id);
+    const find = (id: string) => available.find((panel) => panel.id === id);
     const isOpen = (id: string) => Object.values(open).includes(id);
     const set = (id: string, show: boolean) => {
       const panel = find(id);
@@ -76,8 +81,8 @@ export function PanelsProvider({ persistKey = "ma-shell.panels.open", children }
         return rest;
       });
     };
-    return { open, isOpen, show: (id) => set(id, true), hide: (id) => set(id, false), toggle: (id) => set(id, !isOpen(id)) };
-  }, [open, registry, setOpen]);
+    return { available, open, isOpen, show: (id) => set(id, true), hide: (id) => set(id, false), toggle: (id) => set(id, !isOpen(id)) };
+  }, [available, open, setOpen]);
 
   return <PanelsContext value={panels}>{children}</PanelsContext>;
 }
@@ -95,13 +100,12 @@ export interface PanelHostProps {
  * panel never remounts the page.
  */
 export function PanelHost({ persistKey = "ma-shell.panels", children }: PanelHostProps) {
-  const { registry } = useShell();
   const panels = usePanels();
-  const { open } = panels;
-  const side = registry.panels.find((panel) => panel.id === open.side);
-  const bottom = registry.panels.find((panel) => panel.id === open.bottom);
+  const { open, available } = panels;
+  const side = available.find((panel) => panel.id === open.side);
+  const bottom = available.find((panel) => panel.id === open.bottom);
 
-  const hasArea = (area: PanelArea) => registry.panels.some((panel) => areaOf(panel) === area);
+  const hasArea = (area: PanelArea) => available.some((panel) => areaOf(panel) === area);
 
   let area: ReactNode = <div className="ma-shell__page-area">{children}</div>;
   if (hasArea("bottom")) {
@@ -136,11 +140,10 @@ export function PanelHost({ persistKey = "ma-shell.panels", children }: PanelHos
 
 /** A status bar toggle per contributed panel. */
 export function PanelToggles() {
-  const { registry } = useShell();
   const panels = usePanels();
   return (
     <>
-      {registry.panels.map((panel) => (
+      {panels.available.map((panel) => (
         <StatusBarItem
           key={panel.id}
           icon={panel.icon}

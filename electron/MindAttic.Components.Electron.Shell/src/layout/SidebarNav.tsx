@@ -1,5 +1,6 @@
 import { cx } from "@mindattic/electron-react";
 import { useRoute } from "../routing/router.js";
+import { areaIdOf } from "../routing/areas.js";
 import { hashHref, pageLocation, pagePattern } from "../routing/navigate.js";
 import { useShell } from "../ShellContext.js";
 
@@ -10,12 +11,18 @@ export interface SidebarNavProps {
 
 /**
  * The registry's sidebar pages in contribution order, each a link with its icon and title; the routed page is marked
- * aria-current. Pages with `sidebar: false` or a `:param` in their path are reached by navigate() instead.
+ * aria-current. Pages with `sidebar: false` or a `:param` in their path are reached by navigate() instead. With areas,
+ * only the routed area's pages are listed.
  */
 export function SidebarNav({ label = "Pages" }: SidebarNavProps) {
   const { registry } = useShell();
-  const { page: current } = useRoute();
-  const pages = registry.pages.filter((page) => page.sidebar !== false && !pagePattern(page).includes(":"));
+  const { page: current, area } = useRoute();
+  const pages = registry.pages.filter(
+    (page) =>
+      page.sidebar !== false &&
+      !pagePattern(page).includes(":") &&
+      (!area || areaIdOf(registry.areas, page) === area.id),
+  );
   return (
     <nav className="ma-shell-nav" aria-label={label}>
       <ul className="ma-shell-nav__list">

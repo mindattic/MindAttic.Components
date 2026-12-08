@@ -27,6 +27,8 @@ export interface PageContribution extends Contribution {
   readonly path?: string;
   /** List it in the sidebar. Default true; a detail page reached by navigate() sets false. */
   readonly sidebar?: boolean;
+  /** The id of the area it belongs to; its path is then under the area's path. Default: the first area, path unprefixed. */
+  readonly areaId?: string;
   readonly component: ComponentType<PageProps>;
 }
 
@@ -77,7 +79,32 @@ export interface PanelContribution extends Contribution {
   readonly area?: PanelArea;
   /** Open on first start. Default false. */
   readonly defaultOpen?: boolean;
+  /** The id of the area it belongs to. Default: the first area. */
+  readonly areaId?: string;
   readonly component: ComponentType;
+}
+
+/**
+ * A top-level area: a tab in the strip above the sidebar, with its own sidebar pages and panels. Its pages' routes are
+ * under its path, so a deep link to one opens the area.
+ */
+export interface AreaContribution extends Contribution {
+  readonly title: string;
+  readonly icon?: ReactNode;
+  /** Switches to the area, e.g. "CmdOrCtrl+1"; the "Go to <title>" command carries it. */
+  readonly accelerator?: string;
+  /** The route prefix of its pages, e.g. "/code". Default "/" + id. */
+  readonly path?: string;
+  /** The id of the page the area opens on first. Default: its page at the area's path, else its first sidebar page. */
+  readonly defaultPage?: string;
+  /** The sidebar's content: false for none, a component in place of the area's SidebarNav. Default SidebarNav. */
+  readonly sidebar?: false | ComponentType;
+}
+
+/** An area as an app or plugin declares it, with the pages and panels that belong to it. */
+export interface AreaConfig extends AreaContribution {
+  readonly pages?: readonly Omit<PageContribution, "areaId">[];
+  readonly panels?: readonly Omit<PanelContribution, "areaId">[];
 }
 
 /** A section of the Settings page: typed fields the page renders, a custom component, or both. */
@@ -101,6 +128,8 @@ export interface StatusItemContribution extends Contribution {
 
 /** Everything an app or a plugin can contribute. */
 export interface Contributions {
+  /** Top-level areas; without any the app has one sidebar and no tab strip. Pages and panels may name one as areaId. */
+  readonly areas?: readonly AreaConfig[];
   readonly pages?: readonly PageContribution[];
   readonly commands?: readonly CommandContribution[];
   readonly menus?: readonly MenuContribution[];
@@ -112,7 +141,7 @@ export interface Contributions {
 /** The contribution kinds, as named in Contributions. */
 export type ContributionKind = keyof Contributions;
 
-export const contributionKinds: readonly ContributionKind[] = ["pages", "commands", "menus", "panels", "settings", "statusItems"];
+export const contributionKinds: readonly ContributionKind[] = ["areas", "pages", "commands", "menus", "panels", "settings", "statusItems"];
 
 /** A plugin package's contributions; `name` is how a duplicate-id error names it. */
 export interface ShellPlugin extends Contributions {

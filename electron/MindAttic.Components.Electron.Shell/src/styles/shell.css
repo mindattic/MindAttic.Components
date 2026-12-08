@@ -117,3 +117,11 @@
   min-height: 0;
   overflow: auto;
 }
+
+.ma-shell-areas {
+  flex: none;
+}
+
+.ma-shell__panel-toggles {
+  display: contents;
+}

@@ -1,11 +1,13 @@
 /**
  * @mindattic/electron-shell: the app frame every MindAttic Electron app gets from defineApp. Apps and plugin packages
- * contribute pages, commands, menus, panels, settings sections and status items as plain objects; defineApp merges
+ * contribute areas, pages, commands, menus, panels, settings sections and status items as plain objects; defineApp merges
  * them into one registry (a duplicate id fails startup naming both sources) and mountApp renders it.
  */
 export {
   contributionKinds,
   definePlugin,
+  type AreaConfig,
+  type AreaContribution,
   type CommandContribution,
   type CommandScope,
   type Contribution,
@@ -25,6 +27,8 @@ export {
   createRegistry,
   findContribution,
   DuplicateContributionError,
+  UnknownAreaError,
+  areaPath,
   type ContributionSource,
   type Registered,
   type Registry,
@@ -55,8 +59,10 @@ export {
   type NavigateOptions,
 } from "./routing/navigate.js";
 export { deepLinkLocation, listenForDeepLinks } from "./routing/deepLinkRoute.js";
+export { openArea, areaLocation, areaIdOf } from "./routing/areas.js";
 export { AppFrame, type AppFrameProps } from "./layout/AppFrame.js";
 export { SidebarNav, type SidebarNavProps } from "./layout/SidebarNav.js";
+export { AreaTabs, type AreaTabsProps } from "./layout/AreaTabs.js";
 export { StatusItems, type StatusItemsProps } from "./layout/StatusItems.js";
 export {
   PanelHost,
