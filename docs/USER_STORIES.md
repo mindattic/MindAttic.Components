@@ -341,7 +341,7 @@ _Nothing recorded yet._
 | M.COMP-T318 | 2026-12-07 | feature | closed | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | 15e96fc |
 | M.COMP-T319 | 2026-12-07 | feature | closed | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | 34356ad |
 | M.COMP-T320 | 2026-12-07 | feature | closed | Membrane of Electron design tokens: its stories work together end to end | children done |
-| M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
+| M.COMP-T321 | 2026-12-07 | feature | closed | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | children done |
 | M.COMP-T322 | 2026-12-07 | feature | closed | One protocol document and golden message fixtures that the TypeScript client and the .NET Host both follow | children done |
 | M.COMP-T323 | 2026-12-07 | docs | closed | docs/electron/PROTOCOL.md defines every message, code, capability and the token handoff, with one golden JSON fixture per exchange | f03f1f1 |
 | M.COMP-T324 | 2026-12-07 | feature | closed | An app calls backend methods with typed params and results; every call has a timeout, a typed error and can be cancelled | children done |
@@ -360,7 +360,7 @@ _Nothing recorded yet._
 | M.COMP-T337 | 2026-12-07 | feature | closed | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | children done |
 | M.COMP-T338 | 2026-12-07 | feature | closed | A small `t` schema builder and defineContract() describe methods, state and events, and createTypedClient() gives a typed proxy over BridgeClient | 82e70f7 |
 | M.COMP-T339 | 2026-12-07 | feature | closed | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | 007a54f |
-| M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
+| M.COMP-T340 | 2026-12-07 | feature | closed | Membrane of Electron bridge protocol: its stories work together end to end | children done |
 | M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
 | M.COMP-T342 | 2026-12-07 | feature | closed | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | children done |
 | M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
@@ -519,6 +519,6 @@ _Nothing recorded yet._
 | M.COMP-T496 | 2026-12-07 | feature | closed | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | fe827be |
 | M.COMP-T497 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | 79a09884a1787c7b95a709d4bc8ed184ab7677d9 |
 | M.COMP-T498 | 2026-12-07 | feature | closed | A Node script loads dist/all.css and applies every theme; each --ma-* token resolves in each, recorded once | 0ec8cf7 |
-| M.COMP-T499 | 2026-12-07 | feature | open | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | — |
+| M.COMP-T499 | 2026-12-07 | feature | closed | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | 29e60cd |
 | M.COMP-T500 | 2026-12-07 | feature | open | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | — |
 | M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
