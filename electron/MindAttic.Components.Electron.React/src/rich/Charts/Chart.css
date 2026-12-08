@@ -1,0 +1,181 @@
+/* Chart: uPlot's layout rules (the library's own stylesheet is not used), a token-coloured tooltip and a legend of
+   toggle buttons. The canvas colours are read from the same tokens in chartTheme.ts. Nothing animates. */
+.ma-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-3);
+  min-width: 0;
+  margin: 0;
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-chart__plot {
+  position: relative;
+  min-width: 0;
+}
+
+.ma-chart .uplot,
+.ma-chart .uplot *,
+.ma-chart .uplot *::before,
+.ma-chart .uplot *::after {
+  box-sizing: border-box;
+}
+
+.ma-chart .uplot {
+  width: 100%;
+  line-height: 1.5;
+}
+
+.ma-chart .u-wrap {
+  position: relative;
+  user-select: none;
+}
+
+.ma-chart .u-over,
+.ma-chart .u-under {
+  position: absolute;
+}
+
+.ma-chart .u-under {
+  overflow: hidden;
+}
+
+.ma-chart .uplot canvas {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ma-chart .u-axis {
+  position: absolute;
+}
+
+.ma-chart .u-select {
+  position: absolute;
+  pointer-events: none;
+  background: var(--ma-hover);
+}
+
+.ma-chart .u-cursor-x,
+.ma-chart .u-cursor-y {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ma-chart .u-hz .u-cursor-x {
+  height: 100%;
+  border-right: 1px dashed var(--ma-muted);
+}
+
+.ma-chart .u-hz .u-cursor-y {
+  width: 100%;
+  border-bottom: 1px dashed var(--ma-muted);
+}
+
+.ma-chart .u-cursor-pt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0 solid;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  background-clip: padding-box !important;
+}
+
+.ma-chart .u-axis.u-off,
+.ma-chart .u-select.u-off,
+.ma-chart .u-cursor-x.u-off,
+.ma-chart .u-cursor-y.u-off,
+.ma-chart .u-cursor-pt.u-off {
+  display: none;
+}
+
+.ma-chart__tooltip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: var(--ma-space-1);
+  min-width: 120px;
+  padding: var(--ma-space-3) var(--ma-space-4);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-chrome);
+  box-shadow: 0 6px 20px var(--ma-backdrop);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ma-chart__tooltip[hidden] {
+  display: none;
+}
+
+.ma-chart__tooltip-head {
+  color: var(--ma-muted);
+}
+
+.ma-chart__tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+}
+
+.ma-chart__tooltip-value {
+  margin-left: auto;
+  padding-left: var(--ma-space-6);
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-chart__swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ma-radius-xs);
+}
+
+.ma-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-2) var(--ma-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ma-chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-1) var(--ma-space-3);
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ma-chart__legend-item:hover {
+  background: var(--ma-hover);
+}
+
+.ma-chart__legend-item[aria-pressed="false"] {
+  color: var(--ma-muted);
+  text-decoration: line-through;
+}
+
+.ma-chart__legend-item[aria-pressed="false"] .ma-chart__swatch {
+  opacity: 0.35;
+}
+
+.ma-chart--sparkline {
+  display: inline-flex;
+  min-width: 60px;
+}

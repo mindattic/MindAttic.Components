@@ -7,6 +7,12 @@ export {
   openLinkExternally,
   renderNodes,
   type MarkdownViewProps,
+  type MarkdownViewHandle,
   type FenceRenderer,
 } from "./MarkdownView/MarkdownView.js";
 export { parseMarkdown, safeHref, type MdNode, type MdTag, type MdAttrs } from "./MarkdownView/parse.js";
+export { CodeBlock, type CodeBlockProps } from "./MarkdownView/CodeBlock.js";
+export { MarkdownStream, type MarkdownBlock } from "./MarkdownView/streaming.js";
+export { useStickToBottom } from "./MarkdownView/useStickToBottom.js";
+export { Chart, describeChart, type ChartProps, type ChartSeries, type ChartType } from "./Charts/Chart.js";
+export { readChartTheme, seriesColors, withAlpha, type ChartColor, type ChartTheme } from "./Charts/chartTheme.js";
