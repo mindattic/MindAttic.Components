@@ -73,6 +73,8 @@ export {
   type HostNotificationAction,
   type HostNotificationsOptions,
 } from "./NotificationCenter/useHostNotifications.js";
+export { NotificationCenter, formatNotificationTime, type NotificationCenterProps } from "./NotificationCenter/NotificationCenter.js";
+export { NotificationBell, type NotificationBellProps } from "./NotificationCenter/NotificationBell.js";
 export { DockLayout, useDockLayout, type DockLayoutProps, type DockLayoutOptions, type DockLayoutController } from "./Dock/DockLayout.js";
 export { DockGroup, type DockGroupProps, type DockPane } from "./Dock/DockGroup.js";
 export {

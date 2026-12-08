@@ -1,0 +1,196 @@
+/* NotificationCenter: the history as a list of MaChrome rows, a kind-coloured icon on the leading edge as the toasts
+   have, unread rows marked with an accent dot. NotificationBell: an icon button with the unread Badge on its corner. */
+.ma-notification-center {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(400px, calc(100vw - 2 * var(--ma-space-8)));
+  max-height: inherit;
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-notification-center__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-4);
+  padding: var(--ma-space-5) var(--ma-space-6) var(--ma-space-3);
+}
+
+.ma-notification-center__heading {
+  margin: 0;
+  font-size: var(--ma-text-lg);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-notification-center__count {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-weight: normal;
+}
+
+.ma-notification-center__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-2);
+  padding: 0 var(--ma-space-4) var(--ma-space-3);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.ma-notification-center__filter,
+.ma-notification-center__commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-1);
+}
+
+.ma-notification-center__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ma-notification {
+  --ma-notification-tone: var(--ma-accent);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ma-space-5);
+  padding: var(--ma-space-5) var(--ma-space-4) var(--ma-space-5) var(--ma-space-6);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  cursor: default;
+}
+
+.ma-notification:hover {
+  background: var(--ma-hover);
+}
+
+.ma-notification--success {
+  --ma-notification-tone: var(--ma-good);
+}
+
+.ma-notification--warning {
+  --ma-notification-tone: var(--ma-warn);
+}
+
+.ma-notification--error {
+  --ma-notification-tone: var(--ma-bad);
+}
+
+.ma-notification__icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ma-notification-tone);
+  font-size: var(--ma-text-lg);
+}
+
+.ma-notification__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ma-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ma-notification__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+}
+
+.ma-notification__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ma-accent);
+}
+
+.ma-notification__title {
+  color: var(--ma-muted);
+}
+
+.ma-notification--unread .ma-notification__title {
+  color: var(--ma-text);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-notification__message {
+  color: var(--ma-muted);
+  line-height: 1.4;
+}
+
+.ma-notification__meta {
+  display: flex;
+  gap: var(--ma-space-3);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-notification__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-2);
+  margin-top: var(--ma-space-2);
+}
+
+.ma-notification__remove {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-md);
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+}
+
+.ma-notification__remove:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.ma-notification-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-md);
+  background: transparent;
+  color: var(--ma-text);
+  font-size: var(--ma-text-lg);
+  cursor: pointer;
+}
+
+.ma-notification-bell:hover,
+.ma-notification-bell--open {
+  background: var(--ma-hover);
+}
+
+.ma-notification-bell__badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(25%, -25%);
+  pointer-events: none;
+}
+
+.ma-notification-bell__popover {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
