@@ -12,14 +12,25 @@ namespace MindAttic.Components.Electron.Host;
 /// <summary>The serializer settings every host message uses: camelCase, strict names, nullable and required respected.</summary>
 public static class HostJson
 {
-    /// <summary>The options params bind with and results serialize with.</summary>
-    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
+    /// <summary>
+    /// The options params bind with and results serialize with. Read-only from the start, so
+    /// <see cref="JsonSerializerOptions.GetTypeInfo(Type)"/> returns configured metadata even before anything has
+    /// been serialized with them.
+    /// </summary>
+    public static JsonSerializerOptions Options { get; } = Create();
+
+    private static JsonSerializerOptions Create()
     {
-        PropertyNameCaseInsensitive = false,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = false,
+            RespectNullableAnnotations = true,
+            RespectRequiredConstructorParameters = true,
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
+    }
 }
 
 /// <summary>Params that do not bind: names each bad field and what was wrong (answered as -32602).</summary>
