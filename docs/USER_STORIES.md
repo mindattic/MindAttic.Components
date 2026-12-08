@@ -417,7 +417,7 @@ _Nothing recorded yet._
 | M.COMP-T394 | 2026-12-07 | feature | closed | Checkbox (with indeterminate), Toggle switch, Radio and RadioGroup, Range slider and Chip | 0447a27 |
 | M.COMP-T395 | 2026-12-07 | feature | open | Tabs, tree, list, menus and toolbar with full keyboard, virtualization and drag and drop | — |
 | M.COMP-T396 | 2026-12-07 | feature | closed | Tabs and a TabStrip with drag reorder, close, lock, vertical placement, trailing content and a status light | 421b3af |
-| M.COMP-T397 | 2026-12-07 | feature | open | Shared virtualization, selection and drag-and-drop primitives, and ListView built on them | — |
+| M.COMP-T397 | 2026-12-07 | feature | closed | Shared virtualization, selection and drag-and-drop primitives, and ListView built on them | b388d23 |
 | M.COMP-T398 | 2026-12-07 | feature | open | A virtualized TreeView with expand/collapse, group-expands/leaf-selects, checkboxes, dividers, aria-tree keyboard, multi-select and drag and drop | — |
 | M.COMP-T399 | 2026-12-07 | feature | open | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | — |
 | M.COMP-T400 | 2026-12-07 | feature | open | Toolbar with roving focus and overflow of items into a menu | — |
@@ -457,7 +457,7 @@ _Nothing recorded yet._
 | M.COMP-T434 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely, appends streamed text without re-rendering the document and highlights code from tokens | — |
 | M.COMP-T435 | 2026-12-07 | feature | open | FakeHost is a scripted JSON-RPC peer speaking the Bridge protocol over loopback or in memory, so renderer and app tests run without the real backend | — |
 | M.COMP-T436 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely from tokens, with links kept out of the window | — |
-| M.COMP-T437 | 2026-12-07 | feature | open | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | — |
+| M.COMP-T437 | 2026-12-07 | feature | closed | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | b2c48f9 |
 | M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
 | M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
 | M.COMP-T440 | 2026-12-07 | feature | open | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | — |
