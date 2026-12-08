@@ -13,6 +13,10 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
+    },
+    "./playwright": {
+      "types": "./dist/playwright/index.d.ts",
+      "import": "./dist/playwright/index.js"
     }
   },
   "files": [
@@ -29,6 +33,7 @@
   },
   "peerDependencies": {
     "@mindattic/electron-react": "1.0.0",
+    "@playwright/test": "^1.50.0",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/react": "^16.3.0",
     "react": "^19.0.0",
@@ -36,6 +41,9 @@
   },
   "peerDependenciesMeta": {
     "@mindattic/electron-react": {
+      "optional": true
+    },
+    "@playwright/test": {
       "optional": true
     },
     "@testing-library/dom": {
@@ -54,6 +62,7 @@
   "devDependencies": {
     "@mindattic/electron-build": "1.0.0",
     "@mindattic/electron-react": "1.0.0",
+    "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.4",
