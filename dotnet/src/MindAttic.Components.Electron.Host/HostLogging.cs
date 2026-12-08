@@ -1,5 +1,8 @@
+using MindAttic.Log;
 using MindAttic.Log.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace MindAttic.Components.Electron.Host;
 
@@ -29,10 +32,31 @@ public static class HostLogging
         return Path.Combine(root, "Logging", appName, "MindAttic.Log.db");
     }
 
-    internal static void Add(IServiceCollection services, ElectronHostOptions options) =>
-        services.AddMindAtticLog(log =>
+    /// <summary>The property every row carries when <see cref="ElectronHostOptions.LogComponent"/> is set.</summary>
+    public const string ComponentProperty = "Component";
+
+    internal static void Add(IServiceCollection services, ElectronHostOptions options)
+    {
+        var log = new MindAtticLogOptions
         {
-            log.Application = options.AppName;
-            log.DbPath = options.LogDbPath ?? DefaultDbPath(options.AppName);
+            Application = options.AppName,
+            DbPath = options.LogDbPath ?? DefaultDbPath(options.AppName),
+        };
+        var configuration = new LoggerConfiguration().WriteToMindAtticLog(log);
+        if (!string.IsNullOrWhiteSpace(options.LogComponent))
+        {
+            configuration.Enrich.WithProperty(ComponentProperty, options.LogComponent);
+        }
+
+        var logger = configuration.CreateLogger();
+        services.AddLogging(logging =>
+        {
+            if (!options.KeepAppProviders)
+            {
+                logging.ClearProviders();
+            }
+
+            logging.AddSerilog(logger, dispose: true);
         });
+    }
 }

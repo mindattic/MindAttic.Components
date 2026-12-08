@@ -74,6 +74,20 @@ public sealed class ElectronHostOptions
     public string? LogDbPath { get; set; }
 
     /// <summary>
+    /// With <see cref="UseMindAtticLog"/>, a <c>Component</c> property on every row the host's <c>ILogger</c>
+    /// writes, e.g. <c>UiHost</c>, so one app's rows from several processes tell apart. Null (the default) adds none.
+    /// </summary>
+    public string? LogComponent { get; set; }
+
+    /// <summary>
+    /// With <see cref="UseMindAtticLog"/>, whether the <c>ILogger</c> providers registered before
+    /// <c>AddElectronHost</c> (the builder's console and debug, or the app's own sink) keep receiving logs beside
+    /// MindAttic.Log (the default). False makes MindAttic.Log the only provider at that point; providers the app
+    /// adds afterwards are kept either way.
+    /// </summary>
+    public bool KeepAppProviders { get; set; } = true;
+
+    /// <summary>
     /// Extra <c>Origin</c> values allowed to open a socket, beside no Origin, <c>app://&lt;appname&gt;</c> and the
     /// host's own loopback origin.
     /// </summary>
