@@ -1,5 +1,12 @@
 /**
  * @mindattic/electron-tokens: the design tokens of the MindAttic Electron kit.
- * Generated palette, scale and theme exports join in M.COMP-T313 onward.
+ * Colours come from MaPalette (dist/palette.css, `@mindattic/electron-tokens/palette.css`).
  */
-export const tokensPackage = "@mindattic/electron-tokens" as const;
+import { tokenProperties, type TokenName } from "./generated/tokenNames.js";
+
+export { tokenNames, tokenProperties, type TokenName } from "./generated/tokenNames.js";
+
+/** The CSS reference for a colour token: `cssVar("MaAccent")` is `"var(--ma-accent)"`. */
+export function cssVar(name: TokenName): string {
+  return `var(${tokenProperties[name]})`;
+}
