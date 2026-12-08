@@ -8,15 +8,35 @@ presets for main, preload and renderer, the electron-builder preset, and the `mi
 
 ```text
 mindattic-electron build   [app folder]   renderer, preload and main into dist/
+mindattic-electron build   [app folder] --web   the renderer for browsers into dist/web (Web preset)
 mindattic-electron dev     [app folder]   Vite dev server, preload and main rebuilt on change, Electron restarted
 mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]
                                           build, package and write the flat Release folder (below)
 ```
 
 Options go in an optional `mindattic-electron.config.js` (or `.mjs`) in the app folder, exporting as default
-`{ appName, main, preload, renderer, builder, release }`: the app's `<App>` name, the options of each Vite preset,
+`{ appName, main, preload, renderer, web, builder, release }`: the app's `<App>` name, the options of each Vite preset,
 of the electron-builder preset and of `release`. Paths in the config are relative to the app folder; paths on the
 command line are relative to the current directory and override the config.
+
+## Web preset
+
+The same renderer also runs in a browser, served by the app's .NET host and talking to it over a direct WebSocket
+(docs/electron/PROTOCOL.md section 2.5). `@mindattic/electron-build/vite` exports `webPreset(options)`, and
+`mindattic-electron build --web` runs it with the config's `web` options (its `rendererRoot` and `worker` default to
+the `renderer` ones). It keeps `rendererPreset`'s React plugin and CSP-safe output (no inline scripts, no inlined
+assets) and builds no preload and no main:
+
+- `outDir`, default `dist/web`; `base`, the URL path it is served under, default `/`;
+- `targets`, default `chrome120`, `edge120`, `firefox121`, `safari17`;
+- `headersFile`, default `dist/web.headers.json`: a JSON object of response headers the host sends with every file of
+  the bundle, the `Content-Security-Policy` (Main's renderer policy: scripts and the Bridge socket only on the page's
+  own origin) plus `X-Content-Type-Options`, `Referrer-Policy` and `Cross-Origin-Opener-Policy`; `csp` adds sources
+  per directive as Main's `csp` option does, and `headers` adds or replaces headers;
+- `config` is merged over the preset last. `webCsp(additions)` and `webHeaders(options)` return the same values.
+
+The host serves `dist/web` as static files with those headers, falls back to `index.html` for page routes, and
+enables `ElectronHostOptions.BrowserSessions` so the page can get its token from `POST /bridge/session`.
 
 ## electron-builder preset
 

@@ -4,16 +4,25 @@ import { parseArgs } from "node:util";
 
 const usage =
   "usage: mindattic-electron <build|dev> [app folder]\n" +
+  "       mindattic-electron build [app folder] --web\n" +
   "       mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]";
 
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { "ui-host": { type: "string" }, beside: { type: "string" }, out: { type: "string" } },
+    options: {
+      "ui-host": { type: "string" },
+      beside: { type: "string" },
+      out: { type: "string" },
+      web: { type: "boolean" },
+    },
   });
   const [command, folder] = positionals;
   const root = resolve(folder ?? process.cwd());
-  if (command === "build") {
+  if (command === "build" && values.web) {
+    const { runWebBuild } = await import("../dist/cli/build.js");
+    await runWebBuild(root);
+  } else if (command === "build") {
     const { runBuild } = await import("../dist/cli/build.js");
     await runBuild(root);
   } else if (command === "dev") {
