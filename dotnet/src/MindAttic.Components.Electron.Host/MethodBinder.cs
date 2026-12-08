@@ -229,7 +229,7 @@ internal static class MethodBinder
 
         foreach (var parameter in constructor.GetParameters())
         {
-            if (!parameter.HasDefaultValue && !IsNullable(parameter))
+            if (!parameter.HasDefaultValue)
             {
                 names.Add(JsonNamingPolicy.CamelCase.ConvertName(parameter.Name!));
             }

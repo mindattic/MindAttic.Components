@@ -65,6 +65,7 @@ public static class ElectronHostExtensions
         StateMethods.Map(registry, store, info);
         ResumeMethod.Map(registry, store, services.GetRequiredService<ResumeBuffer>(), info);
         BuiltInMethods.Map(registry, info, services.GetRequiredService<HostLifetime>());
+        ContractBinding.MapRegistered(registry, services);
         services.GetRequiredService<PatchPublisher>();
 
         app.UseWebSockets();
