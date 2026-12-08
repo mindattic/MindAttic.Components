@@ -1,0 +1,58 @@
+/* The kit's base: the --ma-* tokens, the page defaults KitProvider turns on with .ma-kit on the root element, and
+   the shared helpers every control uses. Colours, type, spacing and motion come only from the tokens. */
+@import "@mindattic/electron-tokens/all.css";
+
+.ma-kit {
+  font-family: var(--ma-font-family);
+  font-size: var(--ma-text-base);
+  font-weight: var(--ma-font-weight-regular);
+  color: var(--ma-text);
+  background: var(--ma-chrome);
+}
+
+.ma-kit *,
+.ma-kit *::before,
+.ma-kit *::after {
+  box-sizing: border-box;
+}
+
+.ma-kit :focus {
+  outline: none;
+}
+
+/* The one focus ring: keyboard focus only, offset so it never covers a border. */
+.ma-kit :focus-visible {
+  outline: var(--ma-focus-ring);
+  outline-offset: var(--ma-focus-ring-offset);
+}
+
+.ma-kit ::selection {
+  background: var(--ma-accent);
+  color: var(--ma-on-accent);
+}
+
+/* Read by screen readers, invisible on screen (VisuallyHidden). */
+.ma-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A glyph from the icon font (Segoe Fluent Icons), as WPF's MaIconFont. */
+.ma-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ma-font-icon);
+  font-style: normal;
+  font-weight: var(--ma-font-weight-regular);
+  line-height: 1;
+  speak: never;
+}
