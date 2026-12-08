@@ -485,7 +485,7 @@ _Nothing recorded yet._
 | M.COMP-T462 | 2026-12-07 | feature | open | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | — |
 | M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
 | M.COMP-T464 | 2026-12-07 | feature | closed | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | 30376cf |
-| M.COMP-T465 | 2026-12-07 | feature | open | DataGrid column resize and reorder with saved layout, and inline cell editing | — |
+| M.COMP-T465 | 2026-12-07 | feature | closed | DataGrid column resize and reorder with saved layout, and inline cell editing | d1bd508 |
 | M.COMP-T466 | 2026-12-07 | feature | open | PropertyGrid edits an object's properties by category with the core inputs | — |
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
 | M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
@@ -522,3 +522,5 @@ _Nothing recorded yet._
 | M.COMP-T499 | 2026-12-07 | feature | closed | A Node script drives BridgeClient over createNodeHost with the echo contract: typed call, cancel, timeout, state patch, reconnect with resume, recorded once | 29e60cd |
 | M.COMP-T500 | 2026-12-07 | feature | closed | Sample UiHost with AddElectronHost and the echo contract; a Node BridgeClient over WebSocket connects, calls, subscribes, gets patches and resumes, and uihost.json appears and disappears, recorded once | 762621c |
 | M.COMP-T501 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host.Testing 1.0.0 to C:\LocalNuGet | f9dccb2 (published from origin/main, no code change) |
+| M.COMP-T502 | 2026-12-07 | feature | open | MindAttic.Components.Tauri: the Tauri 2 kit (shell, sidecar host launch, bridge to the UiHost protocol) reusing the Electron kit's React components and ShellApi seam, so the Orchestrator Tauri app is built only from kit components | — |
+| M.COMP-T503 | 2026-12-07 | feature | open | MindAttic.Components.Maui: the MAUI + Blazor Hybrid kit (Razor components matching the Electron kit set: layout shell, tabs, terminal view, chat view, charts, markdown, tree) and a UiHost protocol client, so the Orchestrator MAUI app is built only from kit components | — |
