@@ -338,7 +338,7 @@ _Nothing recorded yet._
 | M.COMP-T315 | 2026-12-07 | feature | closed | Apps get the kit's font, type scale, spacing, radii, motion and focus ring as variables taken from the WPF and web sources | children done |
 | M.COMP-T316 | 2026-12-07 | feature | closed | One scale.json source for non-colour tokens emits scale.css and a typed `scale` export, with the Outfit font bundled | f22d792 |
 | M.COMP-T317 | 2026-12-07 | feature | open | Every web package theme and high contrast is a token set an app can switch to at runtime | — |
-| M.COMP-T318 | 2026-12-07 | feature | open | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | — |
+| M.COMP-T318 | 2026-12-07 | feature | closed | Each web package theme becomes a generated token set and CSS file, plus a forced-colors block for high contrast | 15e96fc |
 | M.COMP-T319 | 2026-12-07 | feature | open | @mindattic/electron-tokens exports the theme list and applyTheme, currentTheme, followSystem and onThemeChange, plus one all.css bundle | — |
 | M.COMP-T320 | 2026-12-07 | feature | open | Membrane of Electron design tokens: its stories work together end to end | — |
 | M.COMP-T321 | 2026-12-07 | feature | open | @mindattic/electron-bridge: the JSON-RPC 2.0 protocol, typed client with reconnect and resume, preload, Node-side host and a schema-first contract generator | — |
