@@ -427,7 +427,7 @@ _Nothing recorded yet._
 | M.COMP-T404 | 2026-12-07 | feature | open | Modal and dialogs, toasts, tooltips, progress and small display pieces | — |
 | M.COMP-T405 | 2026-12-07 | feature | wont-do | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | duplicate of M.COMP-T406 (planner refiled it with its parent) |
 | M.COMP-T406 | 2026-12-07 | feature | closed | Modal and Dialog with focus trap and a promise API for confirm, prompt, alert and native file pickers | 45dda87 |
-| M.COMP-T407 | 2026-12-07 | feature | open | ToastHost with a toast() API, flipping Tooltip, ProgressBar and Spinner | — |
+| M.COMP-T407 | 2026-12-07 | feature | closed | ToastHost with a toast() API, flipping Tooltip, ProgressBar and Spinner | 59f027a |
 | M.COMP-T408 | 2026-12-07 | feature | open | Card, EmptyState, Badge (busy, asking, idle and status kinds) and Avatar | — |
 | M.COMP-T409 | 2026-12-07 | feature | open | Membrane of React core controls: its stories work together end to end | — |
 | M.COMP-T410 | 2026-12-07 | feature | open | @mindattic/electron-shell: defineApp gives every app its frame, routing, commands, About, Settings and connection banner from contributions | — |
