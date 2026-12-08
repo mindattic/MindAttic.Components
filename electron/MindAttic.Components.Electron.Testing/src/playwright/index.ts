@@ -6,3 +6,5 @@
 export * from './artifacts.js';
 export * from './fixtures.js';
 export * from './launchApp.js';
+export * from './bridgeHelpers.js';
+export * from './fakeHostFixture.js';
