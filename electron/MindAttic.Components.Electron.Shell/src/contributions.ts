@@ -35,12 +35,19 @@ export interface CommandContribution extends Contribution {
   /** Groups commands in the palette, e.g. "File". */
   readonly category?: string;
   readonly icon?: ReactNode;
-  /** An Electron accelerator, e.g. "CmdOrCtrl+Shift+P". */
+  /** An Electron accelerator, e.g. "CmdOrCtrl+Shift+P"; the same string drives menus, the palette and the keys. */
   readonly accelerator?: string;
+  /** Where the accelerator fires. Default "global". */
+  readonly scope?: CommandScope;
   readonly run: () => void | Promise<void>;
   /** Default: always enabled. */
   readonly enabled?: () => boolean;
+  /** Whether the command applies now; when false the palette hides it and its accelerator does nothing. Default: always. */
+  readonly when?: () => boolean;
 }
+
+/** Where a command's accelerator fires: anywhere in the window, while focus is in the page area, or in panel `id`. */
+export type CommandScope = "global" | "page" | `panel:${string}`;
 
 /** Where a menu contribution shows: the TitleBar's menu and the native app menu, or the tray menu. */
 export type MenuLocation = "app" | "tray";

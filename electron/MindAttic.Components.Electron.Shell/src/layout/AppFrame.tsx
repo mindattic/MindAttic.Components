@@ -1,5 +1,6 @@
 import { Sidebar, TitleBar } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
+import { PaletteHost } from "../commands/PaletteHost.js";
 import { TitleBarMenu } from "../menus/TitleBarMenu.js";
 import { PageView } from "../routing/router.js";
 import { useShell } from "../ShellContext.js";
@@ -43,6 +44,7 @@ export function AppFrame({ menu, actions, sidebarFooter, notFound, persistKey = 
         </div>
         <StatusItems end={<PanelToggles />} />
       </PanelsProvider>
+      <PaletteHost persistKey={persistKey} />
     </div>
   );
 }

@@ -39,7 +39,7 @@ function firstOpen(panels: readonly PanelContribution[]): Partial<Record<PanelAr
 function Panel({ panel, onClose }: { readonly panel: Registered<PanelContribution>; readonly onClose: () => void }) {
   const Content = panel.component;
   return (
-    <section className={`ma-shell-panel ma-shell-panel--${areaOf(panel)}`} aria-label={panel.title}>
+    <section className={`ma-shell-panel ma-shell-panel--${areaOf(panel)}`} aria-label={panel.title} data-panel={panel.id}>
       <header className="ma-shell-panel__header">
         <span className="ma-shell-panel__title">{panel.title}</span>
         <IconButton icon={CLOSE} label={`Close ${panel.title}`} onClick={onClose} />

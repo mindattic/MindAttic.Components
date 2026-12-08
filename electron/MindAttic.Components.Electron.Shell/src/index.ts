@@ -7,6 +7,7 @@ export {
   contributionKinds,
   definePlugin,
   type CommandContribution,
+  type CommandScope,
   type Contribution,
   type ContributionKind,
   type Contributions,
@@ -74,3 +75,4 @@ export {
   type NativeMenuOptions,
 } from "./menus/menuBridge.js";
 export { TitleBarMenu, type TitleBarMenuProps } from "./menus/TitleBarMenu.js";
+export * from "./commands/index.js";
