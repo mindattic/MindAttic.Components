@@ -482,11 +482,11 @@ _Nothing recorded yet._
 | M.COMP-T459 | 2026-12-07 | feature | closed | NotificationCenter history panel and a NotificationBell with unread count | f98628b |
 | M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |
 | M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
-| M.COMP-T462 | 2026-12-07 | feature | open | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | — |
+| M.COMP-T462 | 2026-12-07 | feature | closed | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | children done |
 | M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
 | M.COMP-T464 | 2026-12-07 | feature | closed | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | 30376cf |
 | M.COMP-T465 | 2026-12-07 | feature | closed | DataGrid column resize and reorder with saved layout, and inline cell editing | d1bd508 |
-| M.COMP-T466 | 2026-12-07 | feature | open | PropertyGrid edits an object's properties by category with the core inputs | — |
+| M.COMP-T466 | 2026-12-07 | feature | closed | PropertyGrid edits an object's properties by category with the core inputs | 70cad61 |
 | M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |
 | M.COMP-T468 | 2026-12-07 | feature | open | Gallery Markdown, Terminal and Charts pages fed live by the demo backend | — |
 | M.COMP-T469 | 2026-12-07 | feature | closed | DockLayout lets panes dock left, right, bottom or as tabs, split and resize, and restores the saved layout | children done |
