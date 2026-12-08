@@ -28,9 +28,13 @@ public static class ElectronHostExtensions
         configure?.Invoke(options);
         ApplyDefaults(options, builder.Environment.ApplicationName);
 
-        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, options.Port));
+        var guard = SingleInstanceGuard.Acquire(options);
+        var port = guard.IsPrimary ? options.Port : 0;
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, port));
 
         builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(guard);
+        builder.Services.AddHostedService<SingleInstanceService>();
         builder.Services.AddSingleton<IElectronHostInfo, ElectronHostInfo>();
         builder.Services.AddSingleton(LaunchToken.FromEnvironmentOrNew());
         builder.Services.AddSingleton<DiscoveryFile>();

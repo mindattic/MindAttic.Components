@@ -29,6 +29,12 @@ public interface IElectronHostInfo
     /// <summary>The WebSocket path, <c>/bridge</c> by default.</summary>
     string Path { get; }
 
+    /// <summary>
+    /// False only in a host that found another host of the same app running with
+    /// <see cref="ElectronHostOptions.SingleInstance"/> on; that host stops without serving.
+    /// </summary>
+    bool IsPrimary { get; }
+
     /// <summary>The loopback port Kestrel resolved. Throws until the server is listening.</summary>
     int Port { get; }
 
@@ -36,7 +42,7 @@ public interface IElectronHostInfo
     Uri Url { get; }
 }
 
-internal sealed class ElectronHostInfo(ElectronHostOptions options, IServer server) : IElectronHostInfo
+internal sealed class ElectronHostInfo(ElectronHostOptions options, IServer server, SingleInstanceGuard guard) : IElectronHostInfo
 {
     private int _port;
 
@@ -53,6 +59,8 @@ internal sealed class ElectronHostInfo(ElectronHostOptions options, IServer serv
     public string Epoch { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4));
 
     public string Path => options.Path;
+
+    public bool IsPrimary => guard.IsPrimary;
 
     public int Port
     {

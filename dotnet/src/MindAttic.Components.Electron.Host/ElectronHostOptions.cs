@@ -57,6 +57,13 @@ public sealed class ElectronHostOptions
     /// </summary>
     public TimeSpan? IdleExitAfter { get; set; }
 
+    /// <summary>
+    /// One host per <see cref="AppName"/> and user (off by default). On, the host takes a per-user named mutex
+    /// before it listens; a second host finds it held, logs why, stops without serving and leaves the live host's
+    /// discovery files alone (<see cref="IElectronHostInfo.IsPrimary"/> is false in it).
+    /// </summary>
+    public bool SingleInstance { get; set; }
+
     /// <summary>Whether the host logs into MindAttic.Log (on by default).</summary>
     public bool UseMindAtticLog { get; set; } = true;
 

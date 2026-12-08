@@ -173,11 +173,20 @@ public sealed record DiscoveryDocument(
     string TokenHash);
 
 /// <summary>Writes the discovery files once Kestrel is listening and removes them when the app stops.</summary>
-internal sealed class DiscoveryFileService(DiscoveryFile file, IHostApplicationLifetime lifetime, ILogger<DiscoveryFileService> logger)
+internal sealed class DiscoveryFileService(
+    DiscoveryFile file,
+    IElectronHostInfo info,
+    IHostApplicationLifetime lifetime,
+    ILogger<DiscoveryFileService> logger)
     : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        if (!info.IsPrimary)
+        {
+            return Task.CompletedTask;
+        }
+
         lifetime.ApplicationStarted.Register(() => Run(file.Write, "write"));
         lifetime.ApplicationStopping.Register(() => Run(file.Delete, "remove"));
         return Task.CompletedTask;
