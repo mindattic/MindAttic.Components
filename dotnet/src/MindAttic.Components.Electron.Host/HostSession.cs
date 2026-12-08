@@ -22,6 +22,7 @@ public sealed class HostSession
     private readonly ElectronHostOptions _options;
     private readonly IElectronHostInfo _info;
     private readonly LaunchToken _token;
+    private readonly BridgeSessionTokens _browserTokens;
     private readonly ILogger<HostSession> _logger;
     private readonly JsonRpcDispatcher _dispatcher;
     private readonly Channel<Outbound> _outbox = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
@@ -40,6 +41,7 @@ public sealed class HostSession
         ElectronHostOptions options,
         IElectronHostInfo info,
         LaunchToken token,
+        BridgeSessionTokens browserTokens,
         MethodRegistry registry,
         StateStore state,
         IServiceScopeFactory scopes,
@@ -50,6 +52,7 @@ public sealed class HostSession
         _options = options;
         _info = info;
         _token = token;
+        _browserTokens = browserTokens;
         _logger = logger;
         _dispatcher = new JsonRpcDispatcher(this, registry, scopes, options, logger);
         Id = "s-" + Interlocked.Increment(ref _nextId).ToString("D4", CultureInfo.InvariantCulture);
@@ -57,6 +60,12 @@ public sealed class HostSession
 
     /// <summary>The opaque id of this session, for logs.</summary>
     public string Id { get; }
+
+    /// <summary>
+    /// The user a browser session token was issued for (<see cref="IBridgeSessionIssuer.Issue"/>), or "" for a
+    /// launch-token session or a token issued with no user.
+    /// </summary>
+    public string User { get; private set; } = "";
 
     /// <summary>The effective capabilities: the flags both the client and the host list. Empty before hello.</summary>
     public IReadOnlySet<string> Capabilities { get; private set; } = new HashSet<string>();
@@ -241,7 +250,7 @@ public sealed class HostSession
         }
 
         var token = parameters["token"] is JsonValue tokenValue && tokenValue.TryGetValue<string>(out var t) ? t : null;
-        if (!_token.Verify(token))
+        if (!_token.Verify(token) && !TryRedeemBrowserToken(token))
         {
             _logger.LogWarning("Session {SessionId} refused: wrong or missing token", Id);
             Close(HostCloseCodes.Unauthorized, "unauthorized");
@@ -274,6 +283,17 @@ public sealed class HostSession
             ["capabilities"] = new JsonArray([.. HostProtocol.Capabilities.Select(c => (JsonNode)c)]),
         }));
         _logger.LogInformation("Session {SessionId} opened by {Client} (role {Role}), protocol {Version}", Id, Client, Role, version);
+        return true;
+    }
+
+    private bool TryRedeemBrowserToken(string? token)
+    {
+        if (!_browserTokens.TryRedeem(token, out var user))
+        {
+            return false;
+        }
+
+        User = user;
         return true;
     }
 

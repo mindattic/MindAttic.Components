@@ -156,6 +156,11 @@ The page's own ASP.NET host (the same process as the Bridge host) issues a sessi
 - The token is single-use: it is valid for one `session.hello` within its lifetime and is then spent. A reconnect
   asks for a new one.
 - The page connects to `wss://<same origin>/bridge` and sends the token in `session.hello` as on the desktop.
+- The .NET Host serves it when the app sets `ElectronHostOptions.BrowserSessions.Enabled` (off by default). The
+  caller must be authenticated, or pass `AuthorizationPolicy` and the `Authorize` callback when set; a foreign or
+  missing `Origin` gets 403 and an unauthorized caller 401. `TokenLifetime` sets `expiresInSeconds`. A gateway in front
+  of the Host issues tokens for a user through `IBridgeSessionIssuer.Issue(user)` (with `MapEndpoint = false` it is the
+  only issuer), and the socket then also accepts the page's own origin.
 
 <!-- fixture:browser-session-token -->
 Fixture `fixtures/browser-session-token.json`:

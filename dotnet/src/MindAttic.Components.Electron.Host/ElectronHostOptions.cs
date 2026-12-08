@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace MindAttic.Components.Electron.Host;
 
 /// <summary>
@@ -92,4 +94,41 @@ public sealed class ElectronHostOptions
     /// host's own loopback origin.
     /// </summary>
     public IList<string> AllowedOrigins { get; } = [];
+
+    /// <summary>
+    /// Browser sessions (PROTOCOL.md section 2.5): single-use tokens for a signed-in browser or a gateway. Off by
+    /// default, so desktop-only apps are unchanged.
+    /// </summary>
+    public BrowserSessionOptions BrowserSessions { get; } = new();
+}
+
+/// <summary>Settings for browser sessions: the <c>POST /bridge/session</c> endpoint and its single-use tokens.</summary>
+public sealed class BrowserSessionOptions
+{
+    /// <summary>
+    /// Whether the host issues single-use tokens (through the endpoint and <see cref="IBridgeSessionIssuer"/>) and
+    /// accepts them in <c>session.hello</c> beside the launch token. Off by default.
+    /// </summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// Whether <c>MapElectronHost</c> maps <see cref="Path"/> when <see cref="Enabled"/> (the default). False leaves
+    /// issuing to a gateway that calls <see cref="IBridgeSessionIssuer"/>.
+    /// </summary>
+    public bool MapEndpoint { get; set; } = true;
+
+    /// <summary>The endpoint's path. Defaults to <see cref="ElectronHostOptions.Path"/> plus <c>/session</c>.</summary>
+    public string Path { get; set; } = "";
+
+    /// <summary>How long an issued token can be redeemed.</summary>
+    public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// An authorization policy the caller must satisfy (needs <c>services.AddAuthorization()</c>). With neither this
+    /// nor <see cref="Authorize"/>, the caller must be authenticated.
+    /// </summary>
+    public string? AuthorizationPolicy { get; set; }
+
+    /// <summary>A check the caller must also pass, e.g. the app's own sign-in; false answers 401.</summary>
+    public Func<HttpContext, ValueTask<bool>>? Authorize { get; set; }
 }

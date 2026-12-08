@@ -28,7 +28,8 @@ internal static class HostSocketEndpoint
         }
 
         var origin = context.Request.Headers.Origin.ToString();
-        if (!IsAllowedOrigin(origin, options, context.Connection.LocalPort))
+        if (!IsAllowedOrigin(origin, options, context.Connection.LocalPort)
+            && !(options.BrowserSessions.Enabled && BridgeSessionEndpoint.IsSameOrigin(origin, context.Request, options)))
         {
             logger.LogWarning("Refused a socket from origin {Origin}", origin);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;

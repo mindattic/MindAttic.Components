@@ -40,6 +40,8 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<DiscoveryFile>();
         builder.Services.AddHostedService<DiscoveryFileService>();
         builder.Services.AddSingleton<HostSessions>();
+        builder.Services.AddSingleton<BridgeSessionTokens>();
+        builder.Services.AddSingleton<IBridgeSessionIssuer>(sp => sp.GetRequiredService<BridgeSessionTokens>());
         builder.Services.AddSingleton<MethodRegistry>();
         builder.Services.AddScoped<HostCallContextAccessor>();
         builder.Services.AddScoped<IHostCallContextAccessor>(sp => sp.GetRequiredService<HostCallContextAccessor>());
@@ -79,6 +81,11 @@ public static class ElectronHostExtensions
 
         app.UseWebSockets();
         HostSocketEndpoint.Map(app, options);
+        if (options.BrowserSessions is { Enabled: true, MapEndpoint: true })
+        {
+            BridgeSessionEndpoint.Map(app, options);
+        }
+
         return app;
     }
 
@@ -125,6 +132,21 @@ public static class ElectronHostExtensions
         if (!options.Path.StartsWith('/'))
         {
             options.Path = "/" + options.Path;
+        }
+
+        var sessions = options.BrowserSessions;
+        if (string.IsNullOrWhiteSpace(sessions.Path))
+        {
+            sessions.Path = options.Path.TrimEnd('/') + "/session";
+        }
+        else if (!sessions.Path.StartsWith('/'))
+        {
+            sessions.Path = "/" + sessions.Path;
+        }
+
+        if (sessions.TokenLifetime <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), sessions.TokenLifetime, "BrowserSessions.TokenLifetime must be positive.");
         }
     }
 }
