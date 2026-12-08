@@ -148,3 +148,8 @@ export {
   type TreeRowState,
   type TreeViewProps,
 } from "./controls/TreeView/TreeView.js";
+export { ToastHost, type ToastHostProps } from "./controls/Toast/Toast.js";
+export { toast, dismissToast, type ToastOptions, type ToastAction, type ToastKind } from "./controls/Toast/toastStore.js";
+export { Tooltip, type TooltipProps, type TooltipSide, type TooltipChildProps } from "./controls/Tooltip/Tooltip.js";
+export { ProgressBar, type ProgressBarProps } from "./controls/ProgressBar/ProgressBar.js";
+export { Spinner, type SpinnerProps } from "./controls/Spinner/Spinner.js";

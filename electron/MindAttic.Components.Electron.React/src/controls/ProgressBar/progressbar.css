@@ -1,0 +1,66 @@
+/* ProgressBar: a 4 px track with a tone-coloured fill; indeterminate slides a segment across. Reduced motion zeroes
+   the progress token, so the slide falls back to a slow sweep instead of stopping. */
+.ma-progress {
+  --ma-progress-tone: var(--ma-accent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  min-width: 80px;
+}
+
+.ma-progress--good {
+  --ma-progress-tone: var(--ma-good);
+}
+
+.ma-progress--warn {
+  --ma-progress-tone: var(--ma-warn);
+}
+
+.ma-progress--bad {
+  --ma-progress-tone: var(--ma-bad);
+}
+
+.ma-progress__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ma-space-4);
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-progress__track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--ma-radius-xs);
+  background: var(--ma-hover-strong);
+}
+
+.ma-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ma-progress-tone);
+  transition: width var(--ma-motion-normal) var(--ma-motion-ease-standard);
+}
+
+.ma-progress--indeterminate .ma-progress__fill {
+  position: absolute;
+  width: 40%;
+  animation: ma-progress-slide var(--ma-motion-progress) var(--ma-motion-ease-emphasized) infinite;
+}
+
+@keyframes ma-progress-slide {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-progress--indeterminate .ma-progress__fill {
+    animation-duration: 4000ms;
+    animation-timing-function: linear;
+  }
+}

@@ -1,0 +1,123 @@
+/* Toast: MaChrome cards stacked in a corner, a kind-coloured bar and icon on the leading edge. They slide in on the
+   motion tokens, so reduced motion shows them at once. */
+.ma-toast-host {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-4);
+  width: min(380px, calc(100vw - 2 * var(--ma-space-8)));
+  pointer-events: none;
+}
+
+.ma-toast-host--bottom-end,
+.ma-toast-host--bottom-center {
+  bottom: var(--ma-space-10);
+  flex-direction: column-reverse;
+}
+
+.ma-toast-host--top-end,
+.ma-toast-host--top-center {
+  top: var(--ma-space-10);
+}
+
+.ma-toast-host--bottom-end,
+.ma-toast-host--top-end {
+  right: var(--ma-space-8);
+}
+
+.ma-toast-host--bottom-center,
+.ma-toast-host--top-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ma-toast {
+  --ma-toast-tone: var(--ma-accent);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ma-space-5);
+  padding: var(--ma-space-6) var(--ma-space-4) var(--ma-space-6) var(--ma-space-6);
+  border: 1px solid var(--ma-chrome-border);
+  border-left: 3px solid var(--ma-toast-tone);
+  border-radius: var(--ma-radius-lg);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  box-shadow: 0 6px 20px var(--ma-backdrop);
+  pointer-events: auto;
+  animation: ma-toast-in var(--ma-motion-slow) var(--ma-motion-ease-emphasized);
+}
+
+.ma-toast--success {
+  --ma-toast-tone: var(--ma-good);
+}
+
+.ma-toast--warning {
+  --ma-toast-tone: var(--ma-warn);
+}
+
+.ma-toast--error {
+  --ma-toast-tone: var(--ma-bad);
+}
+
+.ma-toast__icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ma-toast-tone);
+  font-size: var(--ma-text-lg);
+}
+
+.ma-toast__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ma-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ma-toast__title {
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-toast__message {
+  color: var(--ma-text);
+  line-height: 1.4;
+}
+
+.ma-toast__title + .ma-toast__message {
+  color: var(--ma-muted);
+}
+
+.ma-toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-2);
+  margin-top: var(--ma-space-3);
+}
+
+.ma-toast__close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-md);
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+}
+
+.ma-toast__close:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+@keyframes ma-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

@@ -1,0 +1,52 @@
+/* Spinner: the MaSpinner ring, three quarters drawn in currentColor. Reduced motion zeroes the spin token, so it
+   falls back to a slow turn instead of freezing. */
+.ma-spinner {
+  display: inline-flex;
+  flex: none;
+  color: var(--ma-accent);
+  vertical-align: middle;
+}
+
+.ma-spinner__ring {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ma-spinner-spin var(--ma-motion-spin) linear infinite;
+}
+
+.ma-spinner--xs .ma-spinner__ring {
+  width: 12px;
+  height: 12px;
+  border-width: 1.5px;
+}
+
+.ma-spinner--sm .ma-spinner__ring {
+  width: 16px;
+  height: 16px;
+}
+
+.ma-spinner--md .ma-spinner__ring {
+  width: 24px;
+  height: 24px;
+  border-width: 2.5px;
+}
+
+.ma-spinner--lg .ma-spinner__ring {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+@keyframes ma-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-spinner__ring {
+    animation-duration: 2400ms;
+  }
+}

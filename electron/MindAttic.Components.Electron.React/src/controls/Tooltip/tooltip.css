@@ -1,0 +1,24 @@
+/* Tooltip: a small MaChrome callout that never takes the pointer, wrapping at 420 px like MaToolTips. */
+.ma-tooltip {
+  position: fixed;
+  z-index: 1200;
+  max-width: 420px;
+  padding: var(--ma-space-3) var(--ma-space-5);
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-md);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  box-shadow: 0 4px 12px var(--ma-backdrop);
+  font-size: var(--ma-text-md);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: ma-tooltip-in var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+@keyframes ma-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
