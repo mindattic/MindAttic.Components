@@ -1,6 +1,7 @@
 /**
- * The desktop-integration channels (deep links, menus, shortcuts), spread into `IpcChannel`. Main serves them from
- * `@mindattic/electron-main`; the request and answer shapes are in `src/preload/desktop.ts`. Imports nothing.
+ * The desktop-integration channels (deep links, menus, shortcuts, windows and zoom), spread into `IpcChannel`. Main
+ * serves them from `@mindattic/electron-main`; the request and answer shapes are in `src/preload/desktop.ts`. Imports
+ * nothing.
  */
 export const DesktopChannel = {
   /** Main → renderer (DeepLink): an `<app>://` link opened or focused the app. */
@@ -19,6 +20,16 @@ export const DesktopChannel = {
   shortcutFired: 'mindattic:desktop:shortcutFired',
   /** Main → renderer (ShortcutFailure[]): shortcuts that failed to register, sent whenever registration runs. */
   shortcutFailed: 'mindattic:desktop:shortcutFailed',
+  /** invoke(OpenWindowRequest) → key: open or focus the app's window with that key on a route. */
+  windowOpen: 'mindattic:desktop:windowOpen',
+  /** invoke() → key: the key of the calling window (`main` for the main window). */
+  windowKey: 'mindattic:desktop:windowKey',
+  /** invoke() → number: the calling window's zoom factor. */
+  zoomGet: 'mindattic:desktop:zoomGet',
+  /** invoke(factor) → number: set the calling window's zoom factor; answers the factor applied. */
+  zoomSet: 'mindattic:desktop:zoomSet',
+  /** Main → renderer (factor: number): the window's zoom factor changed. */
+  zoomChanged: 'mindattic:desktop:zoomChanged',
 } as const;
 
 /** The desktop channels a renderer may invoke or send on. */
@@ -27,6 +38,10 @@ export const DESKTOP_RENDERER_TO_MAIN_CHANNELS = [
   DesktopChannel.menuSetModel,
   DesktopChannel.menuPopup,
   DesktopChannel.shortcutStatus,
+  DesktopChannel.windowOpen,
+  DesktopChannel.windowKey,
+  DesktopChannel.zoomGet,
+  DesktopChannel.zoomSet,
 ] as const;
 
 /** The desktop channels Main sends to a renderer. */
@@ -35,4 +50,5 @@ export const DESKTOP_MAIN_TO_RENDERER_CHANNELS = [
   DesktopChannel.menuCommand,
   DesktopChannel.shortcutFired,
   DesktopChannel.shortcutFailed,
+  DesktopChannel.zoomChanged,
 ] as const;

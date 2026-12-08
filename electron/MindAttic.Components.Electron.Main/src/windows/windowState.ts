@@ -2,17 +2,23 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, screen, type BrowserWindow, type Rectangle } from "electron";
 
-/** One window's saved placement: its normal (unmaximized) bounds, the display it was on and whether it was maximized. */
+/**
+ * One window's saved state: its normal (unmaximized) bounds, the display it was on, whether it was maximized and its
+ * zoom factor.
+ */
 export interface SavedWindowState {
   readonly bounds: Rectangle;
   readonly displayId: number;
   readonly maximized: boolean;
+  readonly zoom?: number;
 }
 
 export interface InitialPlacement {
   /** Bounds to open with; x and y are absent when the window should be centered. */
   readonly bounds: { x?: number; y?: number; width: number; height: number };
   readonly maximized: boolean;
+  /** The saved zoom factor, when it is not 1. */
+  readonly zoom?: number;
 }
 
 const MIN_VISIBLE = 64;
@@ -25,8 +31,9 @@ function visibleOn(bounds: Rectangle, area: Rectangle): boolean {
 
 function isSavedState(value: unknown): value is SavedWindowState {
   if (!value || typeof value !== "object") return false;
-  const { bounds, displayId, maximized } = value as Partial<SavedWindowState>;
+  const { bounds, displayId, maximized, zoom } = value as Partial<SavedWindowState>;
   return (
+    (zoom === undefined || (typeof zoom === "number" && zoom > 0 && Number.isFinite(zoom))) &&
     typeof displayId === "number" &&
     typeof maximized === "boolean" &&
     !!bounds &&
@@ -57,30 +64,35 @@ export class WindowStateStore {
   placement(key: string, defaults: { width: number; height: number }): InitialPlacement {
     const saved = this.get(key);
     if (!saved) return { bounds: { ...defaults }, maximized: false };
+    const zoom = saved.zoom !== undefined && saved.zoom !== 1 ? { zoom: saved.zoom } : {};
     const displays = screen.getAllDisplays();
     const display =
       displays.find((candidate) => candidate.id === saved.displayId && visibleOn(saved.bounds, candidate.workArea)) ??
       displays.find((candidate) => visibleOn(saved.bounds, candidate.workArea));
     if (!display) {
-      return { bounds: { width: saved.bounds.width, height: saved.bounds.height }, maximized: saved.maximized };
+      return { bounds: { width: saved.bounds.width, height: saved.bounds.height }, maximized: saved.maximized, ...zoom };
     }
     const area = display.workArea;
     const width = Math.min(saved.bounds.width, area.width);
     const height = Math.min(saved.bounds.height, area.height);
     const x = Math.min(Math.max(saved.bounds.x, area.x), area.x + area.width - width);
     const y = Math.min(Math.max(saved.bounds.y, area.y), area.y + area.height - height);
-    return { bounds: { x, y, width, height }, maximized: saved.maximized };
+    return { bounds: { x, y, width, height }, maximized: saved.maximized, ...zoom };
   }
 
-  /** Records `window`'s placement under `key` and writes the file. */
+  /** Records `window`'s placement and zoom under `key` and writes the file. Minimized or full screen, only the zoom. */
   save(key: string, window: BrowserWindow): void {
-    if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
-    const bounds = window.getNormalBounds();
-    const state: SavedWindowState = {
-      bounds,
-      displayId: screen.getDisplayMatching(bounds).id,
-      maximized: window.isMaximized(),
-    };
+    if (window.isDestroyed()) return;
+    const zoom = window.webContents.getZoomFactor();
+    let state: SavedWindowState;
+    if (window.isMinimized() || window.isFullScreen()) {
+      const previous = this.get(key);
+      if (!previous) return;
+      state = { ...previous, zoom };
+    } else {
+      const bounds = window.getNormalBounds();
+      state = { bounds, displayId: screen.getDisplayMatching(bounds).id, maximized: window.isMaximized(), zoom };
+    }
     const states = { ...this.#load(), [key]: state };
     this.#states = states;
     try {

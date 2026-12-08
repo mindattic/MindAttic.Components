@@ -15,8 +15,8 @@ export interface CreateWindowOptions extends WindowOptions {
 }
 
 /**
- * Opens a secure window at its saved placement (or centered at the default size), keeps that placement saved, tells
- * its renderer when it is maximized or restored, and shows it once the first paint is ready.
+ * Opens a secure window at its saved placement and zoom (or centered at the default size), keeps that placement
+ * saved, tells its renderer when it is maximized or restored, and shows it once the first paint is ready.
  */
 export function createWindow(options: CreateWindowOptions): BrowserWindow {
   const placement = options.states.placement(options.key, {
@@ -31,7 +31,10 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
     frame: !options.frameless,
     show: false,
     ...(options.backgroundColor ? { backgroundColor: options.backgroundColor } : {}),
-    webPreferences: secureWebPreferences(options.preload),
+    webPreferences: {
+      ...secureWebPreferences(options.preload),
+      ...(placement.zoom !== undefined ? { zoomFactor: placement.zoom } : {}),
+    },
   });
   options.states.track(options.key, window);
   forwardMaximizedChanges(window);

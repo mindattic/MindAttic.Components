@@ -134,6 +134,20 @@ export interface ShortcutStatus {
   readonly failures: readonly ShortcutFailure[];
 }
 
+/** A secondary window to open on one of the app's own routes. */
+export interface OpenWindowRequest {
+  /** The route, as the Shell's hash router names it: `/terminal` or `/projects/42?tab=log`. */
+  readonly route: string;
+  /**
+   * The window's key: opening a key that is already open focuses that window and moves it to `route`. Its placement
+   * and zoom are saved under the key. Default: the route's path. `main` is the main window's and may not be used.
+   */
+  readonly key?: string;
+  /** The size the first time the key opens; later opens restore the saved placement. */
+  readonly width?: number;
+  readonly height?: number;
+}
+
 export interface MindatticDesktopApi {
   /** The link the app was launched with, or null; each link is handed out once. */
   takeDeepLink(): Promise<DeepLink | null>;
@@ -148,6 +162,19 @@ export interface MindatticDesktopApi {
   shortcuts(): Promise<ShortcutStatus>;
   onShortcut(listener: (event: ShortcutEvent) => void): () => void;
   onShortcutFailures(listener: (failures: readonly ShortcutFailure[]) => void): () => void;
+  /**
+   * Opens a window of the app on a route, with the main window's security defaults and one Bridge relay per backend,
+   * or focuses the one already open under the key. Resolves the window's key.
+   */
+  openWindow(request: OpenWindowRequest): Promise<string>;
+  /** The key of the window this page is in: `main`, or the key it was opened under. */
+  windowKey(): Promise<string>;
+  /** This window's zoom factor (1 is 100%). */
+  getZoom(): Promise<number>;
+  /** Sets this window's zoom factor, clamped to 0.25-5, and saves it with the window state. Resolves the factor applied. */
+  setZoom(factor: number): Promise<number>;
+  /** Called with the new factor when this window's zoom changes (setZoom, or Ctrl+wheel). */
+  onZoomChanged(listener: (factor: number) => void): () => void;
 }
 
 type Listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void) => () => void;
@@ -162,5 +189,10 @@ export function createDesktopApi(ipc: IpcRenderer, listen: Listen): MindatticDes
     shortcuts: () => ipc.invoke(DesktopChannel.shortcutStatus) as Promise<ShortcutStatus>,
     onShortcut: (listener) => listen<[ShortcutEvent]>(DesktopChannel.shortcutFired, listener),
     onShortcutFailures: (listener) => listen<[ShortcutFailure[]]>(DesktopChannel.shortcutFailed, listener),
+    openWindow: (request) => ipc.invoke(DesktopChannel.windowOpen, request) as Promise<string>,
+    windowKey: () => ipc.invoke(DesktopChannel.windowKey) as Promise<string>,
+    getZoom: () => ipc.invoke(DesktopChannel.zoomGet) as Promise<number>,
+    setZoom: (factor) => ipc.invoke(DesktopChannel.zoomSet, factor) as Promise<number>,
+    onZoomChanged: (listener) => listen<[number]>(DesktopChannel.zoomChanged, listener),
   };
 }

@@ -14,6 +14,7 @@ import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
 import { acquireSingleInstance } from "./singleInstance.js";
+import { AppWindows, MAIN_WINDOW_KEY } from "./windows/appWindows.js";
 import { createWindow } from "./windows/createWindow.js";
 import { registerDialogs } from "./windows/dialogs.js";
 import { registerWindowControls } from "./windows/windowControls.js";
@@ -33,6 +34,8 @@ export interface MindAtticApp {
   readonly backends: Readonly<Record<string, BackendSupervisor>>;
   /** The main window, until it closes. */
   readonly mainWindow: BrowserWindow | undefined;
+  /** Every window of the app by key: `main` and the secondary windows opened on a route. */
+  readonly windows: AppWindows;
   /** Routes `<protocol>://` links to the renderer, when the app has a `protocol`. */
   readonly deepLinks: DeepLinkRouter | undefined;
   /** The app menu, tray and context menus, when the app has `menus`. */
@@ -129,25 +132,35 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     : undefined;
 
   const states = new WindowStateStore();
-  const open = (): BrowserWindow => {
-    const window = createWindow({
-      ...resolved.window,
-      title: resolved.window?.title ?? resolved.title,
-      key: "main",
-      url: rendererUrl,
-      preload: resolved.preload,
-      states,
-    });
-    for (const relay of relays) {
-      attachSocketRelay({
-        ipcMain,
-        webContents: window.webContents,
-        backend: relay.name,
-        endpoint: relay.endpoint,
-        ...(relay.token ? { token: relay.token } : {}),
+  const windows = new AppWindows({
+    origin,
+    rendererUrl,
+    states,
+    create: (key, url, size) => {
+      const window = createWindow({
+        ...resolved.window,
+        ...size,
+        title: resolved.window?.title ?? resolved.title,
+        key,
+        url,
+        preload: resolved.preload,
+        states,
       });
-    }
-    shortcuts?.attach(window);
+      for (const relay of relays) {
+        attachSocketRelay({
+          ipcMain,
+          webContents: window.webContents,
+          backend: relay.name,
+          endpoint: relay.endpoint,
+          ...(relay.token ? { token: relay.token } : {}),
+        });
+      }
+      shortcuts?.attach(window);
+      return window;
+    },
+  });
+  const open = (): BrowserWindow => {
+    const window = windows.open(MAIN_WINDOW_KEY);
     window.on("closed", () => {
       if (mainWindow === window) mainWindow = undefined;
     });
@@ -172,6 +185,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     get mainWindow() {
       return mainWindow;
     },
+    windows,
     deepLinks,
     menus,
     shortcuts,
