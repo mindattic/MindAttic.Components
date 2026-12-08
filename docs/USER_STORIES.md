@@ -432,7 +432,7 @@ _Nothing recorded yet._
 | M.COMP-T409 | 2026-12-07 | feature | open | Membrane of React core controls: its stories work together end to end | — |
 | M.COMP-T410 | 2026-12-07 | feature | open | @mindattic/electron-shell: defineApp gives every app its frame, routing, commands, About, Settings and connection banner from contributions | — |
 | M.COMP-T411 | 2026-12-07 | feature | open | Apps and plugins contribute pages, commands, menus, panels, settings and status items as plain objects | — |
-| M.COMP-T412 | 2026-12-07 | feature | open | @mindattic/electron-shell exports defineApp, the contribution types, the merged registry and mountApp with Kit and Bridge providers | — |
+| M.COMP-T412 | 2026-12-07 | feature | closed | @mindattic/electron-shell exports defineApp, the contribution types, the merged registry and mountApp with Kit and Bridge providers | 98f103c |
 | M.COMP-T413 | 2026-12-07 | feature | wont-do | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | duplicate of M.COMP-T414 (planner refiled it with its parent) |
 | M.COMP-T414 | 2026-12-07 | feature | open | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | — |
 | M.COMP-T415 | 2026-12-07 | feature | wont-do | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | duplicate of M.COMP-T416 (planner refiled it with its parent) |
