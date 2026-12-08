@@ -407,7 +407,7 @@ _Nothing recorded yet._
 | M.COMP-T384 | 2026-12-07 | feature | open | Membrane of Electron build and scaffolder: its stories work together end to end | — |
 | M.COMP-T385 | 2026-12-07 | feature | open | @mindattic/electron-react core: one configurable control per kind, themed from Tokens, accessible, with host hooks | — |
 | M.COMP-T386 | 2026-12-07 | feature | open | A provider themes every control and hooks let components read and call the backend | — |
-| M.COMP-T387 | 2026-12-07 | feature | open | @mindattic/electron-react exists with KitProvider, useTheme, base CSS and the a11y primitives every control uses | — |
+| M.COMP-T387 | 2026-12-07 | feature | closed | @mindattic/electron-react exists with KitProvider, useTheme, base CSS and the a11y primitives every control uses | 98c7ed2 |
 | M.COMP-T388 | 2026-12-07 | feature | open | BridgeProvider plus useHostState, useHostCall, useHostEvent, useConnectionState, usePersistedState and useShortcut | — |
 | M.COMP-T389 | 2026-12-07 | feature | open | One Button control carries every variant and the WPF MaButton presets by name | — |
 | M.COMP-T390 | 2026-12-07 | feature | open | Button with variant, size, icon, toggle, busy and named presets mirroring WPF MaButton, plus IconButton and ToolButton as presets | — |
@@ -466,7 +466,7 @@ _Nothing recorded yet._
 | M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
 | M.COMP-T444 | 2026-12-07 | feature | open | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | — |
 | M.COMP-T445 | 2026-12-07 | feature | closed | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | d0891c2 |
-| M.COMP-T446 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
+| M.COMP-T446 | 2026-12-07 | feature | wont-do | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | Duplicate of M.COMP-T447: filed twice when the ticket database timed out (planner pass M.COMP-T420) |
 | M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
 | M.COMP-T448 | 2026-12-07 | feature | open | Playwright electronApp and window fixtures with isolated folders and failure artifacts | — |
 | M.COMP-T449 | 2026-12-07 | feature | open | The Gallery app: createApp main, defineApp renderer, a Node-host demo backend and a control-page pattern | — |
