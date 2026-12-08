@@ -1,6 +1,7 @@
 import { memo, useImperativeHandle, useMemo, useRef, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode, type Ref } from "react";
 import { cx } from "../../cx.js";
 import { mergeRefs } from "../../mergeRefs.js";
+import { platform } from "../../platform/usePlatform.js";
 import { CodeBlock } from "./CodeBlock.js";
 import { parseMarkdown, type MdNode } from "./parse.js";
 import { MarkdownStream } from "./streaming.js";
@@ -35,9 +36,9 @@ export interface MarkdownViewHandle {
   scrollToBottom(): void;
 }
 
-/** Opens `url` outside the app. */
+/** Opens `url` outside the app, through the ShellApi. */
 export function openLinkExternally(url: string): void {
-  window.open(url, "_blank", "noopener,noreferrer");
+  platform().openExternal(url);
 }
 
 /**

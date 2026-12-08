@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from "react";
-import type { MindatticApi, MindatticWindowApi } from "@mindattic/electron-bridge";
+import type { MindatticWindowApi } from "@mindattic/electron-bridge";
 import { cx } from "../../cx.js";
+import { usePlatform } from "../../platform/usePlatform.js";
 
 /** Segoe Fluent Icons caption glyphs: ChromeMinimize, ChromeMaximize, ChromeRestore and ChromeClose. */
 const MINIMIZE = "";
@@ -28,18 +29,14 @@ export interface TitleBarProps extends Omit<ComponentPropsWithRef<"header">, "ti
   readonly closable?: boolean;
   /** Called instead of closing the window, e.g. to ask about unsaved work first. */
   readonly onCloseRequest?: () => void;
-  /** The window API; default the preload's window.mindattic.window. Without one (a browser) no caption buttons show. */
+  /** The window API; default the ShellApi's window. Without one (a browser) no caption buttons show. */
   readonly windowApi?: MindatticWindowApi;
-}
-
-function preloadWindowApi(): MindatticWindowApi | undefined {
-  return (globalThis as { mindattic?: MindatticApi }).mindattic?.window;
 }
 
 /**
  * The frameless window's title bar: the bar drags the window, a double-click on it maximizes or restores, and the
  * Windows-sized caption buttons minimize, maximize/restore (the glyph follows the window's state) and close through
- * window.mindattic.window. The menu and actions slots stay clickable.
+ * the ShellApi's window, shown only with its windowControls capability. The menu and actions slots stay clickable.
  */
 export function TitleBar({
   title,
@@ -56,7 +53,8 @@ export function TitleBar({
   children,
   ...rest
 }: TitleBarProps) {
-  const api = windowApi ?? preloadWindowApi();
+  const shell = usePlatform();
+  const api = windowApi ?? (shell.capabilities.windowControls ? shell.window : undefined);
   const [maximized, setMaximized] = useState(false);
   const titleId = useId();
 

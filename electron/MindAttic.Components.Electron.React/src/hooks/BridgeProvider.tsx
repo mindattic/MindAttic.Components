@@ -2,14 +2,18 @@ import {
   BridgeClient,
   BridgeConnection,
   BridgeEvents,
+  browserBridgeUrl,
+  browserSessionToken,
   DEFAULT_BACKEND,
   ipcTransport,
   StateMirror,
+  webSocketTransport,
   type BridgeClientOptions,
   type ReconnectOptions,
 } from "@mindattic/electron-bridge";
 import { createTypedClient, type ContractSpec, type TypedClient } from "@mindattic/electron-bridge/contract";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { platform } from "../platform/usePlatform.js";
 
 /** Everything the hooks read: the kept-alive connection, its state mirror and its events. */
 export interface Bridge {
@@ -31,20 +35,20 @@ export interface CreateBridgeOptions extends Partial<BridgeClientOptions> {
 }
 
 /**
- * Builds the renderer's Bridge to one backend: a BridgeClient (default transport: the desktop preload's ipcTransport
- * to `backend`), a StateMirror the connection resumes after every reconnect, BridgeEvents and the BridgeConnection
- * itself. An app with several backends creates one per backend, each reconnecting on its own.
+ * Builds the renderer's Bridge to one backend: a BridgeClient, a StateMirror the connection resumes after every
+ * reconnect, BridgeEvents and the BridgeConnection itself. The default transport follows the ShellApi: on desktop the
+ * preload's ipcTransport to `backend`; in a browser a WebSocket to `/bridge` on the page's origin with a fresh
+ * single-use token from `POST /bridge/session` for each connect. An app with several backends creates one per
+ * backend, each reconnecting on its own.
  */
-export function createBridge({
-  backend = DEFAULT_BACKEND,
-  reconnect,
-  transport = ipcTransport(backend),
-  ...clientOptions
-}: CreateBridgeOptions = {}): Bridge {
-  const client = new BridgeClient({ ...clientOptions, transport });
+export function createBridge({ backend = DEFAULT_BACKEND, reconnect, transport, token, ...clientOptions }: CreateBridgeOptions = {}): Bridge {
+  const inBrowser = transport === undefined && platform().kind === "browser";
+  const client = inBrowser
+    ? new BridgeClient({ ...clientOptions, token: token ?? browserSessionToken(), transport: webSocketTransport(() => browserBridgeUrl()) })
+    : new BridgeClient({ ...clientOptions, token, transport: transport ?? ipcTransport(backend) });
   const mirror = new StateMirror(client);
   const events = new BridgeEvents(client);
-  const connection = new BridgeConnection(client, { ...reconnect, mirror });
+  const connection = new BridgeConnection(client, { ...(inBrowser && token === undefined ? { retryUnauthorizedOnce: true } : {}), ...reconnect, mirror });
   return {
     backend,
     client,

@@ -1,4 +1,5 @@
-import type { AppInfo, HelloResult, MindatticApi } from "@mindattic/electron-bridge";
+import type { AppInfo, HelloResult } from "@mindattic/electron-bridge";
+import { platform } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
 
 /** The kit's version: the build replaces this placeholder with package.json's version (scripts/inject-version.mjs). */
@@ -18,7 +19,7 @@ export interface AboutInfo {
   readonly logFolder?: string;
 }
 
-/** The runtime versions: from window.mindattic when its preload exposes them, else parsed from the user agent. */
+/** The runtime versions: from the ShellApi when its shell knows them, else parsed from the user agent. */
 export interface RuntimeVersions {
   readonly electron?: string;
   readonly chromium?: string;
@@ -26,7 +27,7 @@ export interface RuntimeVersions {
 }
 
 export function runtimeVersions(): RuntimeVersions {
-  const exposed = (globalThis as { mindattic?: { versions?: { electron?: string; chrome?: string; node?: string } } }).mindattic?.versions;
+  const exposed = platform().versions;
   if (exposed) return { electron: exposed.electron, chromium: exposed.chrome, node: exposed.node };
   const agent = globalThis.navigator?.userAgent ?? "";
   return { electron: /Electron\/([\d.]+)/.exec(agent)?.[1], chromium: /Chrome\/([\d.]+)/.exec(agent)?.[1] };
@@ -39,12 +40,8 @@ export function operatingSystem(): string {
 }
 
 /** Main's app info (name, version, platform), or undefined outside Electron. */
-export async function mainAppInfo(): Promise<AppInfo | undefined> {
-  try {
-    return await (globalThis as { mindattic?: MindatticApi }).mindattic?.app.info();
-  } catch {
-    return undefined;
-  }
+export function mainAppInfo(): Promise<AppInfo | undefined> {
+  return platform().appInfo();
 }
 
 /** A connected backend's hello. */

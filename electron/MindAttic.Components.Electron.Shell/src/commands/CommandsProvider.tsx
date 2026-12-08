@@ -1,5 +1,4 @@
-import type { MindatticApi } from "@mindattic/electron-bridge";
-import { useShortcut } from "@mindattic/electron-react";
+import { usePlatform, useShortcut } from "@mindattic/electron-react";
 import { useEffect, useMemo } from "react";
 import { runCommand } from "../menus/menuBridge.js";
 import type { Registry } from "../registry.js";
@@ -32,14 +31,15 @@ function CommandShortcut({ binding, registry }: { readonly binding: ShortcutBind
 export function CommandsProvider() {
   const { registry } = useShell();
   const bindings = useMemo(() => shortcutBindings(registry), [registry]);
+  const shell = usePlatform();
+  const shortcuts = shell.capabilities.globalShortcuts ? shell.shortcuts : undefined;
 
   useEffect(() => {
-    const desktop = (globalThis as { mindattic?: MindatticApi }).mindattic?.desktop;
-    return desktop?.onShortcut((event) => {
+    return shortcuts?.onShortcut((event) => {
       const command = registry.commands.find((candidate) => candidate.id === event.id);
       if (command && commandApplies(command)) runCommand(registry, command.id);
     });
-  }, [registry]);
+  }, [registry, shortcuts]);
 
   return bindings.map((binding) => <CommandShortcut key={binding.command.id} binding={binding} registry={registry} />);
 }

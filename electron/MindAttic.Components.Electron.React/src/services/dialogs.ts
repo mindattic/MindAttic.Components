@@ -1,5 +1,7 @@
-import type { MindatticApi, OpenFileOptions, SaveFileOptions } from "@mindattic/electron-bridge";
+import type { MindatticDialogApi, OpenFileOptions, SaveFileOptions } from "@mindattic/electron-bridge";
 import type { ReactNode } from "react";
+import type { PickedFile } from "../platform/ShellApi.js";
+import { platform } from "../platform/usePlatform.js";
 
 export interface AlertOptions {
   readonly title?: ReactNode;
@@ -115,10 +117,20 @@ export function prompt(options: PromptOptions | string): Promise<string | null> 
   return enqueue("prompt", o);
 }
 
-function desktopDialog(): MindatticApi["dialog"] {
-  const api = (globalThis as { mindattic?: MindatticApi }).mindattic?.dialog;
-  if (!api) throw new Error("File pickers need the desktop preload (window.mindattic.dialog); this page was loaded without it.");
-  return api;
+function desktopDialog(): MindatticDialogApi {
+  const shell = platform();
+  if (!shell.capabilities.fileDialogs || !shell.dialog) {
+    throw new Error("Native file dialogs need a shell with the fileDialogs capability; use pickFiles, which also works in a browser.");
+  }
+  return shell.dialog;
+}
+
+/**
+ * Lets the person choose files: the native dialog on desktop (each with its path), an `<input type="file">` in a
+ * browser (each with its contents). Empty when cancelled.
+ */
+export function pickFiles(options?: OpenFileOptions): Promise<PickedFile[]> {
+  return platform().pickFiles(options);
 }
 
 /** The native open dialog, through Main. Resolves the chosen paths; empty when cancelled. */

@@ -1,4 +1,5 @@
-import type { MenuCommand, MenuItemModel, MindatticApi, MindatticDesktopApi } from "@mindattic/electron-bridge";
+import type { MenuCommand, MenuItemModel, MindatticDesktopApi } from "@mindattic/electron-bridge";
+import { platform, type ShellApi } from "@mindattic/electron-react";
 import type { MenuContribution, MenuLocation } from "../contributions.js";
 import type { Registered, Registry } from "../registry.js";
 
@@ -54,22 +55,23 @@ export function runCommand(registry: Registry, id: string): boolean {
   return true;
 }
 
-function preloadDesktop(): MindatticDesktopApi | undefined {
-  return (globalThis as { mindattic?: MindatticApi }).mindattic?.desktop;
+function shellMenus(): ShellApi["menus"] {
+  const shell = platform();
+  return shell.capabilities.nativeMenus ? shell.menus : undefined;
 }
 
 export interface NativeMenuOptions {
   /** Called for a clicked id no contributed command has (e.g. an item the app handles itself). */
   readonly onCommand?: (command: MenuCommand) => void;
-  /** Default: the preload's window.mindattic.desktop; without one (a browser) nothing is sent. */
-  readonly desktop?: MindatticDesktopApi;
+  /** Default: the ShellApi's menus; without the nativeMenus capability (a browser) nothing is sent. */
+  readonly desktop?: Pick<MindatticDesktopApi, "setMenus" | "onMenuCommand">;
 }
 
 /**
  * Sends the app and tray menu models to Main, which builds the native menus from them, and runs the contributed
  * command for each click Main sends back. Returns the unsubscribe.
  */
-export function connectNativeMenus(registry: Registry, { onCommand, desktop = preloadDesktop() }: NativeMenuOptions = {}): () => void {
+export function connectNativeMenus(registry: Registry, { onCommand, desktop = shellMenus() }: NativeMenuOptions = {}): () => void {
   if (!desktop) return () => {};
   const appMenu = menuModel(registry, "app");
   const trayMenu = menuModel(registry, "tray");

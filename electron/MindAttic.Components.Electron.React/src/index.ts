@@ -28,6 +28,24 @@ export {
   type BridgeProviderProps,
   type CreateBridgeOptions,
 } from "./hooks/BridgeProvider.js";
+export type {
+  ShellApi,
+  ShellCapabilities,
+  ShellNotification,
+  ShellVersions,
+  ShellZoomApi,
+  PickedFile,
+} from "./platform/ShellApi.js";
+export { electronShell } from "./platform/electronShell.js";
+export { browserShell } from "./platform/browserShell.js";
+export {
+  platform,
+  setPlatform,
+  usePlatform,
+  PlatformContext,
+  PlatformProvider,
+  type PlatformProviderProps,
+} from "./platform/usePlatform.js";
 export { useHostState } from "./hooks/useHostState.js";
 export { useHostCall, type HostCall } from "./hooks/useHostCall.js";
 export { useHostEvent } from "./hooks/useHostEvent.js";
@@ -137,6 +155,7 @@ export {
   confirm,
   prompt,
   openFile,
+  pickFiles,
   saveFile,
   type AlertOptions,
   type ConfirmOptions,

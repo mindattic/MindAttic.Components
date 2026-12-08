@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type MouseEvent } from "react";
-import type { MindatticApi } from "@mindattic/electron-bridge";
 import { cx } from "../../cx.js";
+import { usePlatform } from "../../platform/usePlatform.js";
 import { Menu, findMenuItem, toMenuItemModel, type MenuCommandHandler, type MenuItem } from "../Menu/Menu.js";
 
 export interface ContextMenuProps extends ComponentPropsWithRef<"div"> {
@@ -8,17 +8,13 @@ export interface ContextMenuProps extends ComponentPropsWithRef<"div"> {
   readonly items: readonly MenuItem[] | ((event: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => readonly MenuItem[]);
   readonly onCommand?: MenuCommandHandler;
   /**
-   * Show Electron's native menu through window.mindattic.desktop.popupContextMenu when the preload has it (a
-   * browser falls back to the kit's menu). Native menus have no icons. Default false.
+   * Show the OS menu through the ShellApi's menus when it has the nativeMenus capability (a browser falls back to
+   * the kit's menu). Native menus have no icons. Default false.
    */
   readonly native?: boolean;
   /** The menu's accessible name. */
   readonly label?: string;
   readonly disabled?: boolean;
-}
-
-function desktopApi() {
-  return (globalThis as { mindattic?: MindatticApi }).mindattic?.desktop;
 }
 
 /**
@@ -34,9 +30,10 @@ export function ContextMenu({ items, onCommand, native = false, label, disabled 
   useEffect(() => {
     onCommandRef.current = onCommand;
   });
+  const shell = usePlatform();
+  const desktop = native && shell.capabilities.nativeMenus ? shell.menus : undefined;
 
   useEffect(() => {
-    const desktop = native ? desktopApi() : undefined;
     if (!desktop) return;
     return desktop.onMenuCommand((command) => {
       const menu = nativeItems.current;
@@ -47,11 +44,10 @@ export function ContextMenu({ items, onCommand, native = false, label, disabled 
       item.onSelect?.(command.checked);
       onCommandRef.current?.(item, command.checked);
     });
-  }, [native]);
+  }, [desktop]);
 
   const openAt = (event: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>, x: number, y: number) => {
     const menu = typeof items === "function" ? items(event) : items;
-    const desktop = native ? desktopApi() : undefined;
     if (desktop) {
       nativeItems.current = menu;
       void desktop.popupContextMenu({ menu: toMenuItemModel(menu), x: Math.round(x), y: Math.round(y) }).finally(() => {

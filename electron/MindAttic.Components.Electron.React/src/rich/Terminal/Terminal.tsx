@@ -6,6 +6,7 @@ import { onThemeChange } from "@mindattic/electron-tokens";
 import { useEffect, useImperativeHandle, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from "react";
 import { IconButton } from "../../controls/Button/IconButton.js";
 import { cx } from "../../cx.js";
+import { platform } from "../../platform/usePlatform.js";
 import { readTerminalTheme } from "./xtermTheme.js";
 
 export interface TerminalSize {
@@ -267,7 +268,7 @@ export function Terminal({
 }
 
 function openOutside(url: string): void {
-  window.open(url, "_blank", "noopener,noreferrer");
+  platform().openExternal(url);
 }
 
 /** Match highlights in the warn token, the active one in the accent. */
