@@ -362,9 +362,9 @@ _Nothing recorded yet._
 | M.COMP-T339 | 2026-12-07 | feature | open | The mindattic-contract CLI reads a contract.ts and writes <App>.Contract.g.cs and contract.schema.json deterministically | — |
 | M.COMP-T340 | 2026-12-07 | feature | open | Membrane of Electron bridge protocol: its stories work together end to end | — |
 | M.COMP-T341 | 2026-12-07 | feature | open | NuGet MindAttic.Components.Electron.Host: any .NET app serves the Bridge protocol over a token-authenticated loopback WebSocket with methods, state patches and events | — |
-| M.COMP-T342 | 2026-12-07 | feature | open | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | — |
+| M.COMP-T342 | 2026-12-07 | feature | closed | A .NET app hosts the Electron backend with builder.AddElectronHost() and is discoverable by the Electron main process | children done |
 | M.COMP-T343 | 2026-12-07 | feature | closed | The MindAttic.Components.Electron.Host project exists in the solution with AddElectronHost and MapElectronHost binding Kestrel to loopback on a free port | 544467c |
-| M.COMP-T344 | 2026-12-07 | feature | open | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | — |
+| M.COMP-T344 | 2026-12-07 | feature | closed | The host takes or generates its per-launch token and writes uihost.json and the user-only token file atomically, removing them on stop | d8418b0 |
 | M.COMP-T345 | 2026-12-07 | feature | open | Authenticated sessions call registered .NET methods with typed errors and cancellation | — |
 | M.COMP-T346 | 2026-12-07 | feature | open | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | — |
 | M.COMP-T347 | 2026-12-07 | feature | open | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | — |
@@ -462,3 +462,9 @@ _Nothing recorded yet._
 | M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
 | M.COMP-T440 | 2026-12-07 | feature | open | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | — |
 | M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
+| M.COMP-T442 | 2026-12-07 | feature | open | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | — |
+| M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
+| M.COMP-T444 | 2026-12-07 | feature | open | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | — |
+| M.COMP-T445 | 2026-12-07 | feature | open | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | — |
+| M.COMP-T446 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
+| M.COMP-T447 | 2026-12-07 | feature | open | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | — |
