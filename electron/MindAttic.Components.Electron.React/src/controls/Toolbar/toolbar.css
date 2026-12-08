@@ -1,0 +1,54 @@
+/* Toolbar: a row (or column) of ToolButtons and thin separators on the chrome. Items that don't fit stay laid out
+   but hidden (so they can be measured) behind the clipping item strip, and the "More" button holds them. */
+.ma-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--ma-chrome);
+}
+
+.ma-toolbar--vertical {
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ma-toolbar__items {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--ma-space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ma-toolbar--vertical .ma-toolbar__items {
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ma-toolbar__items > * {
+  flex: none;
+}
+
+.ma-toolbar__separator {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--ma-space-2) var(--ma-space-2);
+  background: var(--ma-chrome-border);
+}
+
+.ma-toolbar--vertical .ma-toolbar__separator {
+  width: auto;
+  height: 1px;
+  margin: var(--ma-space-2) var(--ma-space-2);
+}
+
+.ma-toolbar__item--overflowed {
+  visibility: hidden;
+}
+
+.ma-toolbar__more {
+  flex: none;
+}
