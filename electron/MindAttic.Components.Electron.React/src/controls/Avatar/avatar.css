@@ -1,0 +1,72 @@
+/* Avatar: a circle (or rounded square) holding a picture or initials on a token colour picked from the name. */
+.ma-avatar {
+  --ma-avatar-size: 32px;
+  --ma-avatar-tone: var(--ma-accent);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ma-avatar-size);
+  height: var(--ma-avatar-size);
+  border-radius: 50%;
+  background: var(--ma-avatar-tone);
+  color: var(--ma-on-accent);
+  font-size: calc(var(--ma-avatar-size) * 0.4);
+  font-weight: var(--ma-font-weight-semibold);
+  line-height: 1;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.ma-avatar--xs {
+  --ma-avatar-size: 20px;
+}
+
+.ma-avatar--sm {
+  --ma-avatar-size: 24px;
+}
+
+.ma-avatar--md {
+  --ma-avatar-size: 32px;
+}
+
+.ma-avatar--lg {
+  --ma-avatar-size: 48px;
+}
+
+.ma-avatar--square {
+  border-radius: var(--ma-radius-lg);
+}
+
+.ma-avatar__image {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.ma-avatar__status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: calc(var(--ma-avatar-size) * 0.3);
+  height: calc(var(--ma-avatar-size) * 0.3);
+  min-width: 7px;
+  min-height: 7px;
+  border: 2px solid var(--ma-chrome);
+  border-radius: 50%;
+  background: var(--ma-muted);
+}
+
+.ma-avatar__status--online {
+  background: var(--ma-good);
+}
+
+.ma-avatar__status--busy {
+  background: var(--ma-bad);
+}
+
+.ma-avatar__status--away {
+  background: var(--ma-warn);
+}

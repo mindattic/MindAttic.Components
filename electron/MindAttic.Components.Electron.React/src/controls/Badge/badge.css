@@ -1,0 +1,74 @@
+/* Badge: a MaRadiusBadge pill tinted with its kind's token colour, text in that colour over a faint wash of it. */
+.ma-badge {
+  --ma-badge-tone: var(--ma-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-height: 18px;
+  padding: 0 var(--ma-space-3);
+  border: 1px solid color-mix(in srgb, var(--ma-badge-tone) 45%, transparent);
+  border-radius: var(--ma-radius-badge);
+  background: color-mix(in srgb, var(--ma-badge-tone) 14%, transparent);
+  color: var(--ma-badge-tone);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ma-badge--neutral {
+  --ma-badge-tone: var(--ma-text);
+}
+
+.ma-badge--busy,
+.ma-badge--info {
+  --ma-badge-tone: var(--ma-accent);
+}
+
+.ma-badge--asking,
+.ma-badge--warn {
+  --ma-badge-tone: var(--ma-warn);
+}
+
+.ma-badge--idle {
+  --ma-badge-tone: var(--ma-muted);
+}
+
+.ma-badge--good {
+  --ma-badge-tone: var(--ma-good);
+}
+
+.ma-badge--bad {
+  --ma-badge-tone: var(--ma-bad);
+}
+
+.ma-badge__dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ma-badge-tone);
+}
+
+.ma-badge--busy .ma-badge__dot {
+  animation: ma-badge-pulse var(--ma-motion-progress) var(--ma-motion-ease-standard) infinite;
+}
+
+.ma-badge--bare {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ma-badge--bare .ma-badge__dot {
+  width: 8px;
+  height: 8px;
+}
+
+@keyframes ma-badge-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}

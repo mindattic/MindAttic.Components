@@ -1,0 +1,52 @@
+/* EmptyState: centred, quiet, MaMuted text under a large icon. */
+.ma-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-10);
+  color: var(--ma-muted);
+  text-align: center;
+}
+
+.ma-empty__icon {
+  margin-bottom: var(--ma-space-4);
+  font-size: 40px;
+  opacity: 0.7;
+}
+
+.ma-empty__title {
+  margin: 0;
+  color: var(--ma-text);
+  font-size: var(--ma-text-heading);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-empty__description {
+  max-width: 420px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.ma-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ma-space-4);
+  margin-top: var(--ma-space-5);
+}
+
+.ma-empty--compact {
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-8);
+}
+
+.ma-empty--compact .ma-empty__icon {
+  margin-bottom: var(--ma-space-2);
+  font-size: var(--ma-text-stat);
+}
+
+.ma-empty--compact .ma-empty__title {
+  font-size: var(--ma-text-base);
+}
