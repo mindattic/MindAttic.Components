@@ -384,7 +384,7 @@ _Nothing recorded yet._
 | M.COMP-T361 | 2026-12-07 | feature | closed | Windows save and restore bounds per display, and Main answers the preload's window-control and file-dialog channels | 144331b |
 | M.COMP-T362 | 2026-12-07 | feature | open | Deep links, tray, native menus and shortcuts come from declarative options | — |
 | M.COMP-T363 | 2026-12-07 | feature | closed | createApp registers <app>:// (dev args included), parses second-instance and open-url links and sends a validated route event to the renderer | b0f8d05 |
-| M.COMP-T364 | 2026-12-07 | feature | open | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | — |
+| M.COMP-T364 | 2026-12-07 | feature | closed | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | f1d3b04 |
 | M.COMP-T365 | 2026-12-07 | feature | open | Apps declare global and focused shortcuts; conflicts are reported and fired shortcuts reach the renderer | — |
 | M.COMP-T366 | 2026-12-07 | feature | closed | The main process finds, reuses or starts the app's backend and keeps it alive | 6ae42b7 |
 | M.COMP-T367 | 2026-12-07 | feature | closed | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | 93fe5d1 |
@@ -496,3 +496,4 @@ _Nothing recorded yet._
 | M.COMP-T473 | 2026-12-07 | feature | open | Membrane of Electron Gallery: its stories work together end to end | — |
 | M.COMP-T474 | 2026-12-07 | feature | open | Membrane of React rich controls: its stories work together end to end | — |
 | M.COMP-T475 | 2026-12-07 | feature | open | mindattic-contract can write the DTOs and name constants without the HostMethod interface, so a UI-neutral assembly (Orchestrator Core) holds the generated records without referencing MindAttic.Components.Electron.Host | — |
+| M.COMP-T476 | 2026-12-07 | feature | open | mindattic-contract writes the DTOs and name constants apart from the HostMethod interface, so a UI-neutral assembly (Orchestrator Core) can hold the generated records without referencing MindAttic.Components.Electron.Host | — |
