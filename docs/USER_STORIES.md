@@ -436,10 +436,10 @@ _Nothing recorded yet._
 | M.COMP-T413 | 2026-12-07 | feature | wont-do | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | duplicate of M.COMP-T414 (planner refiled it with its parent) |
 | M.COMP-T414 | 2026-12-07 | feature | closed | Hash routing per page id with params, navigate(), and Main's deep-link event mapped to routes | ddd9cef |
 | M.COMP-T415 | 2026-12-07 | feature | wont-do | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | duplicate of M.COMP-T416 (planner refiled it with its parent) |
-| M.COMP-T416 | 2026-12-07 | feature | open | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | — |
+| M.COMP-T416 | 2026-12-07 | feature | closed | Title bar, sidebar, page area, status bar, toasts, menus and panels come from contributions | children done |
 | M.COMP-T417 | 2026-12-07 | feature | wont-do | AppFrame composes TitleBar, SidebarNav, the routed page area, StatusItems, PanelHost and the toast host | duplicate of M.COMP-T418 (planner refiled it with its parent) |
 | M.COMP-T418 | 2026-12-07 | feature | closed | AppFrame composes TitleBar, SidebarNav, the routed page area, StatusItems, PanelHost and the toast host | d418549 |
-| M.COMP-T419 | 2026-12-07 | feature | open | Menu contributions render in the TitleBar and are sent to Main as the native app and tray menu model; command events come back | — |
+| M.COMP-T419 | 2026-12-07 | feature | closed | Menu contributions render in the TitleBar and are sent to Main as the native app and tray menu model; command events come back | b1ce804 |
 | M.COMP-T420 | 2026-12-07 | feature | closed | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | filed M.COMP-T422..T474: shell stories T422 T425 T428 T430 + membrane T438 under T410; features T432 (rich controls), T433 (testing), T447 (Gallery) |
 | M.COMP-T421 | 2026-12-07 | feature | wont-do | Epic M.COMP-T307 is missing tickets for the rich React controls (MarkdownView, Terminal, Charts, NotificationCenter, DataGrid), the rest of electron-shell (command palette, Settings builder, theme picker, About, connection banner), electron-testing and the Gallery, which Orchestrator's Electron epic M.ORCH-T3575 waits on | duplicate of M.COMP-T420 |
 | M.COMP-T422 | 2026-12-07 | feature | open | Ctrl+Shift+P opens a command palette over every contributed command, and command shortcuts bind once with conflicts caught | — |
@@ -461,9 +461,9 @@ _Nothing recorded yet._
 | M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
 | M.COMP-T439 | 2026-12-07 | feature | closed | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | d8ae512 |
 | M.COMP-T440 | 2026-12-07 | feature | closed | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | 96cde79 |
-| M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
+| M.COMP-T441 | 2026-12-07 | feature | closed | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | children done |
 | M.COMP-T442 | 2026-12-07 | feature | closed | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | bb4f770 |
-| M.COMP-T443 | 2026-12-07 | feature | open | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | — |
+| M.COMP-T443 | 2026-12-07 | feature | closed | useTerminalSession streams a backend terminal into Terminal with batched writes, input and resize calls | 586e1ff |
 | M.COMP-T444 | 2026-12-07 | feature | closed | Playwright-for-Electron fixtures launch an app, hand the test its window and bridge, and collect logs and screenshots on failure | children done |
 | M.COMP-T445 | 2026-12-07 | feature | closed | createApp attaches the Bridge's main-side socket relay (M.COMP-T333) to each window it opens, so the preload's bridge channel reaches the backend with the token added in main | d0891c2 |
 | M.COMP-T446 | 2026-12-07 | feature | wont-do | MindAttic.Components.Electron.Gallery: a kit app built with defineApp that shows every control in every state and theme, the kit's first consumer and visual baseline | Duplicate of M.COMP-T447: filed twice when the ticket database timed out (planner pass M.COMP-T420) |
