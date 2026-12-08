@@ -168,6 +168,14 @@ export {
   type MenuCommandHandler,
 } from "./controls/Menu/Menu.js";
 export { MenuBar, type MenuBarProps } from "./controls/MenuBar/MenuBar.js";
+export {
+  CommandPalette,
+  paletteEntries,
+  type CommandPaletteItem,
+  type CommandPaletteEntry,
+  type CommandPaletteProps,
+} from "./controls/CommandPalette/CommandPalette.js";
+export { fuzzyMatch, type FuzzyMatch } from "./controls/CommandPalette/fuzzyMatch.js";
 export { ContextMenu, type ContextMenuProps } from "./controls/ContextMenu/ContextMenu.js";
 export { Card, type CardProps } from "./controls/Card/Card.js";
 export { EmptyState, type EmptyStateProps } from "./controls/EmptyState/EmptyState.js";

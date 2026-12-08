@@ -1,0 +1,48 @@
+/* CommandPalette: a Modal pinned near the top of the window with a filter field over a scrolling option list; matched
+   letters are accented and accelerators sit on the right. */
+.ma-modal__backdrop:has(> .ma-command-palette) {
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.ma-command-palette .ma-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-3);
+  min-height: 0;
+  padding: var(--ma-space-4);
+}
+
+.ma-command-palette__list {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.ma-command-palette__option {
+  gap: var(--ma-space-4);
+}
+
+.ma-command-palette__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-command-palette__group {
+  color: var(--ma-muted);
+}
+
+.ma-command-palette__match {
+  background: none;
+  color: var(--ma-accent);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-command-palette__accelerator {
+  flex: none;
+  color: var(--ma-muted);
+  font-family: inherit;
+  font-size: var(--ma-text-sm);
+}
