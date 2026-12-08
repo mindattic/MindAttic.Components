@@ -419,7 +419,7 @@ _Nothing recorded yet._
 | M.COMP-T396 | 2026-12-07 | feature | closed | Tabs and a TabStrip with drag reorder, close, lock, vertical placement, trailing content and a status light | 421b3af |
 | M.COMP-T397 | 2026-12-07 | feature | closed | Shared virtualization, selection and drag-and-drop primitives, and ListView built on them | b388d23 |
 | M.COMP-T398 | 2026-12-07 | feature | closed | A virtualized TreeView with expand/collapse, group-expands/leaf-selects, checkboxes, dividers, aria-tree keyboard, multi-select and drag and drop | f1f7332 |
-| M.COMP-T399 | 2026-12-07 | feature | open | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | — |
+| M.COMP-T399 | 2026-12-07 | feature | closed | Menu, MenuBar and ContextMenu with cascading submenus, checked and radio items, separators, disabled items and accelerators | 648eaac |
 | M.COMP-T400 | 2026-12-07 | feature | open | Toolbar with roving focus and overflow of items into a menu | — |
 | M.COMP-T401 | 2026-12-07 | feature | closed | Title bar, sidebar, status bar and splitter make a frameless app window | children done |
 | M.COMP-T402 | 2026-12-07 | feature | closed | A frameless TitleBar with drag region, title, menu slot and caption buttons wired to the preload's window API | 52ff7cf |
@@ -507,7 +507,7 @@ _Nothing recorded yet._
 | M.COMP-T484 | 2026-12-07 | feature | open | The host exits when idle, runs one instance per app, logs with a component and keeps app loggers, and serves the socket path its discovery file names | — |
 | M.COMP-T485 | 2026-12-07 | feature | closed | HostSessions raises SessionsChanged and IdleExitAfter shuts an idle host down | 7bf9fab |
 | M.COMP-T486 | 2026-12-07 | feature | closed | ElectronHostOptions.SingleInstance keeps one host per app and user | cc18507 |
-| M.COMP-T487 | 2026-12-07 | feature | open | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | — |
+| M.COMP-T487 | 2026-12-07 | feature | closed | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | 2dc375c |
 | M.COMP-T488 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(parse-error) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
 | M.COMP-T489 | 2026-12-07 | feature | open | Main's relay connects to the socket path uihost.json names, so a host at /ui works | — |
 | M.COMP-T490 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.FixtureReplayTests.Replay(batch-rejected) — System.NullReferenceException : Object reference not set to an instance of an object. (bisected to 9aaab36 "Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying ..." on main, reopening M.COMP-T355's work: fix what that commit changed so this passes again; bisected from the last green 7daba95 in 3 steps) | passes on main@f7fba9c |
