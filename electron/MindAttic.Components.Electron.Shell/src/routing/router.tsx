@@ -1,5 +1,5 @@
 import { EmptyState } from "@mindattic/electron-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AreaContribution, PageContribution } from "../contributions.js";
 import { areaPath, type Registered } from "../registry.js";
 import { areaIdOf, rememberAreaLocation } from "./areas.js";
@@ -107,6 +107,11 @@ export function Router({ deepLinks = true, children }: RouterProps) {
   return <RouteContext value={route}>{children}</RouteContext>;
 }
 
+/** Gives its children `route` as the current route, e.g. the route a hidden keep-alive area last showed. */
+export function RouteScope({ route, children }: { readonly route: Route; readonly children?: ReactNode }) {
+  return <RouteContext value={route}>{children}</RouteContext>;
+}
+
 /** The current route. */
 export function useRoute(): Route {
   const route = useContext(RouteContext);
@@ -132,10 +137,34 @@ export interface PageViewProps {
   readonly notFound?: ReactNode;
 }
 
-/** Renders the routed page with its params. */
+/**
+ * Renders the routed page with its params. A keepAlive page, once shown, stays mounted (hidden and inert, with the
+ * params it last had) while other pages show; other pages unmount when the route leaves them.
+ */
 export function PageView({ notFound }: PageViewProps) {
+  const { registry } = useShell();
   const { page, params, location } = useRoute();
-  if (!page) return <>{notFound ?? <EmptyState title="Page not found" description={location.path} />}</>;
-  const Page = page.component;
-  return <Page key={page.id} params={params} />;
+  const [kept] = useState(() => new Map<string, { readonly page: Registered<PageContribution>; readonly params: Route["params"] }>());
+  if (page?.keepAlive) kept.set(page.id, { page, params });
+  const missing = !page && <>{notFound ?? <EmptyState title="Page not found" description={location.path} />}</>;
+  if (!registry.pages.some((candidate) => candidate.keepAlive)) {
+    if (!page) return missing;
+    const Page = page.component;
+    return <Page key={page.id} params={params} />;
+  }
+  const shown = page && !page.keepAlive ? [{ page, params }] : [];
+  return (
+    <>
+      {[...kept.values(), ...shown].map(({ page: entry, params: entryParams }) => {
+        const Page = entry.component;
+        const active = entry.id === page?.id;
+        return (
+          <div key={entry.id} className="ma-shell-keep" hidden={!active} inert={!active}>
+            <Page params={entryParams} />
+          </div>
+        );
+      })}
+      {missing}
+    </>
+  );
 }

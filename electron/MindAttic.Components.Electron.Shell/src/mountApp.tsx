@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { AppDefinition } from "./defineApp.js";
-import { AppFrame } from "./layout/AppFrame.js";
+import { AppFrame, type AppFrameProps } from "./layout/AppFrame.js";
 import { Router } from "./routing/router.js";
 import { restoreTheme, setThemeChoice, useThemeChoice } from "./settings/restoreTheme.js";
 import { ShellContext } from "./ShellContext.js";
@@ -50,11 +50,16 @@ export interface ShellOptions {
   readonly defaultTheme?: ThemeChoice;
   /** Route Main's deep links to pages. Default true. */
   readonly deepLinks?: boolean;
+  /**
+   * AppFrame's options and slots (sidebarFooter, titleBarCenter, statusBarStart, statusBarEnd, menu, actions, notFound,
+   * persistKey), so an app fills the frame without rendering ShellRoot and AppFrame itself. Ignored with `children`.
+   */
+  readonly frame?: AppFrameProps;
 }
 
 export interface ShellRootProps extends ShellOptions {
   readonly app: AppDefinition;
-  /** What fills the window. Default <AppFrame />. */
+  /** What fills the window. Default <AppFrame {...frame} />. */
   readonly children?: ReactNode;
 }
 
@@ -63,11 +68,11 @@ export interface ShellRootProps extends ShellOptions {
  * mounted once. Children default to the standard layout, AppFrame; import "@mindattic/electron-shell/styles.css" once.
  * The theme choice is the Shell's (ThemePicker, the Change Theme command and setThemeChoice share it) and is saved.
  */
-export function ShellRoot({ app, bridge, contract, bridges = {}, label, defaultTheme, deepLinks, children }: ShellRootProps) {
+export function ShellRoot({ app, bridge, contract, bridges = {}, label, defaultTheme, deepLinks, frame, children }: ShellRootProps) {
   const theme = useThemeChoice(defaultTheme);
   const content = (
     <ShellContext value={app}>
-      <Router deepLinks={deepLinks}>{children ?? <AppFrame />}</Router>
+      <Router deepLinks={deepLinks}>{children ?? <AppFrame {...frame} />}</Router>
       <DialogHost />
       <ToastHost />
     </ShellContext>

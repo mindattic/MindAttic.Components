@@ -6,7 +6,7 @@ kit ([docs/electron/ARCHITECTURE.md](../../docs/electron/ARCHITECTURE.md) sectio
 - **Main** (`src/main/main.ts`): `createApp` with an in-process Node host (`src/main/demoBackend.ts`,
   `createNodeHost`) serving `contract.ts`: `demo.echo`, the `demo.counter` state path ticking once a second, and a
   `log` event stream.
-- **Renderer** (`src/renderer/main.tsx`, `app.ts`): `mountApp(defineApp({...}))` with a page per control group.
+- **Renderer** (`src/renderer/main.tsx`, `app.ts`): `mountApp(defineApp({...}))` with a page per control group; its `frame` option puts the kit version in the sidebar footer (a frame slot).
 - **Page pattern** (`src/renderer/gallery`): a page module's default export renders `ControlPage` with its title,
   description and sections, and `lazyPage({ id, title, icon, order, load })` in `app.ts` is its one page
   contribution, loaded the first time it opens so the startup chunk stays small; a section's `StateMatrix` renders a control across its named states, each beside its `Snippet`, and

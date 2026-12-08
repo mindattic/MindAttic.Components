@@ -125,3 +125,17 @@
 .ma-shell__panel-toggles {
   display: contents;
 }
+
+.ma-shell-keep {
+  display: contents;
+}
+
+.ma-shell-keep[hidden] {
+  display: none;
+}
+
+.ma-shell__titlebar-center {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}

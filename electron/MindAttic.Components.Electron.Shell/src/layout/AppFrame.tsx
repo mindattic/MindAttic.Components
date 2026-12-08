@@ -7,7 +7,7 @@ import type { AreaContribution } from "../contributions.js";
 import { TitleBarMenu } from "../menus/TitleBarMenu.js";
 import type { Registered } from "../registry.js";
 import { areaIdOf } from "../routing/areas.js";
-import { PageView, useRoute } from "../routing/router.js";
+import { PageView, RouteScope, useRoute, type Route } from "../routing/router.js";
 import { useShell } from "../ShellContext.js";
 import { AreaTabs } from "./AreaTabs.js";
 import { PanelHost, PanelsProvider, PanelToggles } from "./PanelHost.js";
@@ -19,8 +19,14 @@ export interface AppFrameProps {
   readonly menu?: ReactNode;
   /** The TitleBar's actions slot, before the caption buttons. */
   readonly actions?: ReactNode;
-  /** Content pinned to the bottom of the sidebar. */
+  /** Content centred in the TitleBar, e.g. a search box; it takes clicks instead of dragging. */
+  readonly titleBarCenter?: ReactNode;
+  /** Content pinned to the bottom of the sidebar (of every area's sidebar). */
   readonly sidebarFooter?: ReactNode;
+  /** Status bar content after the contributed start items. */
+  readonly statusBarStart?: ReactNode;
+  /** Status bar content after the contributed end items, before the panel toggles. */
+  readonly statusBarEnd?: ReactNode;
   /** Shown in the page area when no page matches. */
   readonly notFound?: ReactNode;
   /** Prefix for the saved sidebar and panel layout. Default "ma-shell". */
@@ -58,7 +64,7 @@ interface AreaBodyProps {
   readonly sidebarFooter?: ReactNode;
   readonly notFound?: ReactNode;
   readonly persistKey: string;
-  /** Where the area's panel toggles go in the status bar. */
+  /** Where the area's panel toggles go in the status bar while it shows; null while hidden. */
   readonly toggles: HTMLElement | null;
 }
 
@@ -83,23 +89,47 @@ function AreaBody({ area, sidebarFooter, notFound, persistKey, toggles }: AreaBo
   );
 }
 
-function Areas({ sidebarFooter, notFound, persistKey }: Omit<AreaBodyProps, "area" | "toggles">) {
-  const { area } = useRoute();
+type AreasProps = Pick<AppFrameProps, "sidebarFooter" | "notFound" | "statusBarStart" | "statusBarEnd"> & {
+  readonly persistKey: string;
+};
+
+/** The area tabs, the routed area, every keepAlive area opened so far (hidden and inert), and the status bar. */
+function Areas({ sidebarFooter, notFound, statusBarStart, statusBarEnd, persistKey }: AreasProps) {
+  const { registry } = useShell();
+  const route = useRoute();
   const [toggles, setToggles] = useState<HTMLElement | null>(null);
+  const [kept] = useState(() => new Map<string, Route>());
+  if (route.area?.keepAlive) kept.set(route.area.id, route);
   return (
     <>
       <AreaTabs />
-      {area && (
-        <AreaBody
-          key={area.id}
-          area={area}
-          sidebarFooter={sidebarFooter}
-          notFound={notFound}
-          persistKey={persistKey}
-          toggles={toggles}
-        />
-      )}
-      <StatusItems end={<span ref={setToggles} className="ma-shell__panel-toggles" />} />
+      {registry.areas.map((area) => {
+        const active = area.id === route.area?.id;
+        const shown = active ? route : kept.get(area.id);
+        if (!shown) return null;
+        return (
+          <div key={area.id} className="ma-shell-keep" hidden={!active} inert={!active}>
+            <RouteScope route={shown}>
+              <AreaBody
+                area={area}
+                sidebarFooter={sidebarFooter}
+                notFound={notFound}
+                persistKey={persistKey}
+                toggles={active ? toggles : null}
+              />
+            </RouteScope>
+          </div>
+        );
+      })}
+      <StatusItems
+        start={statusBarStart}
+        end={
+          <>
+            {statusBarEnd}
+            <span ref={setToggles} className="ma-shell__panel-toggles" />
+          </>
+        }
+      />
     </>
   );
 }
@@ -108,16 +138,36 @@ function Areas({ sidebarFooter, notFound, persistKey }: Omit<AreaBodyProps, "are
  * The standard layout every app gets: TitleBar (title, icon, the contributed menus), the Sidebar with the contributed pages, the routed
  * page area with its side and bottom panels, and the StatusBar with the contributed items and a toggle per panel.
  * With areas, a tab strip under the title bar switches them, and the sidebar, pages and panels are the routed area's.
+ * The slot props add the app's own content to the frame; mountApp passes them as `frame`.
  * DialogHost and ToastHost are mounted once by ShellRoot around it.
  */
-export function AppFrame({ menu, actions, sidebarFooter, notFound, persistKey = "ma-shell" }: AppFrameProps) {
+export function AppFrame({
+  menu,
+  actions,
+  titleBarCenter,
+  sidebarFooter,
+  statusBarStart,
+  statusBarEnd,
+  notFound,
+  persistKey = "ma-shell",
+}: AppFrameProps) {
   const { title, icon, registry } = useShell();
   return (
     <div className="ma-shell">
-      <TitleBar title={title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions} />
+      <TitleBar title={title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions}>
+        {titleBarCenter !== undefined && (
+          <div className="ma-shell__titlebar-center ma-titlebar__no-drag">{titleBarCenter}</div>
+        )}
+      </TitleBar>
       <ConnectionBanner />
       {registry.areas.length > 0 ? (
-        <Areas sidebarFooter={sidebarFooter} notFound={notFound} persistKey={persistKey} />
+        <Areas
+          sidebarFooter={sidebarFooter}
+          notFound={notFound}
+          statusBarStart={statusBarStart}
+          statusBarEnd={statusBarEnd}
+          persistKey={persistKey}
+        />
       ) : (
         <PanelsProvider persistKey={`${persistKey}.panels.open`}>
           <Body
@@ -126,7 +176,15 @@ export function AppFrame({ menu, actions, sidebarFooter, notFound, persistKey = 
             persistKey={persistKey}
             panelsKey={`${persistKey}.panels`}
           />
-          <StatusItems end={<PanelToggles />} />
+          <StatusItems
+            start={statusBarStart}
+            end={
+              <>
+                {statusBarEnd}
+                <PanelToggles />
+              </>
+            }
+          />
         </PanelsProvider>
       )}
       <PaletteHost persistKey={persistKey} />

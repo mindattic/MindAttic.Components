@@ -29,6 +29,8 @@ export interface PageContribution extends Contribution {
   readonly sidebar?: boolean;
   /** The id of the area it belongs to; its path is then under the area's path. Default: the first area, path unprefixed. */
   readonly areaId?: string;
+  /** Stay mounted, hidden and inert, while another page shows (a Terminal stays attached). Default false: unmounted. */
+  readonly keepAlive?: boolean;
   readonly component: ComponentType<PageProps>;
 }
 
@@ -99,6 +101,8 @@ export interface AreaContribution extends Contribution {
   readonly defaultPage?: string;
   /** The sidebar's content: false for none, a component in place of the area's SidebarNav. Default SidebarNav. */
   readonly sidebar?: false | ComponentType;
+  /** Once opened, stay mounted, hidden and inert, while another area shows, on the page it last showed. Default false. */
+  readonly keepAlive?: boolean;
 }
 
 /** An area as an app or plugin declares it, with the pages and panels that belong to it. */

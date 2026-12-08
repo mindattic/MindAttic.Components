@@ -41,6 +41,7 @@ export {
   PageView,
   useRoute,
   useNavigate,
+  RouteScope,
   matchPattern,
   resolveRoute,
   type Route,

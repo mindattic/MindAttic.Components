@@ -231,3 +231,13 @@
   border-radius: var(--ma-radius-sm);
   overflow: hidden;
 }
+
+.gallery-sidebar-footer {
+  display: block;
+  padding: var(--ma-space-2) var(--ma-space-3);
+  overflow: hidden;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
