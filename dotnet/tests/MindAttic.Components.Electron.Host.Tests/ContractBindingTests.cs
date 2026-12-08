@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Echo.Contract;
+using MindAttic.Components.Electron.Host.Testing;
 using NUnit.Framework;
 
 namespace MindAttic.Components.Electron.Host.Tests;

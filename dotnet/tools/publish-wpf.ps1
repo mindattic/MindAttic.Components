@@ -18,8 +18,8 @@
          (a racing publisher of the same version fails instead of replacing it).
 
 .PARAMETER Package
-    The package to publish, one project under dotnet/src: MindAttic.Components.Wpf (default) or
-    MindAttic.Components.Electron.Host.
+    The package to publish, one project under dotnet/src: MindAttic.Components.Wpf (default),
+    MindAttic.Components.Electron.Host or MindAttic.Components.Electron.Host.Testing.
 
 .PARAMETER Feed
     The NuGet feed folder. Default C:\LocalNuGet. Tests pass a temp folder.
@@ -41,7 +41,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host')]
+    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host', 'MindAttic.Components.Electron.Host.Testing')]
     [string]$Package = 'MindAttic.Components.Wpf',
     [string]$Feed = 'C:\LocalNuGet',
     [string]$Ref = 'HEAD',

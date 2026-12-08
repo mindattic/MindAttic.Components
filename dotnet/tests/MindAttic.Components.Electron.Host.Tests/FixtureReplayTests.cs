@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using MindAttic.Components.Electron.Host.Testing;
 using NUnit.Framework;
 
 namespace MindAttic.Components.Electron.Host.Tests;
@@ -121,11 +122,11 @@ public sealed class FixtureReplayTests
         var fixture = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(FixtureDirectory, "discovery-file.json")))!;
         var content = (JsonObject)fixture["file"]!["content"]!;
         var document = new DiscoveryDocument(1, 1, "Gallery.UiHost", "1.0.0", 4242, "2026-12-07T10:00:00Z", 51234, "/bridge", "e7f3a9c1",
-            LaunchToken.ComputeHash(ElectronTestHost.Token));
+            LaunchToken.ComputeHash(ElectronTestHost.FixtureToken));
 
         var written = JsonSerializer.SerializeToNode(document, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.That(JsonNode.DeepEquals(written, content), Is.True, written!.ToJsonString());
-        Assert.That(LaunchToken.FromValue(ElectronTestHost.Token).Verify(ElectronTestHost.Token), Is.True);
+        Assert.That(LaunchToken.FromValue(ElectronTestHost.FixtureToken).Verify(ElectronTestHost.FixtureToken), Is.True);
     }
 
     /// <summary>Makes a server frame that no client frame causes happen on the host.</summary>

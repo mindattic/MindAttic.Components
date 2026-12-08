@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>MindAttic.Components.Electron.Host.Testing</PackageId>
+    <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Description>An in-memory MindAttic Electron host for tests (docs/electron/PROTOCOL.md): ElectronTestHost starts
+      AddElectronHost on a TestServer with a known launch token, connects WebSockets to it, completes session.hello
+      under a chosen client role and reads frames back; JsonPatch.Apply applies RFC 6902 patches so state.patch
+      frames can be compared by their effect. App UiHost tests use it in place of a real Electron shell.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MindAttic.Components.Electron.Host\MindAttic.Components.Electron.Host.csproj" />
+  </ItemGroup>
+
+</Project>
