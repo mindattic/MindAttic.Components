@@ -1,4 +1,5 @@
 import type { Session } from "electron";
+import { urlOrigin } from "../appProtocol.js";
 
 /**
  * Denies every permission (camera, microphone, notifications, geolocation, clipboard read, HID, serial, USB...)
@@ -6,14 +7,7 @@ import type { Session } from "electron";
  */
 export function denyPermissionsByDefault(session: Session, appOrigin: string, allowed: readonly string[] = []): void {
   const permitted = new Set(allowed);
-  const fromApp = (url: string | undefined): boolean => {
-    if (!url) return false;
-    try {
-      return new URL(url).origin === appOrigin;
-    } catch {
-      return false;
-    }
-  };
+  const fromApp = (url: string | undefined): boolean => !!url && urlOrigin(url) === appOrigin;
   session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     callback(permitted.has(permission) && fromApp(details.requestingUrl));
   });

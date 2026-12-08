@@ -50,7 +50,8 @@ export interface MindAtticApp {
 /**
  * Starts a MindAttic Electron app: takes the single-instance lock (a second launch hands its argv to the first and
  * exits), serves the built renderer on `app://<name>/` or loads the dev server URL in dev, and opens the main
- * window with the app's preload. Call it once, at the top of the main entry, before the app is ready.
+ * window with the app's preload. Call it once, at the top of the main entry, before the app is ready. Don't `await` it
+ * at the top level of an ES module main: Electron's ready event waits for that module to finish, so it never resolves.
  *
  * Resolves to undefined in a second instance, which is already quitting.
  */

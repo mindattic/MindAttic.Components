@@ -1,4 +1,5 @@
 import { shell, type WebContents } from "electron";
+import { urlOrigin } from "../appProtocol.js";
 
 /** The protocols an external link may ever use, whatever the allow-list says. */
 const EXTERNAL_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
@@ -34,13 +35,7 @@ export function openExternalIfAllowed(url: string, allowList: ExternalLinkAllowL
  */
 export function lockNavigation(contents: WebContents, appOrigin: string, allowList: ExternalLinkAllowList): void {
   const guard = (event: { preventDefault(): void }, url: string): void => {
-    let origin: string | undefined;
-    try {
-      origin = new URL(url).origin;
-    } catch {
-      origin = undefined;
-    }
-    if (origin === appOrigin) return;
+    if (urlOrigin(url) === appOrigin) return;
     event.preventDefault();
     openExternalIfAllowed(url, allowList);
   };

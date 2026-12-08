@@ -1,16 +1,13 @@
 import { IpcChannel } from "@mindattic/electron-bridge/main";
 import type { AppInfo } from "@mindattic/electron-bridge/preload";
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from "electron";
+import { urlOrigin } from "../appProtocol.js";
 
 /** True when an IPC call comes from a window's main frame showing the app's own origin. */
 export function isTrustedSender(event: IpcMainInvokeEvent, origin: string): boolean {
   const frame = event.senderFrame;
   if (!frame || frame !== event.sender.mainFrame) return false;
-  try {
-    return new URL(frame.url).origin === origin;
-  } catch {
-    return false;
-  }
+  return urlOrigin(frame.url) === origin;
 }
 
 /** The window behind a trusted IPC call; throws for any other sender. */
