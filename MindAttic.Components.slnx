@@ -8,6 +8,7 @@
     <Project Path="dotnet/tools/MindAttic.Components.Tokens.Export/MindAttic.Components.Tokens.Export.csproj" />
   </Folder>
   <Folder Name="/dotnet/tests/">
+    <Project Path="dotnet/tests/MindAttic.Components.Electron.Host.Tests/MindAttic.Components.Electron.Host.Tests.csproj" />
     <Project Path="dotnet/tests/MindAttic.Components.Tokens.Tests/MindAttic.Components.Tokens.Tests.csproj" />
     <Project Path="dotnet/tests/MindAttic.Components.Wpf.Tests/MindAttic.Components.Wpf.Tests.csproj" />
   </Folder>

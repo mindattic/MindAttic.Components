@@ -51,11 +51,12 @@ public sealed class DiscoveryFile(IElectronHostInfo info, LaunchToken token, ILo
     /// </summary>
     public void Write()
     {
+        var document = JsonSerializer.SerializeToUtf8Bytes(Document, Json);
         System.IO.Directory.CreateDirectory(Directory);
         WarnIfLiveHostOwnsFile();
 
         WriteAtomically(TokenPath, Encoding.UTF8.GetBytes(token.Value), userOnly: true);
-        WriteAtomically(Path, JsonSerializer.SerializeToUtf8Bytes(Document, Json), userOnly: false);
+        WriteAtomically(Path, document, userOnly: false);
         logger.LogInformation("Discovery file written: {Path} (port {Port}, pid {Pid})", Path, info.Port, info.Pid);
     }
 
