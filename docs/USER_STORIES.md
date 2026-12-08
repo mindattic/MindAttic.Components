@@ -486,3 +486,5 @@ _Nothing recorded yet._
 | M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
 | M.COMP-T464 | 2026-12-07 | feature | open | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | — |
 | M.COMP-T465 | 2026-12-07 | feature | open | DataGrid column resize and reorder with saved layout, and inline cell editing | — |
+| M.COMP-T466 | 2026-12-07 | feature | open | PropertyGrid edits an object's properties by category with the core inputs | — |
+| M.COMP-T467 | 2026-12-07 | feature | open | Gallery pages show the rich controls live: streaming markdown, terminal, charts, notifications, grids and docking | — |

@@ -1,0 +1,205 @@
+import type { ChildProcess } from "node:child_process";
+import { backoffDelay, BridgeClient, DEFAULT_BACKOFF, type BackoffOptions } from "@mindattic/electron-bridge";
+import { loopbackEndpoint, type LoopbackTarget } from "@mindattic/electron-bridge/main";
+import { findLiveBackend } from "./connectBackend.js";
+import { isProcessAlive, type Discovered } from "./discovery.js";
+import { locateBackendExe, type LocateExeOptions } from "./locateExe.js";
+import { spawnBackend, type OutputStream } from "./spawnBackend.js";
+
+export type BackendLogLevel = "debug" | "info" | "warn" | "error";
+
+export interface BackendOptions extends LocateExeOptions {
+  readonly args?: readonly string[];
+  readonly cwd?: string;
+  readonly port?: number;
+  /** The backend keeps running after the UI quits (no host.shutdown on quit). Default false. */
+  readonly outlivesUi?: boolean;
+  /** Restart delays. Default: the Bridge's reconnect backoff. */
+  readonly backoff?: BackoffOptions;
+  /** More than `maxRestarts` unexpected exits within `windowMs` is a crash loop: restarts stop. Default 5 in 60 s. */
+  readonly crashLoop?: { readonly maxRestarts: number; readonly windowMs: number };
+  /** How long quit waits after host.shutdown before killing it. Default 5 s. */
+  readonly shutdownGraceMs?: number;
+  readonly discoveryTimeoutMs?: number;
+  readonly discoveryFolder?: string;
+}
+
+export type BackendState = "idle" | "starting" | "running" | "restarting" | "down" | "stopped";
+
+export type BackendLog = (level: BackendLogLevel, message: string) => void;
+
+const consoleLog: BackendLog = (level, message) => {
+  (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(`[backend] ${message}`);
+};
+
+/**
+ * Finds, starts and supervises an app's backend (ARCHITECTURE section 3): reuses a live one, else starts the exe
+ * detached with a fresh token; restarts it with backoff when it dies, stops restarting on a crash loop, and on quit
+ * calls host.shutdown and kills it after a grace period unless it outlives the UI.
+ */
+export class BackendSupervisor {
+  readonly #options: BackendOptions;
+  readonly #log: BackendLog;
+  readonly #listeners = new Set<(state: BackendState) => void>();
+  #state: BackendState = "idle";
+  #current: Discovered | undefined;
+  #child: ChildProcess | undefined;
+  #watch: ReturnType<typeof setInterval> | undefined;
+  #restartTimer: ReturnType<typeof setTimeout> | undefined;
+  #crashes: number[] = [];
+  #stopping = false;
+
+  constructor(options: BackendOptions, log: BackendLog = consoleLog) {
+    this.#options = options;
+    this.#log = log;
+  }
+
+  get state(): BackendState {
+    return this.#state;
+  }
+
+  /** Where the backend listens now; pass this function to `loopbackEndpoint` so a restart's new port is used. */
+  readonly target = (): LoopbackTarget => {
+    if (!this.#current) throw new Error("The backend is not running.");
+    return this.#current.discovery;
+  };
+
+  /** The backend's token now, for the socket relay. Never send it to a renderer or a log. */
+  readonly token = (): string | undefined => this.#current?.token;
+
+  onStateChange(listener: (state: BackendState) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /** Reuses a live backend or starts one. Rejects when it cannot start; restarts on later exits are automatic. */
+  async start(): Promise<void> {
+    this.#stopping = false;
+    this.#setState("starting");
+    try {
+      await this.#launch();
+    } catch (error) {
+      this.#log("error", `The backend did not start: ${(error as Error).message}`);
+      this.#setState("down");
+      throw error;
+    }
+  }
+
+  /** On quit: host.shutdown, then kill after the grace period; with outlivesUi, only lets go of it. */
+  async stop(): Promise<void> {
+    this.#stopping = true;
+    clearTimeout(this.#restartTimer);
+    clearInterval(this.#watch);
+    const current = this.#current;
+    const child = this.#child;
+    if (this.#options.outlivesUi || !current) {
+      child?.unref();
+      this.#setState("stopped");
+      return;
+    }
+    const pid = current.discovery.pid;
+    const grace = this.#options.shutdownGraceMs ?? 5_000;
+    try {
+      const client = new BridgeClient({
+        transport: loopbackEndpoint(current.discovery),
+        token: current.token,
+        client: "electron-main",
+      });
+      await client.connect();
+      await client.call("host.shutdown", { reason: "app quit" }, { timeoutMs: grace });
+      client.close(1000, "app quit");
+    } catch (error) {
+      this.#log("warn", `host.shutdown failed: ${(error as Error).message}`);
+    }
+    const deadline = Date.now() + grace;
+    while (isProcessAlive(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+    if (isProcessAlive(pid)) {
+      this.#log("warn", `The backend (pid ${pid}) did not exit within ${grace} ms; killing it.`);
+      try {
+        if (child && child.pid === pid) child.kill();
+        else process.kill(pid);
+      } catch {
+        // It exited between the check and the kill.
+      }
+    }
+    this.#current = undefined;
+    this.#setState("stopped");
+  }
+
+  async #launch(): Promise<void> {
+    const live = await findLiveBackend(this.#options.appName, {
+      folder: this.#options.discoveryFolder,
+      onStale: (reason) => this.#log("info", `Not reusing a backend: ${reason}.`),
+    });
+    if (live) {
+      this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${live.discovery.pid}).`);
+      this.#current = live;
+      this.#child = undefined;
+      this.#watchPid(live.discovery.pid);
+    } else {
+      const exe = locateBackendExe(this.#options);
+      this.#log("info", `Starting ${exe}.`);
+      const spawned = await spawnBackend({
+        appName: this.#options.appName,
+        exe,
+        args: this.#options.args,
+        cwd: this.#options.cwd,
+        port: this.#options.port,
+        outlivesUi: this.#options.outlivesUi,
+        discoveryTimeoutMs: this.#options.discoveryTimeoutMs,
+        folder: this.#options.discoveryFolder,
+        onOutput: (stream: OutputStream, line: string) => this.#log(stream === "stderr" ? "warn" : "info", line),
+      });
+      this.#current = { discovery: spawned.discovery, token: spawned.token };
+      this.#child = spawned.child;
+      this.#log(
+        "info",
+        `${spawned.discovery.host} is listening on 127.0.0.1:${spawned.discovery.port} (pid ${spawned.discovery.pid}).`,
+      );
+      if (this.#options.outlivesUi) this.#watchPid(spawned.discovery.pid);
+      else spawned.child.once("exit", (code, signal) => this.#exited(`${signal ?? `code ${code ?? "?"}`}`));
+    }
+    this.#setState("running");
+  }
+
+  /** A backend that is not this process's child (reused, or detached to outlive the UI) is watched by pid. */
+  #watchPid(pid: number): void {
+    clearInterval(this.#watch);
+    this.#watch = setInterval(() => {
+      if (!isProcessAlive(pid)) {
+        clearInterval(this.#watch);
+        this.#exited("its process is gone");
+      }
+    }, 2_000);
+    this.#watch.unref();
+  }
+
+  #exited(how: string): void {
+    if (this.#stopping) return;
+    this.#current = undefined;
+    this.#child = undefined;
+    const now = Date.now();
+    const loop = this.#options.crashLoop ?? { maxRestarts: 5, windowMs: 60_000 };
+    this.#crashes = [...this.#crashes.filter((at) => now - at < loop.windowMs), now];
+    if (this.#crashes.length > loop.maxRestarts) {
+      this.#log(
+        "error",
+        `The backend exited (${how}) ${this.#crashes.length} times in ${loop.windowMs / 1000} s; not restarting it.`,
+      );
+      this.#setState("down");
+      return;
+    }
+    const delay = backoffDelay(this.#crashes.length, this.#options.backoff ?? DEFAULT_BACKOFF);
+    this.#log("warn", `The backend exited (${how}); restarting in ${delay} ms.`);
+    this.#setState("restarting");
+    this.#restartTimer = setTimeout(() => {
+      this.#launch().catch((error: unknown) => this.#exited(`restart failed: ${(error as Error).message}`));
+    }, delay);
+  }
+
+  #setState(state: BackendState): void {
+    if (state === this.#state) return;
+    this.#state = state;
+    for (const listener of this.#listeners) listener(state);
+  }
+}

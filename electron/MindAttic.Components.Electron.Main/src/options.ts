@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { app } from "electron";
+import type { BackendOptions } from "./backend/supervisor.js";
 import type { CspAdditions } from "./security/csp.js";
 import type { ExternalLinkAllowList } from "./security/navigation.js";
 
@@ -41,6 +42,8 @@ export interface CreateAppOptions {
   readonly permissions?: readonly string[];
   /** Sources added to the kit's CSP. Script directives take quoted keywords only. */
   readonly csp?: CspAdditions;
+  /** The app's .NET (or other) backend: found or started, supervised, shut down on quit. */
+  readonly backend?: BackendOptions;
   /**
    * Called in the first instance when a second launch hands over its command line. The main window is already
    * restored and focused.

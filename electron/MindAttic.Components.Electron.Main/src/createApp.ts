@@ -1,5 +1,6 @@
 import { app, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
+import { BackendSupervisor } from "./backend/supervisor.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
@@ -16,6 +17,8 @@ export interface MindAtticApp {
   readonly origin: string;
   /** The URL the main window loads. */
   readonly rendererUrl: string;
+  /** The backend's supervisor, when the app has one. */
+  readonly backend: BackendSupervisor | undefined;
   /** The main window, until it closes. */
   readonly mainWindow: BrowserWindow | undefined;
 }
@@ -46,6 +49,18 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
   app.on("web-contents-created", (_event, contents) => lockNavigation(contents, origin, resolved.externalLinks ?? []));
+
+  const backend = resolved.backend ? new BackendSupervisor(resolved.backend) : undefined;
+  if (backend) {
+    backend.start().catch(() => undefined);
+    let stopped = false;
+    app.on("before-quit", (event) => {
+      if (stopped) return;
+      event.preventDefault();
+      stopped = true;
+      void backend.stop().finally(() => app.quit());
+    });
+  }
 
   registerWindowControls(origin);
   registerDialogs(origin);
@@ -78,6 +93,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     options: resolved,
     origin,
     rendererUrl,
+    backend,
     get mainWindow() {
       return mainWindow;
     },
