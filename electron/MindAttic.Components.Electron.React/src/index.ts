@@ -82,3 +82,15 @@ export {
   type ButtonPresetSpec,
   type ButtonSize,
 } from "./controls/Button/presets.js";
+export { TitleBar, type TitleBarProps } from "./controls/TitleBar/TitleBar.js";
+export {
+  TabStrip,
+  tabIds,
+  reorderKeys,
+  TAB_DRAG_TYPE,
+  type TabItem,
+  type TabStatus,
+  type TabPlacement,
+  type TabStripProps,
+} from "./controls/TabStrip/TabStrip.js";
+export { Tabs, type TabsItem, type TabsProps } from "./controls/Tabs/Tabs.js";

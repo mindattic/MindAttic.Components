@@ -1,0 +1,92 @@
+/* TitleBar: the frameless window's top bar. The bar is the window's drag region; its slots and caption buttons opt
+   out so they take clicks. Caption buttons are Windows-sized (46 x 32) and Close hovers in MaBad. */
+.ma-titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  height: 32px;
+  min-height: 32px;
+  padding-left: var(--ma-space-5);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  user-select: none;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.ma-titlebar__no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.ma-titlebar__icon {
+  flex: none;
+  color: var(--ma-accent);
+  font-size: var(--ma-text-lg);
+}
+
+.ma-titlebar__title {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: var(--ma-text-md);
+  font-weight: var(--ma-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-titlebar__menu,
+.ma-titlebar__actions {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--ma-space-2);
+}
+
+.ma-titlebar__fill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ma-titlebar__captions {
+  display: flex;
+  align-self: stretch;
+  margin-left: auto;
+}
+
+.ma-titlebar__caption {
+  width: 46px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ma-text);
+  font-size: var(--ma-text-xs);
+  transition: background-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-titlebar__caption:hover {
+  background: var(--ma-hover-strong);
+}
+
+.ma-titlebar__caption:focus-visible {
+  outline-offset: -2px;
+}
+
+.ma-titlebar__caption--close:hover,
+.ma-titlebar__caption--close:active {
+  background: var(--ma-bad);
+  color: var(--ma-on-accent);
+}
+
+/* Anything clickable inside the bar opts out of dragging too. */
+.ma-titlebar :is(button, a, input, select, textarea, [tabindex]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
