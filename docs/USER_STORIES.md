@@ -373,9 +373,9 @@ _Nothing recorded yet._
 | M.COMP-T350 | 2026-12-07 | feature | closed | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | 852a9a6 |
 | M.COMP-T351 | 2026-12-07 | feature | closed | The host logs into MindAttic.Log and shuts down gracefully on request or signal | children done |
 | M.COMP-T352 | 2026-12-07 | feature | closed | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | b434c5c |
-| M.COMP-T353 | 2026-12-07 | feature | open | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | — |
+| M.COMP-T353 | 2026-12-07 | feature | closed | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | children done |
 | M.COMP-T354 | 2026-12-07 | feature | closed | AddContract<TMethods>() maps a generated methods interface onto the registry by its [HostMethod] names | 5198c9e |
-| M.COMP-T355 | 2026-12-07 | feature | open | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | — |
+| M.COMP-T355 | 2026-12-07 | feature | closed | An NUnit project replays the Bridge's golden fixtures and binds the echo contract against the Host | 9aaab36 |
 | M.COMP-T356 | 2026-12-07 | feature | open | Membrane of .NET Electron host: its stories work together end to end | — |
 | M.COMP-T357 | 2026-12-07 | feature | open | @mindattic/electron-main: createApp gives every app a secure window, desktop integration, backend supervision and logging | — |
 | M.COMP-T358 | 2026-12-07 | feature | closed | createApp gives one instance, a locked-down window and restored window state with no app code | children done |
