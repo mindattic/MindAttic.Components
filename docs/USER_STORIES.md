@@ -541,7 +541,7 @@ _Nothing recorded yet._
 | M.COMP-T518 | 2026-12-07 | feature | closed | Preload calls for native notifications that route to a deep link, and dropped file paths | 466567a |
 | M.COMP-T519 | 2026-12-07 | chore | closed | Publish Electron.Host 4.0.0 and Host.Testing 2.0.0 to C:\LocalNuGet | 66cf8c5 |
 | M.COMP-T520 | 2026-12-08 | fix | closed | npm run build at electron/ builds kit packages in dependency order so a clean checkout builds | 37ec74f |
-| M.COMP-T521 | 2026-12-08 | feature | open | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | — |
+| M.COMP-T521 | 2026-12-08 | feature | closed | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | 1bcaf71 |
 | M.COMP-T522 | 2026-12-08 | feature | open | electronShell enables secondary windows, zoom, notifications and dropped paths from the preload | — |
 | M.COMP-T523 | 2026-12-08 | feature | open | Scaffold an app with --dotnet into the scratchpad; it builds, launches in dev (window opens, backend connects, per logs) and writes a flat Release folder, recorded once | — |
 | M.COMP-T524 | 2026-12-08 | feature | open | A minimal createApp app with a Node host and the sample UiHost as two backends: single instance holds, a deep link routes, a menu command fires, a killed backend restarts, recorded once from logs | — |
