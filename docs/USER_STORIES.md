@@ -454,12 +454,12 @@ _Nothing recorded yet._
 | M.COMP-T431 | 2026-12-07 | feature | open | ConnectionBanner for connecting, reconnecting and down states with Retry, mounted by AppFrame | — |
 | M.COMP-T432 | 2026-12-07 | feature | open | @mindattic/electron-react rich controls: MarkdownView, Terminal, Charts, NotificationCenter, DataGrid, PropertyGrid and dockable panes under the ./rich entry | — |
 | M.COMP-T433 | 2026-12-07 | feature | open | @mindattic/electron-testing: Playwright-for-Electron fixtures and a fake Host speaking the Bridge protocol, so apps test their UI without their real backend | — |
-| M.COMP-T434 | 2026-12-07 | feature | open | MarkdownView renders GitHub-flavoured markdown safely, appends streamed text without re-rendering the document and highlights code from tokens | — |
+| M.COMP-T434 | 2026-12-07 | feature | closed | MarkdownView renders GitHub-flavoured markdown safely, appends streamed text without re-rendering the document and highlights code from tokens | children done |
 | M.COMP-T435 | 2026-12-07 | feature | open | FakeHost is a scripted JSON-RPC peer speaking the Bridge protocol over loopback or in memory, so renderer and app tests run without the real backend | — |
 | M.COMP-T436 | 2026-12-07 | feature | closed | MarkdownView renders GitHub-flavoured markdown safely from tokens, with links kept out of the window | fd70092 |
 | M.COMP-T437 | 2026-12-07 | feature | closed | Testing package with a FakeHost serving hello, token auth, scripted methods, state patches, events and a call log on loopback | b2c48f9 |
 | M.COMP-T438 | 2026-12-07 | feature | open | Membrane of Electron app shell: its stories work together end to end | — |
-| M.COMP-T439 | 2026-12-07 | feature | open | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | — |
+| M.COMP-T439 | 2026-12-07 | feature | closed | MarkdownView streams appended text re-rendering only the tail, sticks to the bottom and highlights code blocks with Copy | d8ae512 |
 | M.COMP-T440 | 2026-12-07 | feature | closed | FakeHost fault injection, an in-memory transport and renderWithKit for renderer unit tests | 96cde79 |
 | M.COMP-T441 | 2026-12-07 | feature | open | Terminal wraps xterm.js themed from tokens and sized to its pane, and binds to a backend terminal stream through host events and calls | — |
 | M.COMP-T442 | 2026-12-07 | feature | open | Terminal wraps xterm.js with addons, a token theme that follows switches and refit on resize | — |
@@ -504,7 +504,7 @@ _Nothing recorded yet._
 | M.COMP-T481 | 2026-12-07 | fix | closed | Fails on main: MindAttic.Components.Electron.Host.Tests.ContractBindingTests.ContractCallReturnsItsTypedResult — System.NullReferenceException : Object reference not set to an instance of an object. (landed on main since the last green run: tickets M.COMP-T387, M.COMP-T363, M.COMP-T355 in 98c7ed2 @mindattic/electron-react: KitProvider themes every control live from the --ma-* tokens and persists the choice, useTheme, base CSS as styles.css, cx, Portal and the a11y primitives useFocusTrap, useRovingFocus and VisuallyHidden (M.COMP-T387); b0f8d05 @mindattic/electron-main: createApp({ protocol }) registers <app>:// (dev args included), parses launch, second-instance and open-url links into a validated, normalised route and sends it to the renderer via window.mindattic.desktop (M.COMP-T363); 9aaab36 Electron host conformance tests: NUnit project replays every Bridge golden fixture against an in-memory TestServer host (patches compared by effect, varying keys ignored, client-only fixtures ignored with a reason), checks the discovery-file fixture, and binds the generated echo contract; the discovery file now resolves its port before writing the token file (M.COMP-T355)) | d77b7b3 |
 | M.COMP-T482 | 2026-12-07 | feature | open | LogView streaming: bounded append buffer, follow-tail and a useLogStream hook over the Bridge | — |
 | M.COMP-T483 | 2026-12-07 | feature | open | LogView: a virtualized log list with level colouring, controlled filters and row selection | — |
-| M.COMP-T484 | 2026-12-07 | feature | open | The host exits when idle, runs one instance per app, logs with a component and keeps app loggers, and serves the socket path its discovery file names | — |
+| M.COMP-T484 | 2026-12-07 | feature | closed | The host exits when idle, runs one instance per app, logs with a component and keeps app loggers, and serves the socket path its discovery file names | children done |
 | M.COMP-T485 | 2026-12-07 | feature | closed | HostSessions raises SessionsChanged and IdleExitAfter shuts an idle host down | 7bf9fab |
 | M.COMP-T486 | 2026-12-07 | feature | closed | ElectronHostOptions.SingleInstance keeps one host per app and user | cc18507 |
 | M.COMP-T487 | 2026-12-07 | feature | closed | UseMindAtticLog adds a Component property and can keep the app's own ILogger providers | 2dc375c |
@@ -517,4 +517,4 @@ _Nothing recorded yet._
 | M.COMP-T494 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 2.0.0 to C:\LocalNuGet with the binder fix and lifecycle options | 3a4a072 |
 | M.COMP-T495 | 2026-12-07 | feature | open | Ship ElectronTestHost (the in-memory TestServer host the Host replay suite uses) as a reusable MindAttic.Components.Electron.Host.Testing assembly for app UiHost tests | — |
 | M.COMP-T496 | 2026-12-07 | feature | closed | Electron.Host exposes the hello caller role to contract method handlers (call-context accessor or per-method filter) with an unauthenticated error code, for M.ORCH-T3801 | fe827be |
-| M.COMP-T497 | 2026-12-07 | chore | open | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | — |
+| M.COMP-T497 | 2026-12-07 | chore | closed | Publish MindAttic.Components.Electron.Host 3.0.0 to C:\LocalNuGet with the caller role | 79a09884a1787c7b95a709d4bc8ed184ab7677d9 |
