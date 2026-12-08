@@ -502,6 +502,7 @@ web/                                     Served as is from jsDelivr:
   tests/package/                         Playwright suite for the package and the sites; Pester for tools
   tests/parity/                          Proves a rebuilt page is indistinguishable from its original
   tools/                                 vendor.ps1, build-asset-manifest.ps1, codex.ps1
+electron/                                The Electron kit: one npm workspace of @mindattic/electron-* packages (docs/electron/)
 docs/web/                                The web package's bible, stories, asset and pipeline docs
 docs/unity/                              The Unity package's guide and screenshots
 .github/workflows/sync-psst.yml          Splices OutfitFont into MindAttic.Psst and opens a PR there

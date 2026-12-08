@@ -1,0 +1,22 @@
+{
+  "name": "@mindattic/electron-tokens",
+  "version": "1.0.0",
+  "description": "MindAttic design tokens for the Electron kit: CSS variables and typed token names generated from MaPalette.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  }
+}

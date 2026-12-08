@@ -1,0 +1,20 @@
+{
+  "name": "@mindattic/electron-kit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MindAttic.Components.Electron.*: the Electron kit every MindAttic app's Electron UI is built on (docs/electron/ARCHITECTURE.md).",
+  "workspaces": [
+    "MindAttic.Components.Electron.*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
