@@ -110,7 +110,7 @@ the same way and writes the same files.
 | `pid` | int | the host process id |
 | `startedAt` | string | ISO 8601 UTC start time (guards against a reused pid) |
 | `port` | int | the loopback port |
-| `path` | string | the WebSocket path, `/bridge` |
+| `path` | string | the WebSocket path the host mapped (`MapElectronHost` at `ElectronHostOptions.Path`): `/bridge` by default, e.g. `/ui`; Main's relay connects to it. Optional for readers: a file without it means `/bridge` |
 | `epoch` | string | the state epoch of this host start (section 5) |
 | `tokenHash` | string | `sha256:<hex>` of the token |
 

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
+  BRIDGE_PATH,
   DISCOVERY_FILE_NAME,
   isVersionInRange,
   PROTOCOL_VERSION,
@@ -45,17 +46,21 @@ export function isProcessAlive(pid: number): boolean {
   }
 }
 
-export function isDiscoveryFile(value: unknown): value is DiscoveryFile {
+/** A `uihost.json` as read; `path` may be absent in a file from an older host. */
+export type DiscoveryFileOnDisk = Omit<DiscoveryFile, "path"> & { readonly path?: string };
+
+export function isDiscoveryFile(value: unknown): value is DiscoveryFileOnDisk {
   if (!value || typeof value !== "object") return false;
   const file = value as Record<string, unknown>;
   const ints = ["protocolVersion", "minProtocolVersion", "pid", "port"];
-  const strings = ["host", "hostVersion", "startedAt", "path", "epoch", "tokenHash"];
+  const strings = ["host", "hostVersion", "startedAt", "epoch", "tokenHash"];
+  const path = file["path"];
   return (
     ints.every((key) => Number.isInteger(file[key])) &&
     strings.every((key) => typeof file[key] === "string") &&
     (file["port"] as number) > 0 &&
     (file["port"] as number) < 65536 &&
-    (file["path"] as string).startsWith("/")
+    (path === undefined || (typeof path === "string" && path.startsWith("/")))
   );
 }
 
@@ -70,6 +75,7 @@ export type DiscoveryResult = ({ readonly ok: true } & Discovered) | { readonly 
 /**
  * Reads `uihost.json` and `uihost.token` (PROTOCOL.md 2.2 steps 1 and 2). Stale when either is missing or unparsable,
  * the host's protocol range excludes this client's, its pid is not alive, or the token does not hash to `tokenHash`.
+ * The socket path is the file's `path` (a host mapped at `/ui`), or `/bridge` when an older host left it out.
  * Reasons never include the token.
  */
 export async function readDiscovery(
@@ -99,5 +105,5 @@ export async function readDiscovery(
   if (!hashesEqual(tokenHash(token), parsed.tokenHash)) {
     return { ok: false, reason: `${TOKEN_FILE_NAME} does not match tokenHash` };
   }
-  return { ok: true, discovery: parsed, token };
+  return { ok: true, discovery: { ...parsed, path: parsed.path ?? BRIDGE_PATH }, token };
 }
