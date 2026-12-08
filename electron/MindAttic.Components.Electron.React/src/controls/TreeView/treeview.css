@@ -1,0 +1,129 @@
+/* TreeView: the WPF MaTree look on a virtualized, scrolling list of rows indented by level. Groups lead with a
+   chevron that turns when open; leaves can carry a check box; dividers are a thin rule. */
+.ma-treeview {
+  position: relative;
+  overflow: auto;
+  min-height: 0;
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font-size: var(--ma-text-md);
+}
+
+.ma-treeview:focus-visible {
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-treeview__content {
+  position: relative;
+  width: 100%;
+}
+
+.ma-treeview__row {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  padding-right: var(--ma-space-4);
+  border-radius: var(--ma-radius-sm);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.ma-treeview__row:hover:not(.ma-treeview__row--disabled) {
+  background: var(--ma-hover);
+}
+
+.ma-treeview__row--group {
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.ma-treeview__row--selected,
+.ma-treeview__row--selected:hover:not(.ma-treeview__row--disabled) {
+  background: var(--ma-hover-strong);
+  box-shadow: inset 3px 0 0 var(--ma-accent);
+}
+
+.ma-treeview:focus-visible .ma-treeview__row--active {
+  outline: var(--ma-focus-ring);
+  outline-offset: calc(-1 * var(--ma-space-1));
+}
+
+.ma-treeview__row--disabled {
+  color: var(--ma-disabled-text);
+}
+
+.ma-treeview__row--dragging {
+  opacity: 0.5;
+}
+
+.ma-treeview__chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.ma-treeview__chevron--open {
+  transform: rotate(90deg);
+}
+
+.ma-treeview__check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-xs);
+  background: var(--ma-surface);
+  font-size: var(--ma-text-xs);
+}
+
+.ma-treeview__check--on {
+  border-color: var(--ma-accent);
+  background: var(--ma-accent);
+  color: var(--ma-on-accent);
+}
+
+.ma-treeview__check--mixed {
+  border-color: var(--ma-accent);
+  box-shadow: inset 0 0 0 3px var(--ma-surface);
+  background: var(--ma-accent);
+}
+
+.ma-treeview__icon {
+  width: 16px;
+  color: var(--ma-muted);
+}
+
+.ma-treeview__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ma-treeview__divider {
+  position: absolute;
+  top: 0;
+  right: var(--ma-space-4);
+  left: var(--ma-space-4);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.ma-treeview__divider::before {
+  flex: 1;
+  height: 1px;
+  background: var(--ma-chrome-border);
+  content: "";
+}
+
+.ma-treeview__empty {
+  padding: var(--ma-space-5);
+  color: var(--ma-muted);
+  text-align: center;
+}

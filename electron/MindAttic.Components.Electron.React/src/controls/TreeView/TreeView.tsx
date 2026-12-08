@@ -1,0 +1,437 @@
+import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { cx } from "../../cx.js";
+import { mergeRefs } from "../../mergeRefs.js";
+import { useControllableState } from "../../useControllableState.js";
+import { listNavigation, optionId, useTypeahead, type ListOption } from "../../primitives/Listbox.js";
+import { useVirtualRows } from "../../primitives/useVirtualRows.js";
+import { useSelection, type SelectionMode } from "../../primitives/selection.js";
+import { useRowDrag, type ItemsDrop } from "../../primitives/dragDrop.js";
+
+/** Segoe Fluent Icons chevron right glyph. */
+const CHEVRON = "";
+/** Segoe Fluent Icons check mark glyph. */
+const CHECK = "";
+
+export interface TreeNode<T = unknown> {
+  readonly key: string;
+  /** The row's text, matched by typeahead. */
+  readonly label: string;
+  /** A group has children (even an empty array): it expands and collapses. A node without is a leaf. */
+  readonly children?: readonly TreeNode<T>[];
+  /** An icon glyph or element before the label. */
+  readonly icon?: ReactNode;
+  /** A rule between rows: never selected, checked, focused or highlighted, and skipped by the keyboard. */
+  readonly divider?: boolean;
+  readonly disabled?: boolean;
+  /** The source item, for the host's own use. */
+  readonly data?: T;
+}
+
+export interface TreeRowState {
+  readonly level: number;
+  readonly group: boolean;
+  readonly expanded: boolean;
+  readonly selected: boolean;
+  readonly active: boolean;
+  readonly checked: boolean | "mixed";
+}
+
+export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "children" | "onDrop"> {
+  readonly nodes: readonly TreeNode<T>[];
+  readonly expandedKeys?: ReadonlySet<string>;
+  readonly defaultExpandedKeys?: ReadonlySet<string>;
+  readonly onExpandedChange?: (keys: ReadonlySet<string>) => void;
+  /** Default "single". */
+  readonly selectionMode?: SelectionMode;
+  /** Only leaves select; a click or Enter on a group expands or collapses it (MaTree). Default true. */
+  readonly leavesOnly?: boolean;
+  readonly selectedKeys?: ReadonlySet<string>;
+  readonly defaultSelectedKeys?: ReadonlySet<string>;
+  readonly onSelectionChange?: (keys: ReadonlySet<string>) => void;
+  /** A check box on every leaf (MaTree.ShowCheckBoxes); a group's box shows and sets all its leaves. */
+  readonly checkboxes?: boolean;
+  readonly checkedKeys?: ReadonlySet<string>;
+  readonly defaultCheckedKeys?: ReadonlySet<string>;
+  readonly onCheckedChange?: (keys: ReadonlySet<string>) => void;
+  /** Enter or a double click on a leaf. */
+  readonly onActivate?: (node: TreeNode<T>) => void;
+  /** The row's content after the chevron and check box. Default the icon and label. */
+  readonly renderNode?: (node: TreeNode<T>, state: TreeRowState) => ReactNode;
+  /** Default 28. */
+  readonly rowHeight?: number;
+  /** Px per level. Default 16. */
+  readonly indent?: number;
+  /** Nodes can be dragged (the selection when the node is in it); they carry ITEMS_DRAG_TYPE. */
+  readonly draggableNodes?: boolean;
+  /** Turns rows into drop targets: before or after a node, or inside a group. */
+  readonly onNodesDrop?: (drop: ItemsDrop<string>) => void;
+  /** The tree's accessible name. */
+  readonly label?: string;
+  readonly emptyText?: ReactNode;
+}
+
+interface FlatRow<T> {
+  readonly node: TreeNode<T>;
+  readonly level: number;
+  readonly parent: string | undefined;
+  readonly setSize: number;
+  readonly posInSet: number;
+}
+
+const EMPTY: ReadonlySet<never> = new Set();
+
+function flatten<T>(nodes: readonly TreeNode<T>[], expanded: ReadonlySet<string>, out: FlatRow<T>[] = [], level = 1, parent?: string): FlatRow<T>[] {
+  const real = nodes.filter((node) => !node.divider);
+  let pos = 0;
+  for (const node of nodes) {
+    out.push({ node, level, parent, setSize: real.length, posInSet: node.divider ? 0 : ++pos });
+    if (node.children && expanded.has(node.key)) flatten(node.children, expanded, out, level + 1, node.key);
+  }
+  return out;
+}
+
+/** Every leaf key under `node` (itself when it is a leaf); dividers have none. */
+export function leafKeys<T>(node: TreeNode<T>): string[] {
+  if (node.divider) return [];
+  if (!node.children) return [node.key];
+  return node.children.flatMap((child) => leafKeys(child));
+}
+
+/**
+ * Builds a tree from delimited paths (MaTreeNode.GroupByDelimiter): "Mods.GTFO.EZ" nests three levels, and a path
+ * with no delimiter is a top-level leaf. Groups come before leaves, each sorted by label; a group's key is its path
+ * prefix, a leaf's key its full path and its data the item.
+ */
+export function treeFromPaths<T = string>(items: readonly T[], pathOf: (item: T) => string = String, delimiter = "."): TreeNode<T>[] {
+  interface Draft {
+    readonly groups: Map<string, Draft>;
+    readonly leaves: TreeNode<T>[];
+  }
+  const root: Draft = { groups: new Map(), leaves: [] };
+  for (const item of items) {
+    const path = pathOf(item);
+    const parts = path.split(delimiter);
+    let draft = root;
+    for (const part of parts.slice(0, -1)) {
+      let next = draft.groups.get(part);
+      if (!next) draft.groups.set(part, (next = { groups: new Map(), leaves: [] }));
+      draft = next;
+    }
+    draft.leaves.push({ key: path, label: parts.at(-1)!, data: item });
+  }
+  const build = (draft: Draft, prefix: string): TreeNode<T>[] => [
+    ...[...draft.groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, child]) => {
+        const key = prefix ? `${prefix}${delimiter}${name}` : name;
+        return { key, label: name, children: build(child, key) };
+      }),
+    ...draft.leaves.sort((a, b) => a.label.localeCompare(b.label)),
+  ];
+  return build(root, "");
+}
+
+/**
+ * A virtualized tree (role=tree, aria-activedescendant) with MaTree parity: groups expand and collapse, only leaves
+ * select (unless leavesOnly is off), leaves can carry check boxes and dividers split rows. Keyboard per the APG tree:
+ * Up/Down, Home/End, PageUp/PageDown and typeahead move; Right expands or enters a group, Left collapses or goes to
+ * the parent; Enter activates; Space selects or checks; Shift and Ctrl multi-select. Nodes drag and drop before,
+ * after or into groups with a drop indicator. Give it a height (it scrolls itself).
+ */
+export function TreeView<T>({
+  nodes,
+  expandedKeys,
+  defaultExpandedKeys,
+  onExpandedChange,
+  selectionMode = "single",
+  leavesOnly = true,
+  selectedKeys,
+  defaultSelectedKeys,
+  onSelectionChange,
+  checkboxes = false,
+  checkedKeys,
+  defaultCheckedKeys,
+  onCheckedChange,
+  onActivate,
+  renderNode,
+  rowHeight = 28,
+  indent = 16,
+  draggableNodes = false,
+  onNodesDrop,
+  label,
+  emptyText = "No items",
+  className,
+  ref,
+  onKeyDown,
+  ...rest
+}: TreeViewProps<T>) {
+  const id = useId();
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useControllableState<ReadonlySet<string>>(expandedKeys, defaultExpandedKeys ?? (EMPTY as ReadonlySet<string>), onExpandedChange);
+  const [checked, setChecked] = useControllableState<ReadonlySet<string>>(checkedKeys, defaultCheckedKeys ?? (EMPTY as ReadonlySet<string>), onCheckedChange);
+  const rows = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
+  const isGroup = (node: TreeNode<T>) => node.children !== undefined;
+  const selectable = (node: TreeNode<T>) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || !isGroup(node));
+  const options = useMemo<ListOption<string>[]>(
+    () => rows.map(({ node }) => ({ value: node.key, label: node.label, disabled: node.divider === true || node.disabled === true })),
+    [rows],
+  );
+  const selectableKeys = useMemo(
+    () =>
+      rows
+        .filter(({ node }) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || node.children === undefined))
+        .map(({ node }) => node.key),
+    [rows, selectionMode, leavesOnly],
+  );
+  const selection = useSelection({ keys: selectableKeys, mode: selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
+  const virtual = useVirtualRows({ count: rows.length, scrollRef: scroller, rowHeight });
+  const typeahead = useTypeahead(options);
+  const drag = useRowDrag<string>({
+    enabled: draggableNodes,
+    keysFor: (key) => (selection.isSelected(key) ? [...selection.selectedKeys] : [key]),
+    canDropInside: (key) => rows.some(({ node }) => node.key === key && isGroup(node)),
+    onDrop: onNodesDrop,
+    scrollRef: scroller,
+  });
+
+  const activeIndex = activeKey === undefined ? -1 : rows.findIndex(({ node }) => node.key === activeKey);
+
+  useEffect(() => {
+    if (activeKey !== undefined && activeIndex < 0) setActiveKey(undefined);
+  }, [activeKey, activeIndex]);
+
+  const checkState = (node: TreeNode<T>): boolean | "mixed" => {
+    const leaves = leafKeys(node);
+    const on = leaves.filter((key) => checked.has(key)).length;
+    return on === 0 ? false : on === leaves.length ? true : "mixed";
+  };
+
+  const toggleChecked = (node: TreeNode<T>) => {
+    if (node.disabled || node.divider) return;
+    const leaves = leafKeys(node);
+    const next = new Set(checked);
+    const on = checkState(node) !== true;
+    for (const key of leaves) {
+      if (on) next.add(key);
+      else next.delete(key);
+    }
+    setChecked(next);
+  };
+
+  const setGroupExpanded = (key: string, open: boolean) => {
+    if (expanded.has(key) === open) return;
+    const next = new Set(expanded);
+    if (open) next.add(key);
+    else next.delete(key);
+    setExpanded(next);
+  };
+
+  const focusRow = (index: number) => {
+    const row = rows[index];
+    if (!row) return;
+    setActiveKey(row.node.key);
+    virtual.scrollToIndex(index);
+  };
+
+  const selectNode = (node: TreeNode<T>, modifiers: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+    if (!selectable(node)) return;
+    const multiple = selectionMode === "multiple";
+    selection.select(node.key, { toggle: multiple && (modifiers.ctrlKey || modifiers.metaKey), range: multiple && modifiers.shiftKey });
+  };
+
+  const moveTo = (index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+    focusRow(index);
+    const node = rows[index]?.node;
+    if (!node || event.ctrlKey || event.metaKey) return;
+    if (event.shiftKey && selectionMode === "multiple") selectNode(node, { shiftKey: true, ctrlKey: false, metaKey: false });
+    else if (selectionMode === "single" && selectable(node)) selection.select(node.key);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || rows.length === 0) return;
+    const from = activeIndex;
+    const row = rows[from];
+    const node = row?.node;
+    const ctrl = event.ctrlKey || event.metaKey;
+    const nav = listNavigation(options, from, event.key, virtual.pageSize);
+    if (nav !== undefined) {
+      event.preventDefault();
+      moveTo(nav, event);
+      return;
+    }
+    if (!row || !node) {
+      if (event.key.length === 1 || event.key === "ArrowRight" || event.key === "ArrowLeft") focusRow(listNavigation(options, -1, "Home") ?? 0);
+      return;
+    }
+    switch (event.key) {
+      case "ArrowRight":
+        event.preventDefault();
+        if (isGroup(node) && !node.disabled) {
+          if (!expanded.has(node.key)) setGroupExpanded(node.key, true);
+          else if (rows[from + 1]?.parent === node.key) focusRow(listNavigation(options, from, "ArrowDown") ?? from);
+        }
+        return;
+      case "ArrowLeft": {
+        event.preventDefault();
+        if (isGroup(node) && expanded.has(node.key)) setGroupExpanded(node.key, false);
+        else if (row.parent !== undefined) focusRow(rows.findIndex(({ node: n }) => n.key === row.parent));
+        return;
+      }
+      case "Enter":
+        event.preventDefault();
+        if (node.disabled) return;
+        if (isGroup(node) && !selectable(node)) setGroupExpanded(node.key, !expanded.has(node.key));
+        else {
+          selectNode(node, { shiftKey: false, ctrlKey: false, metaKey: false });
+          onActivate?.(node);
+        }
+        return;
+      case " ":
+        event.preventDefault();
+        if (node.disabled) return;
+        if (checkboxes) toggleChecked(node);
+        else if (selectable(node)) selectNode(node, event);
+        else if (isGroup(node)) setGroupExpanded(node.key, !expanded.has(node.key));
+        return;
+      case "a":
+      case "A":
+        if (ctrl && selectionMode === "multiple") {
+          event.preventDefault();
+          selection.selectAll();
+          return;
+        }
+        break;
+    }
+    if (!ctrl && !event.altKey) {
+      const match = typeahead(event.key, from);
+      if (match !== undefined) {
+        event.preventDefault();
+        moveTo(match, { shiftKey: false, ctrlKey: false, metaKey: false });
+      }
+    }
+  };
+
+  const onRowClick = (event: MouseEvent<HTMLElement>, index: number) => {
+    const node = rows[index]!.node;
+    if (node.divider || node.disabled) return;
+    setActiveKey(node.key);
+    if (isGroup(node) && !selectable(node)) setGroupExpanded(node.key, !expanded.has(node.key));
+    else {
+      if (checkboxes && !isGroup(node)) toggleChecked(node);
+      selectNode(node, event);
+    }
+  };
+
+  return (
+    <div
+      {...rest}
+      ref={mergeRefs(scroller, ref)}
+      role="tree"
+      aria-label={label}
+      aria-multiselectable={selectionMode === "multiple" || undefined}
+      aria-activedescendant={activeIndex >= 0 ? optionId(id, activeIndex) : undefined}
+      tabIndex={0}
+      className={cx("ma-treeview", className)}
+      onKeyDown={handleKeyDown}
+      onFocus={() => {
+        if (activeIndex >= 0 || rows.length === 0) return;
+        const first = rows.findIndex(({ node }) => selection.isSelected(node.key));
+        focusRow(first >= 0 ? first : (listNavigation(options, -1, "Home") ?? 0));
+      }}
+    >
+      {rows.length === 0 ? (
+        <div className="ma-treeview__empty">{emptyText}</div>
+      ) : (
+        <div className="ma-treeview__content" style={{ height: virtual.totalHeight }}>
+          {virtual.rows.map(({ index, start, size }) => {
+            const row = rows[index]!;
+            const { node } = row;
+            const position = { transform: `translateY(${start}px)`, height: size };
+            if (node.divider) {
+              return <div key={node.key} role="none" className="ma-treeview__divider" style={position} />;
+            }
+            const group = isGroup(node);
+            const state: TreeRowState = {
+              level: row.level,
+              group,
+              expanded: group && expanded.has(node.key),
+              selected: selection.isSelected(node.key),
+              active: index === activeIndex,
+              checked: checkboxes ? checkState(node) : false,
+            };
+            const target = drag.dropTarget?.key === node.key ? drag.dropTarget.position : undefined;
+            return (
+              <div
+                key={node.key}
+                {...drag.getRowProps(node.key)}
+                id={optionId(id, index)}
+                role="treeitem"
+                aria-level={row.level}
+                aria-setsize={row.setSize}
+                aria-posinset={row.posInSet}
+                aria-expanded={group ? state.expanded : undefined}
+                aria-selected={selectable(node) ? state.selected : undefined}
+                aria-checked={checkboxes ? state.checked : undefined}
+                aria-disabled={node.disabled || undefined}
+                className={cx(
+                  "ma-treeview__row",
+                  group && "ma-treeview__row--group",
+                  state.selected && "ma-treeview__row--selected",
+                  state.active && "ma-treeview__row--active",
+                  node.disabled && "ma-treeview__row--disabled",
+                  drag.dragging?.includes(node.key) && "ma-treeview__row--dragging",
+                  target && `ma-drop-${target}`,
+                )}
+                style={{ ...position, paddingLeft: `calc(var(--ma-space-2) + ${(row.level - 1) * indent}px)` }}
+                onPointerDown={(event) => event.shiftKey && event.preventDefault()}
+                onClick={(event) => onRowClick(event, index)}
+                onDoubleClick={() => !group && !node.disabled && onActivate?.(node)}
+              >
+                <span
+                  className={cx("ma-treeview__chevron ma-icon", state.expanded && "ma-treeview__chevron--open")}
+                  aria-hidden="true"
+                  onClick={(event) => {
+                    if (!group || node.disabled) return;
+                    event.stopPropagation();
+                    setActiveKey(node.key);
+                    setGroupExpanded(node.key, !state.expanded);
+                  }}
+                >
+                  {group ? CHEVRON : null}
+                </span>
+                {checkboxes && (
+                  <span
+                    className={cx("ma-treeview__check ma-icon", state.checked === true && "ma-treeview__check--on", state.checked === "mixed" && "ma-treeview__check--mixed")}
+                    aria-hidden="true"
+                    onClick={(event) => {
+                      if (node.disabled) return;
+                      event.stopPropagation();
+                      setActiveKey(node.key);
+                      toggleChecked(node);
+                    }}
+                  >
+                    {state.checked === true ? CHECK : null}
+                  </span>
+                )}
+                {renderNode ? (
+                  renderNode(node, state)
+                ) : (
+                  <>
+                    {node.icon != null && (
+                      <span className="ma-treeview__icon ma-icon" aria-hidden="true">
+                        {node.icon}
+                      </span>
+                    )}
+                    <span className="ma-treeview__label">{node.label}</span>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

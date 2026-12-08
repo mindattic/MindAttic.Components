@@ -128,3 +128,23 @@ export {
   type RowDragProps,
 } from "./primitives/dragDrop.js";
 export { ListView, type ListViewProps, type ListRowState } from "./controls/ListView/ListView.js";
+export { Modal, type ModalProps, type ModalCloseReason } from "./controls/Modal/Modal.js";
+export { Dialog, DialogHost, type DialogProps, type DialogAction } from "./controls/Dialog/Dialog.js";
+export {
+  alert,
+  confirm,
+  prompt,
+  openFile,
+  saveFile,
+  type AlertOptions,
+  type ConfirmOptions,
+  type PromptOptions,
+} from "./services/dialogs.js";
+export {
+  TreeView,
+  treeFromPaths,
+  leafKeys,
+  type TreeNode,
+  type TreeRowState,
+  type TreeViewProps,
+} from "./controls/TreeView/TreeView.js";
