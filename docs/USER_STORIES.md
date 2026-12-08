@@ -548,3 +548,6 @@ _Nothing recorded yet._
 | M.COMP-T525 | 2026-12-08 | feature | open | Top-level areas switched by a tab strip, keep-alive pages, and AppFrame slots through mountApp | — |
 | M.COMP-T526 | 2026-12-08 | feature | open | defineApp({ areas }) with per-area pages, panels and sidebar, switched by a top tab strip | — |
 | M.COMP-T527 | 2026-12-08 | feature | open | Keep-alive pages and areas, and mountApp frame slots such as sidebarFooter | — |
+| M.COMP-T528 | 2026-12-08 | feature | open | Main relays a second binary-capable socket to a backend path through a MessagePort, token kept on the main side | — |
+| M.COMP-T529 | 2026-12-08 | feature | closed | createApp registers its protocol with the OS only when registerProtocol allows | 89cc177 |
+| M.COMP-T530 | 2026-12-08 | fix | closed | Gallery main avoids top-level await; the UiHost template pins Host 4.0.0 | db7112e |
