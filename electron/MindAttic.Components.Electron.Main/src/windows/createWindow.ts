@@ -1,0 +1,44 @@
+import { BrowserWindow } from "electron";
+import type { WindowOptions } from "../options.js";
+import { secureWebPreferences } from "../security/webPreferences.js";
+import { forwardMaximizedChanges } from "./windowControls.js";
+import type { WindowStateStore } from "./windowState.js";
+
+export interface CreateWindowOptions extends WindowOptions {
+  /** The key its placement is saved under, e.g. `main`. */
+  readonly key: string;
+  /** The page to load. */
+  readonly url: string;
+  /** The app's bundled preload. */
+  readonly preload: string;
+  readonly states: WindowStateStore;
+}
+
+/**
+ * Opens a secure window at its saved placement (or centered at the default size), keeps that placement saved, tells
+ * its renderer when it is maximized or restored, and shows it once the first paint is ready.
+ */
+export function createWindow(options: CreateWindowOptions): BrowserWindow {
+  const placement = options.states.placement(options.key, {
+    width: options.width ?? 1280,
+    height: options.height ?? 800,
+  });
+  const window = new BrowserWindow({
+    ...placement.bounds,
+    title: options.title,
+    minWidth: options.minWidth ?? 640,
+    minHeight: options.minHeight ?? 400,
+    frame: !options.frameless,
+    show: false,
+    ...(options.backgroundColor ? { backgroundColor: options.backgroundColor } : {}),
+    webPreferences: secureWebPreferences(options.preload),
+  });
+  options.states.track(options.key, window);
+  forwardMaximizedChanges(window);
+  window.once("ready-to-show", () => {
+    if (placement.maximized) window.maximize();
+    window.show();
+  });
+  void window.loadURL(options.url);
+  return window;
+}

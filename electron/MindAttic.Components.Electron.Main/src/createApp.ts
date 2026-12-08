@@ -1,11 +1,14 @@
-import { app, BrowserWindow, session } from "electron";
+import { app, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
-import { secureWebPreferences } from "./security/webPreferences.js";
 import { acquireSingleInstance } from "./singleInstance.js";
+import { createWindow } from "./windows/createWindow.js";
+import { registerDialogs } from "./windows/dialogs.js";
+import { registerWindowControls } from "./windows/windowControls.js";
+import { WindowStateStore } from "./windows/windowState.js";
 
 export interface MindAtticApp {
   readonly options: ResolvedAppOptions;
@@ -44,24 +47,22 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
   app.on("web-contents-created", (_event, contents) => lockNavigation(contents, origin, resolved.externalLinks ?? []));
 
+  registerWindowControls(origin);
+  registerDialogs(origin);
+
+  const states = new WindowStateStore();
   const open = (): BrowserWindow => {
-    const windowOptions = resolved.window ?? {};
-    const window = new BrowserWindow({
-      title: windowOptions.title ?? resolved.title,
-      width: windowOptions.width ?? 1280,
-      height: windowOptions.height ?? 800,
-      minWidth: windowOptions.minWidth ?? 640,
-      minHeight: windowOptions.minHeight ?? 400,
-      frame: !windowOptions.frameless,
-      show: false,
-      ...(windowOptions.backgroundColor ? { backgroundColor: windowOptions.backgroundColor } : {}),
-      webPreferences: secureWebPreferences(resolved.preload),
+    const window = createWindow({
+      ...resolved.window,
+      title: resolved.window?.title ?? resolved.title,
+      key: "main",
+      url: rendererUrl,
+      preload: resolved.preload,
+      states,
     });
-    window.once("ready-to-show", () => window.show());
     window.on("closed", () => {
       if (mainWindow === window) mainWindow = undefined;
     });
-    void window.loadURL(rendererUrl);
     return window;
   };
 

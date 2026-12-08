@@ -1,0 +1,58 @@
+import { IpcChannel } from "@mindattic/electron-bridge/main";
+import type { AppInfo } from "@mindattic/electron-bridge/preload";
+import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from "electron";
+
+/** True when an IPC call comes from a window's main frame showing the app's own origin. */
+export function isTrustedSender(event: IpcMainInvokeEvent, origin: string): boolean {
+  const frame = event.senderFrame;
+  if (!frame || frame !== event.sender.mainFrame) return false;
+  try {
+    return new URL(frame.url).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+/** The window behind a trusted IPC call; throws for any other sender. */
+export function senderWindow(event: IpcMainInvokeEvent, origin: string): BrowserWindow {
+  const window = isTrustedSender(event, origin) ? BrowserWindow.fromWebContents(event.sender) : null;
+  if (!window) throw new Error("This IPC call is not allowed from this frame.");
+  return window;
+}
+
+/**
+ * Serves the preload's window channels (minimize, maximize or restore, close, isMaximized) and app channels (info,
+ * quit) for every window of the app. Call once.
+ */
+export function registerWindowControls(origin: string): void {
+  ipcMain.handle(IpcChannel.windowMinimize, (event) => {
+    senderWindow(event, origin).minimize();
+  });
+  ipcMain.handle(IpcChannel.windowToggleMaximize, (event) => {
+    const window = senderWindow(event, origin);
+    if (window.isMaximized()) window.unmaximize();
+    else window.maximize();
+    return window.isMaximized();
+  });
+  ipcMain.handle(IpcChannel.windowClose, (event) => {
+    senderWindow(event, origin).close();
+  });
+  ipcMain.handle(IpcChannel.windowIsMaximized, (event) => senderWindow(event, origin).isMaximized());
+  ipcMain.handle(IpcChannel.appInfo, (event): AppInfo => {
+    senderWindow(event, origin);
+    return { name: app.getName(), version: app.getVersion(), platform: process.platform };
+  });
+  ipcMain.handle(IpcChannel.appQuit, (event) => {
+    senderWindow(event, origin);
+    app.quit();
+  });
+}
+
+/** Sends the window's maximized state to its renderer whenever it changes (the TitleBar's maximize button). */
+export function forwardMaximizedChanges(window: BrowserWindow): void {
+  const send = (): void => {
+    if (!window.isDestroyed()) window.webContents.send(IpcChannel.windowMaximizedChanged, window.isMaximized());
+  };
+  window.on("maximize", send);
+  window.on("unmaximize", send);
+}

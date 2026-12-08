@@ -479,3 +479,5 @@ _Nothing recorded yet._
 | M.COMP-T456 | 2026-12-07 | feature | open | NotificationCenter records every toast and backend notification in a history panel with unread count, actions and Do Not Disturb | — |
 | M.COMP-T457 | 2026-12-07 | feature | open | Membrane of Electron testing kit: its stories work together end to end | — |
 | M.COMP-T458 | 2026-12-07 | feature | open | Notification history store over toast() and host events, persisted, with Do Not Disturb | — |
+| M.COMP-T459 | 2026-12-07 | feature | open | NotificationCenter history panel and a NotificationBell with unread count | — |
+| M.COMP-T460 | 2026-12-07 | feature | open | Gallery pages show every core control (buttons, inputs, navigation, chrome, overlays) in every state | — |

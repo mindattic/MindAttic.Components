@@ -19,6 +19,9 @@
     "build": "tsc -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
+  "dependencies": {
+    "@mindattic/electron-bridge": "1.0.0"
+  },
   "peerDependencies": {
     "electron": ">=45"
   },
