@@ -536,7 +536,9 @@ _Nothing recorded yet._
 | M.COMP-T513 | 2026-12-07 | feature | closed | The .NET Host serves POST /bridge/session for signed-in browsers and gateways | b51e5ef |
 | M.COMP-T514 | 2026-12-07 | feature | closed | A web build preset: static bundle, base path, browser targets, CSP as headers | b785dae |
 | M.COMP-T515 | 2026-12-07 | feature | closed | ShellApi with capability flags over Electron and browser; kit controls stop calling window.mindattic | 3fe15b3 |
-| M.COMP-T516 | 2026-12-07 | feature | open | Secondary windows, native notifications, dropped file paths and zoom through the preload | — |
+| M.COMP-T516 | 2026-12-07 | feature | closed | Secondary windows, native notifications, dropped file paths and zoom through the preload | children done |
 | M.COMP-T517 | 2026-12-07 | feature | closed | Preload calls to open a window on a route and to get and set zoom, saved with window state | 6ecf40c |
-| M.COMP-T518 | 2026-12-07 | feature | open | Preload calls for native notifications that route to a deep link, and dropped file paths | — |
+| M.COMP-T518 | 2026-12-07 | feature | closed | Preload calls for native notifications that route to a deep link, and dropped file paths | 466567a |
 | M.COMP-T519 | 2026-12-07 | chore | open | Publish Electron.Host 4.0.0 and Host.Testing 2.0.0 to C:\LocalNuGet | — |
+| M.COMP-T520 | 2026-12-08 | fix | open | npm run build at electron/ builds kit packages in dependency order so a clean checkout builds | — |
+| M.COMP-T521 | 2026-12-08 | feature | open | buttonPresetNames, a selectable high-contrast theme, and lazy Gallery pages | — |
