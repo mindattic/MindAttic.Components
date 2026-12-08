@@ -368,9 +368,9 @@ _Nothing recorded yet._
 | M.COMP-T345 | 2026-12-07 | feature | closed | Authenticated sessions call registered .NET methods with typed errors and cancellation | children done |
 | M.COMP-T346 | 2026-12-07 | feature | closed | The /ui WebSocket endpoint requires hello with the token first, negotiates protocol version and capabilities, checks Origin and keeps alive | e52539c |
 | M.COMP-T347 | 2026-12-07 | feature | closed | [HostMethod] and MapMethod register handlers that the JSON-RPC dispatcher binds, runs with cancellation and answers with typed errors | f993b12 |
-| M.COMP-T348 | 2026-12-07 | feature | open | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | — |
+| M.COMP-T348 | 2026-12-07 | feature | closed | Changes to host state reach every subscribed UI as sequenced JSON Patches, with snapshots, events and resume | children done |
 | M.COMP-T349 | 2026-12-07 | feature | closed | IElectronState stores JSON state by path and diffs every change into RFC 6902 operations with per-path sequence numbers | 322fe4b |
-| M.COMP-T350 | 2026-12-07 | feature | open | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | — |
+| M.COMP-T350 | 2026-12-07 | feature | closed | Patches and events fan out to sessions through bounded queues with snapshot fallback, and a ring buffer serves resume | 852a9a6 |
 | M.COMP-T351 | 2026-12-07 | feature | open | The host logs into MindAttic.Log and shuts down gracefully on request or signal | — |
 | M.COMP-T352 | 2026-12-07 | feature | open | Built-in host.info and host.shutdown methods, MindAttic.Log logging and clean lifetime hooks | — |
 | M.COMP-T353 | 2026-12-07 | feature | open | Generated contracts bind to the Host and an NUnit conformance suite replays the Bridge's golden fixtures | — |
@@ -387,7 +387,7 @@ _Nothing recorded yet._
 | M.COMP-T364 | 2026-12-07 | feature | open | A MenuItemModel type builds the app menu, tray and context menus, and their command ids reach the renderer as events | — |
 | M.COMP-T365 | 2026-12-07 | feature | open | Apps declare global and focused shortcuts; conflicts are reported and fired shortcuts reach the renderer | — |
 | M.COMP-T366 | 2026-12-07 | feature | open | The main process finds, reuses or starts the app's backend and keeps it alive | — |
-| M.COMP-T367 | 2026-12-07 | feature | open | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | — |
+| M.COMP-T367 | 2026-12-07 | feature | closed | Main locates the backend exe, reads its discovery and token files and reuses it when a hello probe succeeds | 93fe5d1 |
 | M.COMP-T368 | 2026-12-07 | feature | open | A supervisor starts the backend detached with a token, restarts it with backoff, stops on crash loops and shuts it down on quit | — |
 | M.COMP-T369 | 2026-12-07 | feature | open | Main and renderer logs and crashes are recorded locally with no secrets | — |
 | M.COMP-T370 | 2026-12-07 | feature | open | A logger writes MindAttic.Log format, forwards renderer console and unhandled errors, redacts secrets and enables local crash dumps | — |
@@ -484,3 +484,5 @@ _Nothing recorded yet._
 | M.COMP-T461 | 2026-12-07 | feature | open | Gallery Buttons and Inputs pages with every preset, variant and state | — |
 | M.COMP-T462 | 2026-12-07 | feature | open | DataGrid shows large tables virtualized with sort, filter, resize, reorder and inline edit; PropertyGrid edits an object by category | — |
 | M.COMP-T463 | 2026-12-07 | feature | open | Gallery Navigation, Layout and Overlays pages for the remaining core controls | — |
+| M.COMP-T464 | 2026-12-07 | feature | open | Virtualized DataGrid with typed columns, sort, filter and keyboard cell focus | — |
+| M.COMP-T465 | 2026-12-07 | feature | open | DataGrid column resize and reorder with saved layout, and inline cell editing | — |
