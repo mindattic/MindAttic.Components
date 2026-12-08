@@ -31,3 +31,26 @@ export {
 export { defineApp, type AppConfig, type AppDefinition } from "./defineApp.js";
 export { ShellContext, useShell } from "./ShellContext.js";
 export { mountApp, ShellRoot, type MountedApp, type ShellOptions, type ShellRootProps } from "./mountApp.js";
+export {
+  Router,
+  PageView,
+  useRoute,
+  useNavigate,
+  matchPattern,
+  resolveRoute,
+  type Route,
+  type RouterProps,
+  type PageViewProps,
+} from "./routing/router.js";
+export {
+  navigateTo,
+  currentLocation,
+  pageLocation,
+  pagePattern,
+  parseLocation,
+  formatLocation,
+  hashHref,
+  type RouteLocation,
+  type NavigateOptions,
+} from "./routing/navigate.js";
+export { deepLinkLocation, listenForDeepLinks } from "./routing/deepLinkRoute.js";

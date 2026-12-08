@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { AppDefinition } from "./defineApp.js";
+import { PageView, Router } from "./routing/router.js";
 import { ShellContext } from "./ShellContext.js";
 
 export interface ShellOptions {
@@ -20,6 +21,8 @@ export interface ShellOptions {
   readonly contract?: ContractSpec;
   /** The first theme when nothing is saved. Default: the tokens' default. */
   readonly defaultTheme?: ThemeChoice;
+  /** Route Main's deep links to pages. Default true. */
+  readonly deepLinks?: boolean;
 }
 
 export interface ShellRootProps extends ShellOptions {
@@ -28,18 +31,14 @@ export interface ShellRootProps extends ShellOptions {
   readonly children?: ReactNode;
 }
 
-function FirstPage({ app }: { readonly app: AppDefinition }) {
-  const page = app.registry.pages[0];
-  if (!page) return null;
-  const Page = page.component;
-  return <Page params={{}} />;
-}
-
-/** The app inside KitProvider and (unless bridge is false) BridgeProvider, with DialogHost and ToastHost mounted once. */
-export function ShellRoot({ app, bridge, contract, defaultTheme, children }: ShellRootProps) {
+/**
+ * The app inside KitProvider, (unless bridge is false) BridgeProvider and the hash Router, with DialogHost and ToastHost
+ * mounted once. Children default to the routed PageView.
+ */
+export function ShellRoot({ app, bridge, contract, defaultTheme, deepLinks, children }: ShellRootProps) {
   const content = (
     <ShellContext value={app}>
-      {children ?? <FirstPage app={app} />}
+      <Router deepLinks={deepLinks}>{children ?? <PageView />}</Router>
       <DialogHost />
       <ToastHost />
     </ShellContext>
