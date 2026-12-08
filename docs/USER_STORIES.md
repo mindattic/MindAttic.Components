@@ -354,7 +354,7 @@ _Nothing recorded yet._
 | M.COMP-T331 | 2026-12-07 | feature | open | The same renderer talks to its backend through Electron IPC on desktop and a direct WebSocket in a browser | — |
 | M.COMP-T332 | 2026-12-07 | feature | open | A browser WebSocket Transport connects the client directly to an ASP.NET host with the page-issued session token | — |
 | M.COMP-T333 | 2026-12-07 | feature | closed | In the main process, a relay opens the loopback WebSocket with the token, does hello and relays frames to one renderer over an allow-listed IPC channel | 8d1e84d |
-| M.COMP-T334 | 2026-12-07 | feature | open | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | — |
+| M.COMP-T334 | 2026-12-07 | feature | closed | The preload exposes a typed, sandbox-safe window.mindattic (bridge, window, dialog, app) and the renderer gets an IPC Transport over it | 18298d3 |
 | M.COMP-T335 | 2026-12-07 | feature | open | An app with no .NET backend registers methods, state and events in the main process under the same protocol | — |
 | M.COMP-T336 | 2026-12-07 | feature | open | createNodeHost() offers mapMethod, setState/updateState with RFC 6902 diffing and seq, events and cancellation, plugged into the main-side relay | — |
 | M.COMP-T337 | 2026-12-07 | feature | open | An app writes one contract.ts and gets a typed renderer client and matching C# types for its .NET host | — |
@@ -474,3 +474,5 @@ _Nothing recorded yet._
 | M.COMP-T451 | 2026-12-07 | feature | open | Playwright bridge helpers and a fakeHost fixture the app reuses through its discovery file | — |
 | M.COMP-T452 | 2026-12-07 | feature | open | Gallery package with createApp, a Node-host demo backend and a defineApp renderer with a Home page | — |
 | M.COMP-T453 | 2026-12-07 | feature | open | One Chart wrapper for line, area, bar and sparkline series, themed from tokens and accessible | — |
+| M.COMP-T454 | 2026-12-07 | feature | open | ControlPage, StateMatrix and Snippet helpers so a gallery page is one contribution | — |
+| M.COMP-T455 | 2026-12-07 | feature | open | Chart threshold markers by severity and a sliding-window point stream | — |
