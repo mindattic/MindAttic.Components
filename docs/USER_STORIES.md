@@ -406,9 +406,9 @@ _Nothing recorded yet._
 | M.COMP-T383 | 2026-12-07 | feature | open | The --dotnet flag adds a <App>.UiHost project using AddElectronHost and AddContract with the generated contract wired into its build | — |
 | M.COMP-T384 | 2026-12-07 | feature | open | Membrane of Electron build and scaffolder: its stories work together end to end | — |
 | M.COMP-T385 | 2026-12-07 | feature | open | @mindattic/electron-react core: one configurable control per kind, themed from Tokens, accessible, with host hooks | — |
-| M.COMP-T386 | 2026-12-07 | feature | open | A provider themes every control and hooks let components read and call the backend | — |
+| M.COMP-T386 | 2026-12-07 | feature | closed | A provider themes every control and hooks let components read and call the backend | children done |
 | M.COMP-T387 | 2026-12-07 | feature | closed | @mindattic/electron-react exists with KitProvider, useTheme, base CSS and the a11y primitives every control uses | 98c7ed2 |
-| M.COMP-T388 | 2026-12-07 | feature | open | BridgeProvider plus useHostState, useHostCall, useHostEvent, useConnectionState, usePersistedState and useShortcut | — |
+| M.COMP-T388 | 2026-12-07 | feature | closed | BridgeProvider plus useHostState, useHostCall, useHostEvent, useConnectionState, usePersistedState and useShortcut | bf80b91 |
 | M.COMP-T389 | 2026-12-07 | feature | open | One Button control carries every variant and the WPF MaButton presets by name | — |
 | M.COMP-T390 | 2026-12-07 | feature | open | Button with variant, size, icon, toggle, busy and named presets mirroring WPF MaButton, plus IconButton and ToolButton as presets | — |
 | M.COMP-T391 | 2026-12-07 | feature | open | Text, number, select, combo, check, toggle, radio, range and chip inputs with labelled rows | — |
