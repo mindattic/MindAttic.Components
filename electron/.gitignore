@@ -3,3 +3,4 @@ dist/
 *.tsbuildinfo
 out/
 release/
+!MindAttic.Components.Electron.*/bin/

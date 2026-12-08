@@ -5,7 +5,7 @@ is built on. Design: [docs/electron/ARCHITECTURE.md](../docs/electron/ARCHITECTU
 
 ```text
 MindAttic.Components.Electron.Tokens/   @mindattic/electron-tokens: CSS variables and typed token names from MaPalette
-MindAttic.Components.Electron.Build/    @mindattic/electron-build: shared tsconfig, ESLint and Prettier presets
+MindAttic.Components.Electron.Build/    @mindattic/electron-build: tsconfig, ESLint, Prettier and Vite presets; the mindattic-electron CLI
 ```
 
 More packages (Bridge, Main, React, Shell, Build, Testing, Gallery) join as their tickets land under epic M.COMP-T307.
@@ -24,3 +24,8 @@ Node is pinned in `.nvmrc`; TypeScript in the root `package.json`. Every package
 to the base preset. `npm run lint` and `npm run format` use the kit's ESLint flat config and Prettier config, which an
 app re-exports from its own `eslint.config.js` and `prettier.config.js`. Packages publish only `dist/`. Versions are
 whole numbers.
+
+An app builds with `mindattic-electron build` (renderer, preload and main into `dist/`) and develops with
+`mindattic-electron dev` (Vite dev server with hot reload, preload and main rebuilt on change, Electron restarted when
+main changes; the dev server URL reaches the main process in `MINDATTIC_DEV_SERVER_URL`). Preset options go in an
+optional `mindattic-electron.config.js` exporting `{ main, preload, renderer }`.

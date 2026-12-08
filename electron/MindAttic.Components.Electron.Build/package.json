@@ -17,7 +17,11 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "mindattic-electron": "./bin/mindattic-electron.mjs"
+  },
   "files": [
+    "bin",
     "dist",
     "tsconfig",
     "eslint.config.js",
