@@ -1,6 +1,7 @@
 import { Sidebar, TitleBar } from "@mindattic/electron-react";
 import type { ReactNode } from "react";
 import { PaletteHost } from "../commands/PaletteHost.js";
+import { ConnectionBanner } from "../connection/ConnectionBanner.js";
 import { TitleBarMenu } from "../menus/TitleBarMenu.js";
 import { PageView } from "../routing/router.js";
 import { useShell } from "../ShellContext.js";
@@ -31,6 +32,7 @@ export function AppFrame({ menu, actions, sidebarFooter, notFound, persistKey = 
   return (
     <div className="ma-shell">
       <TitleBar title={title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions} />
+      <ConnectionBanner />
       <PanelsProvider persistKey={`${persistKey}.panels.open`}>
         <div className="ma-shell__body">
           <Sidebar label="Navigation" persistKey={`${persistKey}.sidebar`} footer={sidebarFooter}>

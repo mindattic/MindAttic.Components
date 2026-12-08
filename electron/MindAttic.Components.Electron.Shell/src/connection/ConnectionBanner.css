@@ -1,0 +1,39 @@
+/* ConnectionBanner: a slim strip under the title bar, amber while connecting or reconnecting and red when down. */
+.ma-connection-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ma-space-4);
+  min-height: 32px;
+  padding: var(--ma-space-1) var(--ma-space-6);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: color-mix(in srgb, var(--ma-warn) 18%, var(--ma-chrome));
+  color: var(--ma-text);
+  animation: ma-connection-banner-in var(--ma-motion-normal) var(--ma-motion-ease-standard);
+}
+
+.ma-connection-banner--down {
+  background: color-mix(in srgb, var(--ma-bad) 22%, var(--ma-chrome));
+}
+
+.ma-connection-banner__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ma-connection-banner--hidden {
+  display: contents;
+}
+
+@keyframes ma-connection-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-connection-banner {
+    animation: none;
+  }
+}

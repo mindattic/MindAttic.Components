@@ -77,6 +77,7 @@ export {
 export { TitleBarMenu, type TitleBarMenuProps } from "./menus/TitleBarMenu.js";
 export * from "./commands/index.js";
 export * from "./settings/index.js";
+export * from "./connection/index.js";
 export { AboutPage } from "./about/AboutPage.js";
 export { aboutPlugin, openAbout } from "./about/aboutContribution.js";
 export {

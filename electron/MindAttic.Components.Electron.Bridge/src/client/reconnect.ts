@@ -65,6 +65,15 @@ export class BridgeConnection {
     this.status.set({ state: 'down', attempt: 0 });
   }
 
+  /** Tries to connect now instead of waiting out the backoff (reconnecting) or after giving up (down). */
+  retryNow(): void {
+    if (this.#connecting || this.status.current.state === 'open') return;
+    this.#stopped = false;
+    this.#clearTimer();
+    this.status.set({ state: 'connecting', attempt: this.#attempt });
+    void this.#tryConnect();
+  }
+
   /** Calls a host method; while not open it fails fast with notConnected unless `waitForConnection` is set. */
   async call<R = unknown>(method: string, params: object = {}, options: ConnectionCallOptions = {}): Promise<R> {
     const { waitForConnection, ...callOptions } = options;
