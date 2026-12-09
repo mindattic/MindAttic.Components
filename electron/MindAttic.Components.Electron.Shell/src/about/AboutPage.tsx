@@ -51,7 +51,8 @@ function Row({ label, value }: { readonly label: string; readonly value: string 
 
 /**
  * The About page: the app's icon, name, version, description, copyright and links, the backend's name, version and
- * protocol from hello (or that none is connected), the Electron, Chromium and kit versions, and Copy diagnostics.
+ * protocol from hello (or that none is connected), the Electron (when the shell is Electron), Chromium and kit
+ * versions, and Copy diagnostics.
  */
 export function AboutPage() {
   const { name, title, icon, about = {} } = useShell();
@@ -120,7 +121,7 @@ export function AboutPage() {
             {backend && <Row label="Protocol" value={String(backend.protocolVersion)} />}
           </>
         )}
-        <Row label="Electron" value={diagnostics.runtime.electron ?? "Unknown"} />
+        {diagnostics.runtime.electron && <Row label="Electron" value={diagnostics.runtime.electron} />}
         <Row label="Chromium" value={diagnostics.runtime.chromium ?? "Unknown"} />
         <Row label="MindAttic kit" value={kitVersion} />
       </dl>

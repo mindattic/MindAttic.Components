@@ -79,7 +79,7 @@ export function formatDiagnostics(diagnostics: Diagnostics): string {
     ...(backends && backends.length > 1
       ? backends.map((entry) => `Backend ${entry.label}: ${describe(entry.backend)}`)
       : [`Backend: ${describe(backend)}`]),
-    `Electron: ${runtime.electron ?? "unknown"}`,
+    ...(runtime.electron ? [`Electron: ${runtime.electron}`] : []),
     `Chromium: ${runtime.chromium ?? "unknown"}`,
     ...(runtime.node ? [`Node: ${runtime.node}`] : []),
     `MindAttic kit: ${kit}`,
