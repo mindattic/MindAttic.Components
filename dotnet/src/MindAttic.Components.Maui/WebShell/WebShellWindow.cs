@@ -17,7 +17,8 @@ namespace MindAttic.Components.Maui.WebShell;
 /// The AppWindow's presenter keeps its resize border and drops the title bar, and MAUI's own title bar row is collapsed,
 /// so the page fills the client; the page's startDrag moves the window
 /// through the native caption, so snap and dragging a maximized window down work as on any window. WinUI's WebView2 has
-/// no zoom factor of its own, so the page's zoom is the root element's CSS zoom, kept across navigations.
+/// no zoom factor of its own, so the page's zoom is DevTools' device metrics override, scaled by the zoom: the viewport
+/// shrinks and the page reflows as in Electron. It is kept across navigations and monitor scale changes.
 /// </summary>
 public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 {
@@ -190,6 +191,16 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 
         var core = webView.CoreWebView2;
         core.NavigationCompleted += (_, _) => { if (_zoom != 1) ApplyZoom(core); };
+        if (webView.XamlRoot is { } root)
+        {
+            var monitorScale = root.RasterizationScale;
+            root.Changed += (_, _) =>
+            {
+                if (root.RasterizationScale == monitorScale) return;
+                monitorScale = root.RasterizationScale;
+                if (_zoom != 1) ApplyZoom(core);
+            };
+        }
         Host = WebShellHost.Attach(core, new WebShellOptions
         {
             BundleFolder = _options.BundleFolder,
@@ -212,8 +223,19 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         HostAttached?.Invoke(this, Host);
     }
 
-    private void ApplyZoom(Microsoft.Web.WebView2.Core.CoreWebView2 core) =>
-        _ = core.ExecuteScriptAsync($"document.documentElement.style.zoom = '{_zoom.ToString(CultureInfo.InvariantCulture)}'");
+    private void ApplyZoom(Microsoft.Web.WebView2.Core.CoreWebView2 core)
+    {
+        if (_zoom == 1)
+        {
+            _ = core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+            return;
+        }
+        // No width or height keeps the WebView's own size; the scale shrinks the viewport by the zoom and the device scale
+        // factor is the monitor's times the zoom, so innerWidth and devicePixelRatio read as under Electron's zoom factor.
+        var deviceScale = (_webView?.XamlRoot?.RasterizationScale ?? 1) * _zoom;
+        _ = core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride", string.Create(CultureInfo.InvariantCulture,
+            $$"""{"width":0,"height":0,"deviceScaleFactor":{{deviceScale}},"mobile":false,"scale":{{_zoom}}}"""));
+    }
 
     private const int WmNcLButtonDown = 0x00A1;
     private const int HtCaption = 2;
