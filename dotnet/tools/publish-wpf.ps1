@@ -41,7 +41,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host', 'MindAttic.Components.Electron.Host.Testing')]
+    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host', 'MindAttic.Components.Electron.Host.Testing', 'MindAttic.Components.Maui', 'MindAttic.Components.Bridge.Client')]
     [string]$Package = 'MindAttic.Components.Wpf',
     [string]$Feed = 'C:\LocalNuGet',
     [string]$Ref = 'HEAD',

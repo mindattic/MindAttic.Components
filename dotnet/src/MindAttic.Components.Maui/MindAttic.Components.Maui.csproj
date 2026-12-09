@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    M.COMP-T582: the MAUI + Blazor Hybrid kit (docs/maui/ARCHITECTURE.md), a Razor class library on plain net10.0.
+    No MAUI, WebView or ASP.NET host reference, so MindAttic.Orchestrator.Blazor (plain net10.0) can reference it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MindAttic.Components.Maui</RootNamespace>
+    <AssemblyName>MindAttic.Components.Maui</AssemblyName>
+    <PackageId>MindAttic.Components.Maui</PackageId>
+    <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
+    <Version>1.0.0</Version>
+    <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
+      and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
+    <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

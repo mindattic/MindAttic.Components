@@ -1,0 +1,15 @@
+@* The kit's root: sets data-theme, the attribute the Tokens CSS keys every --ma-* variable on, around the app. *@
+<div class="ma-kit-root" data-theme="@Theme" @attributes="AdditionalAttributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The theme's data-theme name, as in the Tokens package's themes (dark, light, cyberspace, ...). Dark by default.</summary>
+    [Parameter] public string Theme { get; set; } = "dark";
+
+    /// <summary>The app content the theme applies to.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, passed to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}
