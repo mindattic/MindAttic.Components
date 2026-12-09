@@ -49,6 +49,13 @@ public sealed class WebShellOptions
     /// </summary>
     public string? DeepLinkScheme { get; init; }
 
+    /// <summary>
+    /// Opens the page on an app route in another window of the app, as the Electron kit's openWindow: with one,
+    /// secondaryWindows is on and window_open calls it on the UI thread with a route the host has checked (it starts with
+    /// /, is at most 2048 characters and has no control characters). Default none.
+    /// </summary>
+    public Action<string>? OpenWindow { get; init; }
+
     /// <summary>Whether the page's document title is copied to the window's title as it changes, as Electron does. Default true.</summary>
     public bool SyncDocumentTitle { get; init; } = true;
 

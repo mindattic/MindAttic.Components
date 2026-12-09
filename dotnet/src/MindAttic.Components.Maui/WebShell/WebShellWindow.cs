@@ -30,12 +30,20 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     private FrameworkElement? _mauiTitleBar;
     private FrameworkElement? _mauiContent;
     private double _zoom = 1;
+    private readonly WebShellWindow? _first;
+    private readonly Dictionary<string, WebShellWindow> _opened = new(StringComparer.Ordinal);
+    private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment>? _environment;
     private bool _maximized;
     private string? _pendingLink;
 
     /// <summary>A window for <paramref name="options"/>' page; its WebView2 starts and the page loads once it is shown.</summary>
-    public WebShellWindow(WebShellWindowOptions options)
+    public WebShellWindow(WebShellWindowOptions options) : this(options, null)
     {
+    }
+
+    private WebShellWindow(WebShellWindowOptions options, WebShellWindow? first)
+    {
+        _first = first;
         ArgumentNullException.ThrowIfNull(options);
         if (options.DevServerUrl is null && string.IsNullOrWhiteSpace(options.BundleFolder))
             throw new ArgumentException("BundleFolder is required unless DevServerUrl is set.", nameof(options));
@@ -62,6 +70,12 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 
     /// <summary>Raised once the host is attached and the page is navigating, before the page can send a message.</summary>
     public event EventHandler<WebShellHost>? HostAttached;
+
+    /// <summary>
+    /// Raised on the first window for each window the page opens on a route (<see cref="OpenWindow"/>), before it is
+    /// opened: add its <see cref="HostAttached"/> and Destroying handlers there, as for the first window.
+    /// </summary>
+    public event EventHandler<WebShellWindow>? WindowOpened;
 
     /// <summary>Raised when the WebView2 cannot start (no runtime, a user data folder it cannot use).</summary>
     public event EventHandler<Exception>? HostFailed;
@@ -187,17 +201,53 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         webView.Loaded += async (_, _) => await AttachAsync(webView);
     }
 
+    /// <summary>
+    /// Opens the page on <paramref name="route"/> in another window, as the Electron kit's openWindow: one window per
+    /// route path, so opening a path that is open shows that window on the route instead. It shares the first window's
+    /// WebView2 environment and user data folder and has a host of its own, announced by <see cref="WindowOpened"/>.
+    /// The page calls it with <see cref="WebShellWindowOptions.SecondaryWindows"/> on.
+    /// </summary>
+    public void OpenWindow(string route)
+    {
+        if (!WebShellHost.IsRoute(route)) throw new ArgumentException("route must be an app route such as /terminal.", nameof(route));
+        if (_first is not null)
+        {
+            _first.OpenWindow(route);
+            return;
+        }
+        var key = route.Split('?')[0];
+        if (_opened.TryGetValue(key, out var open))
+        {
+            open.Host?.ShowRoute(route);
+            ((IWebShellWindow)open).Activate();
+            return;
+        }
+        var window = new WebShellWindow(_options.ForRoute(route), this);
+        _opened[key] = window;
+        window.Destroying += (_, _) =>
+        {
+            if (_opened.TryGetValue(key, out var held) && ReferenceEquals(held, window)) _opened.Remove(key);
+        };
+        WindowOpened?.Invoke(this, window);
+        Microsoft.Maui.Controls.Application.Current?.OpenWindow(window);
+    }
+
+    private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment> EnvironmentAsync()
+    {
+        if (_first is not null) return _first.EnvironmentAsync();
+        var userData = _options.UserDataFolder ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)),
+            "WebView2");
+        return _environment ??= WebShellHost.CreateEnvironmentAsync(userData, _options.RemoteDebuggingPort);
+    }
+
     private async Task AttachAsync(WinUIWebView2 webView)
     {
         if (Host is not null) return;
         try
         {
-            var userData = _options.UserDataFolder ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)),
-                "WebView2");
-            var environment = await WebShellHost.CreateEnvironmentAsync(userData, _options.RemoteDebuggingPort);
-            await webView.EnsureCoreWebView2Async(environment);
+            await webView.EnsureCoreWebView2Async(await EnvironmentAsync());
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or UnauthorizedAccessException or IOException)
         {
@@ -237,6 +287,7 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
             BrowserAcceleratorKeys = _options.BrowserAcceleratorKeys,
             DevTools = _options.DevTools,
             DeepLinkScheme = _options.DeepLinkScheme,
+            OpenWindow = _options.SecondaryWindows ? OpenWindow : null,
         });
         HostAttached?.Invoke(this, Host);
         if (_pendingLink is { } link)

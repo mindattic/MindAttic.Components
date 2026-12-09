@@ -18,6 +18,7 @@ public sealed class WebShellHost : IDisposable
 
     private const double MinZoom = 0.25;
     private const double MaxZoom = 5.0;
+    private const int MaxRouteLength = 2048;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -160,6 +161,20 @@ public sealed class WebShellHost : IDisposable
     public bool RouteDeepLinks(IEnumerable<string> args) =>
         _options.DeepLinkScheme is { } scheme && DeepLinks.Find(scheme, args) is { } link && RouteDeepLink(link.Url);
 
+    /// <summary>
+    /// Whether <paramref name="route"/> is an app route a page may open a window on, as the Electron kit's parseRoute: it
+    /// starts with /, is at most 2048 characters and has no control characters.
+    /// </summary>
+    public static bool IsRoute(string? route) =>
+        route is { Length: > 0 and <= MaxRouteLength } && route[0] == '/' && !route.Any(char.IsControl);
+
+    /// <summary>Moves the page to <paramref name="route"/> (the hash of its address), as a window opened again on another route.</summary>
+    public void ShowRoute(string route)
+    {
+        if (!IsRoute(route) || _core.Source is not { Length: > 0 } source || !IsAppUrl(source)) return;
+        _core.Navigate(new UriBuilder(source) { Fragment = route }.Uri.AbsoluteUri);
+    }
+
     /// <summary>Stops answering the page and closes its streams.</summary>
     public void Dispose()
     {
@@ -243,7 +258,7 @@ public sealed class WebShellHost : IDisposable
             globalShortcuts = false,
             notifications,
             zoom,
-            secondaryWindows = false,
+            secondaryWindows = _options.OpenWindow is not null,
             droppedFilePaths = false,
         });
         Kit(WebShellProtocol.AppInfo, _ => AppInfo());
@@ -260,6 +275,14 @@ public sealed class WebShellHost : IDisposable
         Kit(WebShellProtocol.WindowMinimize, _ => { Window().Minimize(); return null; });
         Kit(WebShellProtocol.WindowToggleMaximize, _ => Window().ToggleMaximize());
         Kit(WebShellProtocol.WindowClose, _ => { Window().Close(); return null; });
+        Kit(WebShellProtocol.WindowOpen, args =>
+        {
+            var open = _options.OpenWindow ?? throw new WebShellRefusal("This host has no secondary windows.");
+            var route = Text(args, "route");
+            if (!IsRoute(route)) throw new WebShellRefusal("openWindow: route must be an app route such as /terminal.");
+            open(route);
+            return null;
+        });
         Kit(WebShellProtocol.WindowIsMaximized, _ => window?.IsMaximized ?? false);
         Kit(WebShellProtocol.WindowStartDrag, _ => { Window().StartDrag(); return null; });
         Kit(WebShellProtocol.SetTitle, args => { Window().SetTitle(Text(args, "title")); return null; });

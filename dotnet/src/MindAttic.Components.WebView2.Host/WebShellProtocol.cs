@@ -54,6 +54,9 @@ public static class WebShellProtocol
     /// <summary>Asks the window to close.</summary>
     public const string WindowClose = "window_close";
 
+    /// <summary>Opens the page on <c>{ route }</c> (an app route such as /terminal) in another window of the app.</summary>
+    public const string WindowOpen = "window_open";
+
     /// <summary>Answers whether the window is maximized.</summary>
     public const string WindowIsMaximized = "window_is_maximized";
 

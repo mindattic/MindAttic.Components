@@ -59,4 +59,33 @@ public sealed class WebShellWindowOptions
 
     /// <summary>The app's own deep-link scheme (WebShellOptions.DeepLinkScheme): the page's takeDeepLink and onDeepLink get its links. Default none.</summary>
     public string? DeepLinkScheme { get; init; }
+
+    /// <summary>
+    /// Whether the page can open a route in a window of its own (its openWindow), as in Electron: see
+    /// <see cref="WebShellWindow.OpenWindow"/>. Default false.
+    /// </summary>
+    public bool SecondaryWindows { get; init; }
+
+    /// <summary>These options for a window the page opens on <paramref name="route"/>; deep links stay with the first window.</summary>
+    internal WebShellWindowOptions ForRoute(string route) => new()
+    {
+        BundleFolder = BundleFolder,
+        HostName = HostName,
+        StartPath = $"{StartPath.Split('#')[0]}#{route}",
+        DevServerUrl = DevServerUrl is null ? null : new UriBuilder(DevServerUrl) { Fragment = route }.Uri,
+        AppName = AppName,
+        AppVersion = AppVersion,
+        AppUserModelId = AppUserModelId,
+        Title = Title,
+        Width = Width,
+        Height = Height,
+        MinWidth = MinWidth,
+        MinHeight = MinHeight,
+        BackgroundColor = BackgroundColor,
+        UserDataFolder = UserDataFolder,
+        RemoteDebuggingPort = RemoteDebuggingPort,
+        BrowserAcceleratorKeys = BrowserAcceleratorKeys,
+        DevTools = DevTools,
+        SecondaryWindows = SecondaryWindows,
+    };
 }

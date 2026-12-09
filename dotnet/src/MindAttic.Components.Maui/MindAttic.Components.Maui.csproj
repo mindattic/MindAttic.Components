@@ -24,7 +24,7 @@
     <!-- M.COMP-T599: 12.0.0, settings sections, MaSettings with IMaSettings, MaSettingsPage, MaThemeChoice and the storage module. -->
     <!-- M.COMP-T646: 13.0.0, the Windows target with WebShellWindow, WebShellView and WebShellSingleInstance. -->
     <!-- M.COMP-T650: 13.0.1, WebShellWindow zooms through DevTools' device metrics, so the viewport shrinks as in Electron. -->
-    <Version>13.1.0</Version>
+    <Version>13.2.0</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>

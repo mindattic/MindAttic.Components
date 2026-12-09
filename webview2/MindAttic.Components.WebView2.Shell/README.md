@@ -17,8 +17,8 @@ capability flags (`shell_capabilities`); each flag is off unless the host answer
 refuses or does not answer within `capabilitiesTimeoutMs` (default 5000). A member of `ShellApi` is present exactly
 when its flag is on, as in the Tauri shell: `window` with `windowControls`, `dialog` and the native `pickFiles` with
 `fileDialogs` (else `pickFiles` is the browser's `<input type="file">`), `zoom` with `zoom`, `notify` with
-`notifications`, `deepLinks` (`takeDeepLink`, `onDeepLink`) with `deepLinks`. There is no `openWindow`, menus or
-shortcuts yet. `openExternal` always goes to the host
+`notifications`, `deepLinks` (`takeDeepLink`, `onDeepLink`) with `deepLinks`, `openWindow` with `secondaryWindows`.
+There are no menus or shortcuts yet. `openExternal` always goes to the host
 and writes a refusal to the console. `appInfo` asks the host; `versions` come from the user agent (`chrome`, and
 `webview` as "WebView2 142.0.3595.53" from its `Edg/` part).
 
@@ -116,6 +116,7 @@ listens for are named below; an app may push its own under its own names.
 | `window_minimize` | | null |
 | `window_toggle_maximize` | | whether the window is maximized afterwards |
 | `window_close` | | null |
+| `window_open` | `{ "route" }`, an app route (starts with `/`, at most 2048 characters, no control characters) | null; the route opens in a window of its own, one per route path (an open one is shown on the route) |
 | `window_is_maximized` | | boolean |
 | `window_start_drag` | | null; starts a move of the window by the mouse, called with the primary button down on the TitleBar |
 | `dialog_open_file` | `{ "options": OpenFileOptions }` | the chosen paths, empty when cancelled; `options.directory` true picks folders |

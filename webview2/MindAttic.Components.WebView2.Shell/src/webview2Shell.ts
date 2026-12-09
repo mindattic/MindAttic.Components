@@ -75,6 +75,11 @@ function openExternal(url: string): void {
   void request<void>("open_external", { url }).catch((error: unknown) => console.warn(error instanceof Error ? error.message : error));
 }
 
+/** Opens the page on `route` (an app route such as /terminal) in another window through the host's window_open. */
+async function openWindow(route: string): Promise<void> {
+  await request<void>("window_open", { route });
+}
+
 /** Sets the title of the host's window and the page's own. */
 export async function setWindowTitle(title: string): Promise<void> {
   document.title = title;
@@ -87,7 +92,8 @@ export async function setWindowTitle(title: string): Promise<void> {
  * dialogs with fileDialogs on (local paths) and `<input type="file">` without it, the frameless window is minimized,
  * maximized, closed and dragged through the host's window verbs, zoom through zoom_get and zoom_set, notifications
  * through notify, links leave through open_external, the app's own deep links come through deep_link_take and the
- * deep-link event with deepLinks on, and there is no second window.
+ * deep-link event with deepLinks on, and a route opens in a window of its own through window_open with
+ * secondaryWindows on.
  */
 export async function webview2Shell(options: WebView2ShellOptions = {}): Promise<ShellApi> {
   const browser = browserShell();
@@ -105,5 +111,6 @@ export async function webview2Shell(options: WebView2ShellOptions = {}): Promise
     openExternal,
     appInfo,
     ...(flags.notifications ? { notify } : {}),
+    ...(flags.secondaryWindows ? { openWindow } : {}),
   };
 }
