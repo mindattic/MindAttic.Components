@@ -58,6 +58,18 @@ export interface LogDetails {
   readonly properties?: Record<string, unknown>;
 }
 
+/** How long SQLite waits on another process's lock before a write gives up, in milliseconds. */
+const DEFAULT_BUSY_TIMEOUT_MS = 2000;
+
+/** How many unwritten lines are kept while the database stays locked; the oldest go first past this. */
+const DEFAULT_MAX_QUEUED_LINES = 10000;
+
+/** SQLITE_BUSY (5) or SQLITE_LOCKED (6), extended codes included: another connection holds the database. */
+function isLocked(error: unknown): boolean {
+  const code = (error as { errcode?: unknown } | null)?.errcode;
+  return typeof code === "number" && ((code & 0xff) === 5 || (code & 0xff) === 6);
+}
+
 type Row = [string, number, string, string, string, string | null, string | null, string];
 
 function describeError(error: unknown): string | null {
@@ -69,7 +81,9 @@ function describeError(error: unknown): string | null {
 /**
  * Writes the main process's log lines into the app's MindAttic.Log database (the same file and schema the .NET
  * sinks write and the Log Reader reads). Every message, exception and property is redacted first. Lines are
- * batched and written in one transaction every half second, and on flush or close.
+ * batched and written in one transaction every half second, and on flush or close. The .NET sinks write the same
+ * file (WAL, as here), so a write waits out another process's lock for the busy timeout, and a batch that still
+ * finds the database locked stays queued for the next flush.
  */
 export class MindAtticLogger {
   readonly appId: string;
@@ -77,11 +91,13 @@ export class MindAtticLogger {
   readonly #insert: StatementSync | undefined;
   readonly #mirror: boolean;
   readonly #machine = hostname();
+  readonly #maxQueued: number;
   #queue: Row[] = [];
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  private constructor(appId: string, db: DatabaseSync | undefined, mirror: boolean) {
+  private constructor(appId: string, db: DatabaseSync | undefined, mirror: boolean, maxQueued: number) {
     this.appId = appId;
+    this.#maxQueued = maxQueued;
     this.#db = db;
     this.#insert = db?.prepare(INSERT);
     this.#mirror = mirror || !db;
@@ -90,20 +106,23 @@ export class MindAtticLogger {
   /** Opens (or creates) the app's log database. Falls back to the console when SQLite is unavailable. */
   static async open(
     appId: string,
-    options: { file?: string; mirrorToConsole?: boolean } = {},
+    options: { file?: string; mirrorToConsole?: boolean; busyTimeoutMs?: number; maxQueuedLines?: number } = {},
   ): Promise<MindAtticLogger> {
     const file = options.file ?? loggingDbPath(appId);
     const mirror = options.mirrorToConsole ?? !app.isPackaged;
+    const busyTimeout = Math.max(0, Math.trunc(options.busyTimeoutMs ?? DEFAULT_BUSY_TIMEOUT_MS));
+    const maxQueued = Math.max(1, Math.trunc(options.maxQueuedLines ?? DEFAULT_MAX_QUEUED_LINES));
     try {
       const { DatabaseSync } = await import("node:sqlite");
       mkdirSync(dirname(file), { recursive: true });
       const db = new DatabaseSync(file);
+      db.exec(`PRAGMA busy_timeout=${String(busyTimeout)};`);
       db.exec("PRAGMA journal_mode=WAL;");
       db.exec(CREATE_TABLE);
-      return new MindAtticLogger(appId, db, mirror);
+      return new MindAtticLogger(appId, db, mirror, maxQueued);
     } catch (error) {
       console.error(`[log] MindAttic.Log database ${file} is unavailable; logging to the console. ${String(error)}`);
-      return new MindAtticLogger(appId, undefined, true);
+      return new MindAtticLogger(appId, undefined, true, maxQueued);
     }
   }
 
@@ -156,7 +175,7 @@ export class MindAtticLogger {
     return (level, message) => this.write(level, category, message);
   }
 
-  /** Writes every queued line now. */
+  /** Writes every queued line now; a batch the database is locked against stays queued and is tried again. */
   flush(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
@@ -173,12 +192,30 @@ export class MindAtticLogger {
       } catch {
         // No transaction was open.
       }
-      console.error(`[log] ${rows.length} log lines could not be written: ${String(error)}`);
+      if (!isLocked(error)) {
+        console.error(`[log] ${String(rows.length)} log lines could not be written: ${String(error)}`);
+        return;
+      }
+      const kept = rows.concat(this.#queue);
+      const dropped = kept.length - this.#maxQueued;
+      this.#queue = dropped > 0 ? kept.slice(dropped) : kept;
+      if (dropped > 0) {
+        console.error(`[log] ${String(dropped)} log lines were dropped: the log database stayed locked.`);
+      }
+      this.#timer ??= setTimeout(() => {
+        this.flush();
+      }, 500);
     }
   }
 
   close(): void {
     this.flush();
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
+    if (this.#queue.length > 0) {
+      console.error(`[log] ${String(this.#queue.length)} log lines were not written: the log database is locked.`);
+      this.#queue = [];
+    }
     this.#db?.close();
   }
 
