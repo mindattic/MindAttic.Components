@@ -23,6 +23,8 @@ export interface NodeHostOptions {
 
 /** The in-process host of an app with no .NET backend (ARCHITECTURE.md section 2), on the same protocol. */
 export interface NodeHost {
+  readonly name: string;
+  readonly version: string;
   readonly epoch: string;
   mapMethod<P = Record<string, unknown>, R = unknown>(name: string, handler: MethodHandler<P, R>): void;
   setState(path: string, value: unknown): void;
@@ -32,6 +34,8 @@ export interface NodeHost {
   emit(name: string, payload?: Record<string, unknown>): void;
   /** An in-process TransportFactory: pass it as `endpoint` to `attachSocketRelay`, or to a BridgeClient in Node. */
   endpoint(): TransportFactory;
+  /** Serves one accepted connection, e.g. a loopback socket (`listenNodeHost`); `token`, when given, is the one its `session.hello` must carry. */
+  accept(transport: Transport, token?: string): void;
   /** Tells every session it is going down (`host.shuttingDown`) and closes them with 1001, or 1012 when restarting. */
   shutdown(reason?: string, restart?: boolean): void;
 }
@@ -81,10 +85,18 @@ class InProcessHost implements NodeHost {
     return async () => {
       if (this.#stopped) throw new BridgeError('connectionClosed', `${this.#options.name} has shut down.`);
       const [client, server] = transportPair();
-      const session = new Session(this, server, `s-${String(this.#nextSession++).padStart(4, '0')}`, () => this.#sessions.delete(session));
-      this.#sessions.add(session);
+      this.accept(server);
       return client;
     };
+  }
+
+  accept(transport: Transport, token = this.#options.token): void {
+    if (this.#stopped) {
+      transport.close(CloseCode.goingAway, 'shutdown');
+      return;
+    }
+    const session = new Session(this, transport, `s-${String(this.#nextSession++).padStart(4, '0')}`, token, () => this.#sessions.delete(session));
+    this.#sessions.add(session);
   }
 
   shutdown(reason = 'shutdown', restart = false, except?: Session): void {
@@ -95,6 +107,12 @@ class InProcessHost implements NodeHost {
     if (!restart) this.#stopped = true;
   }
 
+  get name(): string {
+    return this.#options.name;
+  }
+  get version(): string {
+    return this.#options.version ?? '1.0.0';
+  }
   get options(): NodeHostOptions {
     return this.#options;
   }
@@ -111,15 +129,17 @@ class Session {
   readonly #host: InProcessHost;
   readonly #transport: Transport;
   readonly #id: string;
+  readonly #token: string | undefined;
   readonly #calls = new Map<JsonRpcId, AbortController>();
   readonly #subscribed = new Set<string>();
   #capabilities: ReadonlySet<Capability> | undefined;
   #helloTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(host: InProcessHost, transport: Transport, id: string, onClosed: () => void) {
+  constructor(host: InProcessHost, transport: Transport, id: string, token: string | undefined, onClosed: () => void) {
     this.#host = host;
     this.#transport = transport;
     this.#id = id;
+    this.#token = token;
     transport.onMessage((text) => this.#receive(text));
     transport.onClose(() => {
       clearTimeout(this.#helloTimer);
@@ -187,7 +207,7 @@ class Session {
       this.close(CloseCode.badHello, 'expected session.hello');
       return;
     }
-    const expected = this.#host.options.token;
+    const expected = this.#token;
     if (expected !== undefined && !(typeof params['token'] === 'string' && constantTimeEqual(params['token'], expected))) {
       this.close(CloseCode.unauthorized, 'unauthorized');
       return;
@@ -203,7 +223,7 @@ class Session {
       protocolVersion: params['protocolVersion'],
       minProtocolVersion: MIN_PROTOCOL_VERSION,
       host: this.#host.options.name,
-      hostVersion: this.#host.options.version ?? '1.0.0',
+      hostVersion: this.#host.version,
       pid: typeof process === 'undefined' ? 0 : process.pid,
       sessionId: this.#id,
       epoch: this.#host.epoch,
