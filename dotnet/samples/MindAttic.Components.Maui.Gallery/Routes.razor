@@ -1,0 +1,10 @@
+<Router AppAssembly="typeof(Routes).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(GalleryLayout)" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(GalleryLayout)">
+            <div class="gallery-page"><h1>No page here</h1></div>
+        </LayoutView>
+    </NotFound>
+</Router>

@@ -1,0 +1,55 @@
+@inherits LayoutComponentBase
+@using System.Reflection
+@inject IJSRuntime JS
+
+@* The page list, found by reflection over every routed component in this assembly, and the theme picker. *@
+<MaKitRoot Theme="@theme">
+    <div class="gallery">
+        <nav class="gallery__nav" aria-label="Gallery pages">
+            <ul class="gallery__pages">
+                @foreach (var entry in Pages)
+                {
+                    <li><NavLink href="@entry.Route" Match="NavLinkMatch.All">@entry.Name</NavLink></li>
+                }
+            </ul>
+            <label class="gallery__theme">
+                Theme
+                <span class="ma-field">
+                    <select class="ma-field__input" value="@theme" @onchange="e => theme = e.Value?.ToString() ?? theme">
+                        @foreach (var name in themes)
+                        {
+                            <option value="@name">@name</option>
+                        }
+                    </select>
+                </span>
+            </label>
+        </nav>
+        <main class="gallery__main">@Body</main>
+    </div>
+</MaKitRoot>
+
+@code {
+    private sealed record GalleryPage(string Name, string Route);
+
+    private static readonly GalleryPage[] Pages = typeof(GalleryLayout).Assembly.GetTypes()
+        .Where(type => typeof(IComponent).IsAssignableFrom(type))
+        .Select(type => (type, route: type.GetCustomAttribute<RouteAttribute>()?.Template))
+        .Where(page => page.route is not null)
+        .Select(page => new GalleryPage(PageName(page.type), page.route!))
+        .OrderBy(page => page.Route != "/")
+        .ThenBy(page => page.Name, StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    private string theme = "dark";
+    private string[] themes = ["dark"];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        themes = await JS.InvokeAsync<string[]>("galleryThemes");
+        StateHasChanged();
+    }
+
+    private static string PageName(Type type) =>
+        type.Name.EndsWith("Page", StringComparison.Ordinal) ? type.Name[..^"Page".Length] : type.Name;
+}

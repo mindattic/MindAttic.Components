@@ -10,6 +10,7 @@
   <Folder Name="/dotnet/samples/">
     <Project Path="dotnet/samples/MindAttic.Components.Bridge.Client.Sample/MindAttic.Components.Bridge.Client.Sample.csproj" />
     <Project Path="dotnet/samples/MindAttic.Components.Electron.Host.Sample/MindAttic.Components.Electron.Host.Sample.csproj" />
+    <Project Path="dotnet/samples/MindAttic.Components.Maui.Gallery/MindAttic.Components.Maui.Gallery.csproj" />
   </Folder>
   <Folder Name="/dotnet/tools/">
     <Project Path="dotnet/tools/MindAttic.Components.Tokens.Export/MindAttic.Components.Tokens.Export.csproj" />

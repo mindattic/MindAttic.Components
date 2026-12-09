@@ -1,0 +1,89 @@
+/* The gallery's own layout on the kit's --ma-* tokens: the page list and theme picker beside the page. */
+html,
+body,
+#app,
+#app > .ma-kit {
+    height: 100%;
+    margin: 0;
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    height: 100%;
+    background: var(--ma-chrome);
+    color: var(--ma-text);
+}
+
+.gallery__nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ma-space-4);
+    padding: var(--ma-space-4);
+    border-right: 1px solid var(--ma-chrome-border);
+    overflow-y: auto;
+}
+
+.gallery__pages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ma-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gallery__pages a {
+    display: block;
+    padding: var(--ma-space-1) var(--ma-space-2);
+    border-radius: var(--ma-radius-md);
+    color: var(--ma-text);
+    text-decoration: none;
+}
+
+.gallery__pages a:hover {
+    background: var(--ma-hover);
+}
+
+.gallery__pages a.active {
+    background: var(--ma-hover-strong);
+    font-weight: var(--ma-font-weight-semibold);
+}
+
+.gallery__theme {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ma-space-1);
+    font-size: var(--ma-text-sm);
+    color: var(--ma-muted);
+}
+
+.gallery__main {
+    overflow: auto;
+}
+
+.gallery-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ma-space-4);
+    max-width: 90rem;
+    padding: var(--ma-space-6);
+}
+
+.gallery-page h1 {
+    margin: 0;
+    font-size: var(--ma-text-title);
+    font-weight: var(--ma-font-weight-semibold);
+}
+
+.gallery-page h2 {
+    margin: 0;
+    font-size: var(--ma-text-heading);
+    font-weight: var(--ma-font-weight-semibold);
+}
+
+.gallery-page p {
+    margin: 0;
+    max-width: 60rem;
+    color: var(--ma-muted);
+}
