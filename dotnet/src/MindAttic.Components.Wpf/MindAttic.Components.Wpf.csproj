@@ -35,7 +35,8 @@
     <!-- 51.0.0: WebShellWindow, a frameless WebView2 window answered by MindAttic.Components.WebView2.Host for a page built
          with @mindattic/webview2-shell, and WebShellSingleInstance; a net10.0-windows10.0.19041.0 target joins for its
          toasts (M.COMP-T645). -->
-    <Version>51.2.0</Version>
+    <!-- 51.2.1: a window opened on a route keeps the deep-link scheme, so an app can route links to it (M.COMP-T654). -->
+    <Version>51.2.1</Version>
     <Authors>MindAttic</Authors>
     <Company>MindAttic</Company>
     <Copyright>Copyright (c) 2026 MindAttic. All rights reserved.</Copyright>

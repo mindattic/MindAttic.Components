@@ -65,7 +65,11 @@ public sealed class WebShellWindowOptions
     /// </summary>
     public bool SecondaryWindows { get; init; }
 
-    /// <summary>These options for a window the page opens on <paramref name="route"/>; deep links stay with the first window.</summary>
+    /// <summary>
+    /// These options for a window the page opens on <paramref name="route"/>. It keeps the deep-link scheme, so its page
+    /// hears a link the app routes to it (WebShellWindow.RouteDeepLink), as when the first window is closed; launch and
+    /// later links still go where the app sends them, the first window while it is open.
+    /// </summary>
     internal WebShellWindowOptions ForRoute(string route) => new()
     {
         BundleFolder = BundleFolder,
@@ -85,6 +89,7 @@ public sealed class WebShellWindowOptions
         RemoteDebuggingPort = RemoteDebuggingPort,
         BrowserAcceleratorKeys = BrowserAcceleratorKeys,
         DevTools = DevTools,
+        DeepLinkScheme = DeepLinkScheme,
         SecondaryWindows = SecondaryWindows,
     };
 }
