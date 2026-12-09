@@ -9,14 +9,22 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./build": {
+      "types": "./dist/build/index.d.ts",
+      "import": "./dist/build/index.js"
     }
   },
+  "bin": {
+    "mindattic-tauri-config": "./bin/mindattic-tauri-config.mjs"
+  },
   "files": [
+    "bin",
     "dist"
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.build.json",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
@@ -24,10 +32,18 @@
   },
   "peerDependencies": {
     "@mindattic/electron-bridge": "1.0.0",
+    "@mindattic/electron-build": "1.0.0",
     "@mindattic/electron-react": "1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@mindattic/electron-build": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@mindattic/electron-bridge": "file:../../electron/MindAttic.Components.Electron.Bridge",
-    "@mindattic/electron-react": "file:../../electron/MindAttic.Components.Electron.React"
+    "@mindattic/electron-build": "file:../../electron/MindAttic.Components.Electron.Build",
+    "@mindattic/electron-react": "file:../../electron/MindAttic.Components.Electron.React",
+    "@types/node": "24.19.4"
   }
 }

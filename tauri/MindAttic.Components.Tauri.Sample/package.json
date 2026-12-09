@@ -10,6 +10,8 @@
     "dev": "vite",
     "page:build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "csp": "mindattic-tauri-config src-tauri/tauri.conf.json",
+    "csp:check": "mindattic-tauri-config src-tauri/tauri.conf.json --check",
     "app:dev": "tauri dev",
     "app:build": "tauri build --debug --no-bundle",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
