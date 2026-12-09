@@ -1,6 +1,6 @@
 //! A window comes back where it was, as Electron Main's windows\windowState.ts does: its normal (unmaximized) bounds
 //! and whether it was maximized are saved per window label and monitor layout in `<app local data>\window-state.json`
-//! when it closes, and put back when it is made; bounds that no screen shows enough of are refused (the window keeps
+//! when it closes, with its zoom factor when the page set one, and put back when it is made; bounds that no screen shows enough of are refused (the window keeps
 //! the saved size, no larger than the primary screen, centred), and bounds larger than or partly off the screen they are on are pulled into its work area.
 
 use std::{
@@ -12,6 +12,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalRect, PhysicalSize, Window, WindowEvent, Wry};
+
+use crate::zoom::Zooms;
 
 const FILE: &str = "window-state.json";
 
@@ -27,10 +29,12 @@ struct Bounds {
     height: u32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 struct SavedWindowState {
     bounds: Bounds,
     maximized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    zoom: Option<f64>,
 }
 
 /// The saved states, read once from the file; managed by the plugin while window state is on.
@@ -53,6 +57,11 @@ impl WindowStates {
 
     fn get(&self, key: &str) -> Option<SavedWindowState> {
         self.states.lock().ok()?.get(key).copied()
+    }
+
+    /// The zoom factor `window` was closed at, when the page had set one.
+    pub fn zoom(&self, window: &Window<Wry>) -> Option<f64> {
+        self.get(&key(window))?.zoom.filter(|zoom| zoom.is_finite())
     }
 
     /// Records `state` under `key` and writes the file; placement is a convenience, so a write that fails is let go.
@@ -140,7 +149,8 @@ pub fn track(window: &Window<Wry>, states: &WindowStates) {
             let bounds = normal.lock().ok().and_then(|normal| *normal);
             if let (Some(bounds), false) = (bounds, tracked.is_minimized().unwrap_or(true)) {
                 let maximized = is_maximized(&tracked);
-                tracked.state::<WindowStates>().put(key(&tracked), SavedWindowState { bounds, maximized });
+                let zoom = tracked.try_state::<Zooms>().and_then(|zooms| zooms.get(tracked.label()));
+                tracked.state::<WindowStates>().put(key(&tracked), SavedWindowState { bounds, maximized, zoom });
             }
         }
         _ => {}

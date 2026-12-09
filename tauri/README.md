@@ -39,7 +39,7 @@ setPlatform(await tauriShell());
 `tauriShell()` reads the capability flags once from the plugin command `plugin:mindattic|shell_capabilities`; every
 flag is off when the command does not answer. `appInfo` and `versions` come from `@tauri-apps/api` and the webview's
 user agent, `dialog` and `pickFiles` are the native dialogs below while `fileDialogs` is on (else `pickFiles` goes through
-an `<input type="file">` as in a browser), and there is no `openWindow`.
+an `<input type="file">` as in a browser), `zoom` is the plugin's zoom commands below, and there is no `openWindow`.
 `openExternal` calls the plugin's `open_external` (below) and writes a refusal to the console. `setWindowTitle(title)`
 sets the window's title and needs the app to grant `core:window:allow-set-title`. `invokeKit(command, args)` calls a
 command of the plugin.
@@ -80,10 +80,19 @@ start runs.
 
 `Options.window_state` (on by default; `.window_state(false)` turns it off) brings each window back where it was, as
 Electron Main's `windows\windowState.ts` does. When a window closes, its normal (unmaximized) bounds in physical pixels
-and whether it was maximized are written to `window-state.json` in the app's local data folder, keyed by the window's
+and whether it was maximized (with its zoom factor, when the page set one) are written to `window-state.json` in the app's local data folder, keyed by the window's
 label and the monitor layout; when a window with saved state is made, it is moved and sized back, pulled into the work
-area of the screen it is on, and maximized again if it was. Bounds that no screen shows at least 64 px of, across and
+area of the screen it is on, and maximized again if it was, and its page is zoomed back once its webview is made. Bounds that no screen shows at least 64 px of, across and
 down, are refused: the window keeps the saved size, no larger than the primary screen, centred.
+
+## Zoom
+
+The plugin commands `zoom_get` and `zoom_set(factor)` answer `ShellApi.zoom` as Electron Main's `windowsppWindows.ts`
+answers getZoom and setZoom: the factor is kept per window label (1, 100%, until the page sets one), `zoom_set` clamps it
+to 0.25-5, applies it to the calling webview and answers the factor applied, and a factor that is not a number is refused.
+With window state on, the factor is saved with the window and put back when it is made. The webview's own Ctrl+wheel and
+Ctrl+plus zoom is off in Tauri by default, so the kept factor is the page's. `zoom` is on everywhere; `mindattic:default`
+grants both commands.
 
 ## Sample
 

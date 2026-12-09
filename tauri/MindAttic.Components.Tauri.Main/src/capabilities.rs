@@ -20,5 +20,5 @@ pub struct ShellCapabilities {
 /// Which ShellApi members this build answers.
 #[tauri::command]
 pub fn shell_capabilities() -> ShellCapabilities {
-    ShellCapabilities { file_dialogs: crate::dialogs::AVAILABLE, ..ShellCapabilities::default() }
+    ShellCapabilities { file_dialogs: crate::dialogs::AVAILABLE, zoom: true, ..ShellCapabilities::default() }
 }

@@ -12,6 +12,7 @@ mod links;
 mod options;
 mod single_instance;
 mod window_state;
+mod zoom;
 
 pub use capabilities::ShellCapabilities;
 pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
@@ -32,11 +33,19 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             dialogs::dialog_open_file,
             dialogs::dialog_save_file,
             dialogs::dialog_message,
+            zoom::zoom_get,
+            zoom::zoom_set,
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .on_window_ready(|window| {
             if let Some(states) = window.try_state::<window_state::WindowStates>() {
                 window_state::track(&window, &states);
+            }
+        })
+        .on_webview_ready(|webview| {
+            let saved = webview.try_state::<window_state::WindowStates>().and_then(|states| states.zoom(&webview.window()));
+            if let Some(factor) = saved {
+                let _ = zoom::apply(&webview, factor);
             }
         })
         .setup(move |app, _api| {
@@ -46,6 +55,7 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             if options.window_state {
                 app.manage(window_state::WindowStates::load(app));
             }
+            app.manage(zoom::Zooms::default());
             app.manage(options);
             Ok(())
         })
