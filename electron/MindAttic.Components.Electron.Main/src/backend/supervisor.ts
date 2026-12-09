@@ -2,8 +2,8 @@ import type { ChildProcess } from "node:child_process";
 import { backoffDelay, BridgeClient, DEFAULT_BACKOFF, type BackoffOptions } from "@mindattic/electron-bridge";
 import { loopbackEndpoint, type LoopbackTarget } from "@mindattic/electron-bridge/main";
 import { addSecret } from "../log/redact.js";
-import { findLiveBackend } from "./connectBackend.js";
-import { isProcessAlive, type Discovered } from "./discovery.js";
+import { findLiveBackend, probeBackend } from "./connectBackend.js";
+import { isProcessAlive, readDiscovery, type Discovered } from "./discovery.js";
 import { locateBackendExe, type LocateExeOptions } from "./locateExe.js";
 import { spawnBackend, type OutputStream } from "./spawnBackend.js";
 
@@ -51,6 +51,8 @@ export class BackendSupervisor {
   #restartTimer: ReturnType<typeof setTimeout> | undefined;
   #crashes: number[] = [];
   #stopping = false;
+  #launching = false;
+  #refreshing: Promise<void> | undefined;
 
   constructor(options: BackendOptions, log: BackendLog = consoleLog) {
     this.#options = options;
@@ -86,6 +88,53 @@ export class BackendSupervisor {
       this.#setState("down");
       throw error;
     }
+  }
+
+  /**
+   * Re-reads the discovery and token files and, when they name a live host other than the one held (another took
+   * over, or none is held), switches to it once its hello answers. The relay calls it before each connect, so a
+   * reconnect reaches the live host's port with its token.
+   */
+  refresh(): Promise<void> {
+    this.#refreshing ??= this.#refresh().finally(() => (this.#refreshing = undefined));
+    return this.#refreshing;
+  }
+
+  async #refresh(): Promise<void> {
+    if (this.#stopping || this.#launching) return;
+    const found = await readDiscovery(this.#options.appName, this.#options.discoveryFolder);
+    if (!found.ok || this.#holds(found)) return;
+    let hello;
+    try {
+      hello = await probeBackend(found, undefined, this.#options.role);
+    } catch (error) {
+      this.#log("info", `Not switching to pid ${found.discovery.pid}: hello failed: ${(error as Error).message}.`);
+      return;
+    }
+    if (this.#stopping || this.#launching || this.#holds(found)) return;
+    this.#log(
+      "info",
+      `Switching to ${hello.host} ${hello.hostVersion} (pid ${found.discovery.pid}), which the discovery file names.`,
+    );
+    clearTimeout(this.#restartTimer);
+    this.#adopt(found);
+    this.#setState("running");
+  }
+
+  #holds(found: Discovered): boolean {
+    const current = this.#current;
+    return (
+      current?.discovery.pid === found.discovery.pid &&
+      current.discovery.epoch === found.discovery.epoch &&
+      current.token === found.token
+    );
+  }
+
+  #adopt(found: Discovered): void {
+    addSecret(found.token);
+    this.#current = { discovery: found.discovery, token: found.token };
+    this.#child = undefined;
+    this.#watchPid(found.discovery.pid);
   }
 
   /** On quit: host.shutdown, then kill after the grace period; with outlivesUi, only lets go of it. */
@@ -131,6 +180,16 @@ export class BackendSupervisor {
   }
 
   async #launch(): Promise<void> {
+    this.#launching = true;
+    try {
+      await this.#find();
+    } finally {
+      this.#launching = false;
+    }
+    this.#setState("running");
+  }
+
+  async #find(): Promise<void> {
     const live = await findLiveBackend(this.#options.appName, {
       folder: this.#options.discoveryFolder,
       role: this.#options.role,
@@ -138,10 +197,7 @@ export class BackendSupervisor {
     });
     if (live) {
       this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${live.discovery.pid}).`);
-      addSecret(live.token);
-      this.#current = live;
-      this.#child = undefined;
-      this.#watchPid(live.discovery.pid);
+      this.#adopt(live);
     } else {
       const exe = locateBackendExe(this.#options);
       this.#log("info", `Starting ${exe}.`);
@@ -163,10 +219,13 @@ export class BackendSupervisor {
         "info",
         `${spawned.discovery.host} is listening on 127.0.0.1:${spawned.discovery.port} (pid ${spawned.discovery.pid}).`,
       );
-      if (this.#options.outlivesUi) this.#watchPid(spawned.discovery.pid);
-      else spawned.child.once("exit", (code, signal) => this.#exited(`${signal ?? `code ${code ?? "?"}`}`));
+      const pid = spawned.discovery.pid;
+      if (this.#options.outlivesUi) this.#watchPid(pid);
+      else
+        spawned.child.once("exit", (code, signal) => {
+          if (this.#current?.discovery.pid === pid) this.#exited(`${signal ?? `code ${code ?? "?"}`}`);
+        });
     }
-    this.#setState("running");
   }
 
   /** A backend that is not this process's child (reused, or detached to outlive the UI) is watched by pid. */

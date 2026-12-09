@@ -114,7 +114,14 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     const supervisor = new BackendSupervisor(backendOptions, logger.forCategory(category));
     supervisors[name] = supervisor;
     if (name === DEFAULT_BACKEND && resolved.bridgeEndpoint) relays.push({ name, endpoint: resolved.bridgeEndpoint });
-    else relays.push({ name, endpoint: loopbackEndpoint(supervisor.target), token: supervisor.token });
+    else {
+      const loopback = loopbackEndpoint(supervisor.target);
+      const endpoint: TransportFactory = async () => {
+        await supervisor.refresh();
+        return loopback();
+      };
+      relays.push({ name, endpoint, token: supervisor.token });
+    }
     supervisor.start().catch(() => undefined);
   }
   const backend = supervisors[DEFAULT_BACKEND];
