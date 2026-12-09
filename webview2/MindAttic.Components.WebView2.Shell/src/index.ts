@@ -5,3 +5,4 @@ export { zoom } from "./zoom.js";
 export { clipboard } from "./clipboard.js";
 export { notify, NOTIFICATION_CLOSED_EVENT, type NotificationClosed } from "./notify.js";
 export { window, MAXIMIZED_CHANGED_EVENT } from "./window.js";
+export { deepLinks, DEEP_LINK_EVENT } from "./deepLinks.js";

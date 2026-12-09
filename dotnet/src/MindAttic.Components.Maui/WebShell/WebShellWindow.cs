@@ -31,6 +31,7 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     private FrameworkElement? _mauiContent;
     private double _zoom = 1;
     private bool _maximized;
+    private string? _pendingLink;
 
     /// <summary>A window for <paramref name="options"/>' page; its WebView2 starts and the page loads once it is shown.</summary>
     public WebShellWindow(WebShellWindowOptions options)
@@ -112,6 +113,22 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 
     /// <inheritdoc />
     public void SetTitle(string title) => Title = title;
+
+    /// <summary>
+    /// Hands a link in <see cref="WebShellWindowOptions.DeepLinkScheme"/> to the page's onDeepLink (<see cref="WebShellHost.RouteDeepLink"/>),
+    /// holding it until the host is attached; false when it is not such a link.
+    /// </summary>
+    public bool RouteDeepLink(string? link)
+    {
+        if (Host is not null) return Host.RouteDeepLink(link);
+        if (_options.DeepLinkScheme is not { } scheme || DeepLinks.Parse(scheme, link) is null) return false;
+        _pendingLink = link;
+        return true;
+    }
+
+    /// <summary>Routes the first link in the deep-link scheme among a later launch's <paramref name="args"/>; false when there is none.</summary>
+    public bool RouteDeepLinks(IEnumerable<string> args) =>
+        _options.DeepLinkScheme is { } scheme && DeepLinks.Find(scheme, args) is { } link && RouteDeepLink(link.Url);
 
     private void OnPlatformWindow()
     {
@@ -219,8 +236,14 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
             AppUserModelId = _options.AppUserModelId,
             BrowserAcceleratorKeys = _options.BrowserAcceleratorKeys,
             DevTools = _options.DevTools,
+            DeepLinkScheme = _options.DeepLinkScheme,
         });
         HostAttached?.Invoke(this, Host);
+        if (_pendingLink is { } link)
+        {
+            _pendingLink = null;
+            Host.RouteDeepLink(link);
+        }
     }
 
     private void ApplyZoom(Microsoft.Web.WebView2.Core.CoreWebView2 core)

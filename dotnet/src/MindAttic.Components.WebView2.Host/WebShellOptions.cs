@@ -42,6 +42,13 @@ public sealed class WebShellOptions
     /// <summary>Whether dev tools can be opened. Default false; an app turns it on in its Debug build.</summary>
     public bool DevTools { get; init; }
 
+    /// <summary>
+    /// The app's own deep-link scheme (orchestrator for orchestrator://), as the Electron kit's createApp protocol: with
+    /// one, deepLinks is on, the first such link on the command line waits for the page's takeDeepLink and later ones
+    /// (<see cref="WebShellHost.RouteDeepLink"/>) reach its onDeepLink. Lower case, not a web or built-in scheme. Default none.
+    /// </summary>
+    public string? DeepLinkScheme { get; init; }
+
     /// <summary>Whether the page's document title is copied to the window's title as it changes, as Electron does. Default true.</summary>
     public bool SyncDocumentTitle { get; init; } = true;
 

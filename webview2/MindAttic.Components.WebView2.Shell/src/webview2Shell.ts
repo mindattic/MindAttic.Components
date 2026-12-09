@@ -1,6 +1,7 @@
 import type { AppInfo } from "@mindattic/electron-bridge";
 import { browserShell, type ShellApi, type ShellCapabilities, type ShellVersions } from "@mindattic/electron-react";
 import { request, webview } from "./channel.js";
+import { deepLinks } from "./deepLinks.js";
 import { dialog, pickFiles } from "./dialog.js";
 import { notify } from "./notify.js";
 import { window } from "./window.js";
@@ -85,7 +86,8 @@ export async function setWindowTitle(title: string): Promise<void> {
  * WebView2. The capability flags are read once from the host's shell_capabilities; files come through the native
  * dialogs with fileDialogs on (local paths) and `<input type="file">` without it, the frameless window is minimized,
  * maximized, closed and dragged through the host's window verbs, zoom through zoom_get and zoom_set, notifications
- * through notify, links leave through open_external and there is no second window.
+ * through notify, links leave through open_external, the app's own deep links come through deep_link_take and the
+ * deep-link event with deepLinks on, and there is no second window.
  */
 export async function webview2Shell(options: WebView2ShellOptions = {}): Promise<ShellApi> {
   const browser = browserShell();
@@ -99,6 +101,7 @@ export async function webview2Shell(options: WebView2ShellOptions = {}): Promise
     dialog: flags.fileDialogs ? dialog : undefined,
     pickFiles: flags.fileDialogs ? pickFiles : browser.pickFiles,
     zoom: flags.zoom ? zoom : undefined,
+    deepLinks: flags.deepLinks ? deepLinks : undefined,
     openExternal,
     appInfo,
     ...(flags.notifications ? { notify } : {}),

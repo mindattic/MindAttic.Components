@@ -34,6 +34,8 @@ public sealed class WebShellHost : IDisposable
     private readonly Dictionary<string, Func<WebShellStream, Task>> _streamHandlers = new(StringComparer.Ordinal);
     private readonly Dictionary<long, WebShellStream> _streams = [];
     private readonly CancellationTokenSource _disposed = new();
+    private DeepLink? _pendingLink;
+    private bool _pageTookLink;
 #if WINDOWS10_0_19041_0_OR_GREATER
     private readonly Notifications.Toasts? _toasts;
 #endif
@@ -45,6 +47,11 @@ public sealed class WebShellHost : IDisposable
         _ui = SynchronizationContext.Current;
         _uiThread = Environment.CurrentManagedThreadId;
         _appOrigin = options.DevServerUrl is { } dev ? new Uri(dev.GetLeftPart(UriPartial.Authority)) : new Uri($"https://{options.HostName}");
+        if (options.DeepLinkScheme is { } scheme)
+        {
+            DeepLinks.AssertScheme(scheme);
+            _pendingLink = DeepLinks.Find(scheme, Environment.GetCommandLineArgs().Skip(1));
+        }
 #if WINDOWS10_0_19041_0_OR_GREATER
         if (Notifications.Toasts.Available)
         {
@@ -133,6 +140,26 @@ public sealed class WebShellHost : IDisposable
         Send(new { mindattic = WebShellProtocol.Version, type = WebShellProtocol.Event, name, payload });
     }
 
+    /// <summary>
+    /// Hands <paramref name="raw"/> to the page's onDeepLink when it is a link in <see cref="WebShellOptions.DeepLinkScheme"/>,
+    /// as the Electron kit does for a second launch's link; until the page has taken its launch link (it is loading) the
+    /// link waits as the one takeDeepLink answers. Answers false for anything else, or without a scheme.
+    /// </summary>
+    public bool RouteDeepLink(string? raw)
+    {
+        if (_options.DeepLinkScheme is not { } scheme || DeepLinks.Parse(scheme, raw) is not { } link) return false;
+        OnUi(() =>
+        {
+            if (_pageTookLink) Emit(WebShellProtocol.DeepLinkEvent, link);
+            else _pendingLink = link;
+        });
+        return true;
+    }
+
+    /// <summary>Routes the first link in the app's scheme among a later launch's <paramref name="args"/>; false when there is none.</summary>
+    public bool RouteDeepLinks(IEnumerable<string> args) =>
+        _options.DeepLinkScheme is { } scheme && DeepLinks.Find(scheme, args) is { } link && RouteDeepLink(link.Url);
+
     /// <summary>Stops answering the page and closes its streams.</summary>
     public void Dispose()
     {
@@ -212,7 +239,7 @@ public sealed class WebShellHost : IDisposable
             windowControls = window is not null,
             nativeMenus = false,
             fileDialogs = true,
-            deepLinks = false,
+            deepLinks = _options.DeepLinkScheme is not null,
             globalShortcuts = false,
             notifications,
             zoom,
@@ -221,6 +248,13 @@ public sealed class WebShellHost : IDisposable
         });
         Kit(WebShellProtocol.AppInfo, _ => AppInfo());
         Kit(WebShellProtocol.OpenExternal, args => { OpenExternal(Text(args, "url")); return null; });
+        Kit(WebShellProtocol.DeepLinkTake, _ =>
+        {
+            var link = _pendingLink;
+            _pendingLink = null;
+            _pageTookLink = true;
+            return link;
+        });
 
         IWebShellWindow Window() => window ?? throw new WebShellRefusal("This host has no window controls.");
         Kit(WebShellProtocol.WindowMinimize, _ => { Window().Minimize(); return null; });
@@ -343,6 +377,8 @@ public sealed class WebShellHost : IDisposable
         if (IsAppUrl(e.Uri))
         {
             DropStreams();
+            // A new document has no listener until it takes its launch link again; links wait for it meanwhile.
+            _pageTookLink = false;
             return;
         }
         e.Cancel = true;

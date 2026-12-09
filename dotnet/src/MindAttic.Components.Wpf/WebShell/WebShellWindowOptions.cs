@@ -56,4 +56,7 @@ public sealed class WebShellWindowOptions
 
     /// <summary>Whether dev tools can be opened. Default false; an app turns it on in its Debug build.</summary>
     public bool DevTools { get; init; }
+
+    /// <summary>The app's own deep-link scheme (WebShellOptions.DeepLinkScheme): the page's takeDeepLink and onDeepLink get its links. Default none.</summary>
+    public string? DeepLinkScheme { get; init; }
 }

@@ -17,7 +17,8 @@ capability flags (`shell_capabilities`); each flag is off unless the host answer
 refuses or does not answer within `capabilitiesTimeoutMs` (default 5000). A member of `ShellApi` is present exactly
 when its flag is on, as in the Tauri shell: `window` with `windowControls`, `dialog` and the native `pickFiles` with
 `fileDialogs` (else `pickFiles` is the browser's `<input type="file">`), `zoom` with `zoom`, `notify` with
-`notifications`. There is no `openWindow`, menus, deep links or shortcuts yet. `openExternal` always goes to the host
+`notifications`, `deepLinks` (`takeDeepLink`, `onDeepLink`) with `deepLinks`. There is no `openWindow`, menus or
+shortcuts yet. `openExternal` always goes to the host
 and writes a refusal to the console. `appInfo` asks the host; `versions` come from the user agent (`chrome`, and
 `webview` as "WebView2 142.0.3595.53" from its `Edg/` part).
 
@@ -125,6 +126,7 @@ listens for are named below; an app may push its own under its own names.
 | `zoom_set` | `{ "factor" }` | the factor set, clamped to 0.25-5 |
 | `clipboard_read_text` | | the clipboard's text, empty when it has none |
 | `clipboard_write_text` | `{ "text" }` | null |
+| `deep_link_take` | | the `DeepLink` (`{ "url", "path", "query" }`) the app was launched with, once; then null, and later links come as `mindattic:deep-link` |
 
 `OpenFileOptions`, `SaveFileOptions` and `MessageBoxOptions` are `@mindattic/electron-bridge`'s: `title`,
 `defaultPath`, `filters` (`[{ "name", "extensions": ["md"] }]`), `multiple` and `directory`; `type`, `message`,
@@ -136,6 +138,7 @@ listens for are named below; an app may push its own under its own names.
 | --- | --- | --- |
 | `mindattic:maximized-changed` | boolean, whether the window is maximized | each time that changes, however it changed |
 | `mindattic:notification-closed` | `{ "id", "clicked" }` | a notification shown with an `id` was clicked (`clicked` true, after the host shows and focuses its window), dismissed or failed |
+| `mindattic:deep-link` | `{ "url", "path", "query" }`, `@mindattic/electron-bridge`'s `DeepLink` | a later launch handed over a link in the app's scheme, once the page has called `deep_link_take` (until then the host keeps it as the one `deep_link_take` answers) |
 
 ### App channels
 

@@ -11,7 +11,8 @@ namespace MindAttic.Components.Wpf.WebShell;
 /// <summary>
 /// One running copy of an app per user, as the Electron kit's single-instance lock: the first launch holds a named mutex
 /// and listens on a pipe; a later launch hands its command line and working folder to the first and should exit. The
-/// first restores and focuses its window, then runs the app's handler, on the UI thread it was acquired on.
+/// first restores and focuses its window, hands a WebShellWindow's page the first link in its deep-link scheme (onDeepLink),
+/// then runs the app's handler, on the UI thread it was acquired on.
 /// </summary>
 public sealed class WebShellSingleInstance : IDisposable
 {
@@ -85,7 +86,9 @@ public sealed class WebShellSingleInstance : IDisposable
                 var message = await JsonSerializer.DeserializeAsync<Message>(pipe, cancellationToken: _stop.Token).ConfigureAwait(false);
                 _ = _dispatcher.BeginInvoke(() =>
                 {
-                    _getWindow()?.Activate();
+                    var window = _getWindow();
+                    window?.Activate();
+                    if (window is WebShellWindow shell) shell.RouteDeepLinks(message?.Args ?? []);
                     _onSecondInstance?.Invoke(message?.Args ?? [], message?.WorkingDirectory ?? "");
                 });
             }

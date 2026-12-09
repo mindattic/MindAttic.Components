@@ -84,6 +84,12 @@ public static class WebShellProtocol
     /// <summary><c>{ title, body, id? }</c>: answers whether a notification was shown; with id, <see cref="NotificationClosedEvent"/> follows.</summary>
     public const string Notify = "notify";
 
+    /// <summary>Answers the deep link the app was launched with (<c>{ url, path, query }</c>) once, then null; null always without a scheme.</summary>
+    public const string DeepLinkTake = "deep_link_take";
+
+    /// <summary>Event: <c>{ url, path, query }</c>, a link in the app's scheme that a later launch handed over, once the page took the launch link.</summary>
+    public const string DeepLinkEvent = "mindattic:deep-link";
+
     /// <summary>Event: whether the window is maximized, each time that changes.</summary>
     public const string MaximizedChangedEvent = "mindattic:maximized-changed";
 
