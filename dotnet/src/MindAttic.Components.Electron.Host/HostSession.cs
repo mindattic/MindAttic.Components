@@ -34,6 +34,10 @@ public sealed class HostSession
     private long _pushGeneration;
     private int _pendingPushes;
     private int _closeSent;
+    private long _bytesReceived;
+    private long _bytesSent;
+    private long _messagesReceived;
+    private long _messagesSent;
 
     /// <summary>Creates a session over an accepted socket.</summary>
     public HostSession(
@@ -78,6 +82,24 @@ public sealed class HostSession
     /// when it declared none. Self-declared by a client that passed the token check.
     /// </summary>
     public string Role { get; private set; } = "";
+
+    /// <summary>
+    /// The UTF-8 payload bytes of every whole text message read from this client since the socket was accepted,
+    /// <c>session.hello</c> included. WebSocket framing, pings and pongs are not counted. Safe to read from any thread.
+    /// </summary>
+    public long BytesReceived => Interlocked.Read(ref _bytesReceived);
+
+    /// <summary>The UTF-8 payload bytes of every message written to this client. Safe to read from any thread.</summary>
+    public long BytesSent => Interlocked.Read(ref _bytesSent);
+
+    /// <summary>How many whole text messages were read from this client. Safe to read from any thread.</summary>
+    public long MessagesReceived => Interlocked.Read(ref _messagesReceived);
+
+    /// <summary>
+    /// How many messages (responses, notifications, state pushes) were written to this client; one still queued
+    /// or dropped by an overflow is not counted. Safe to read from any thread.
+    /// </summary>
+    public long MessagesSent => Interlocked.Read(ref _messagesSent);
 
     /// <summary>Cancelled when the session ends.</summary>
     public CancellationToken Closed => _closed.Token;
@@ -378,6 +400,8 @@ public sealed class HostSession
             message.Write(buffer, 0, result.Count);
             if (result.EndOfMessage)
             {
+                Interlocked.Add(ref _bytesReceived, message.Length);
+                Interlocked.Increment(ref _messagesReceived);
                 return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
             }
         }
@@ -400,7 +424,10 @@ public sealed class HostSession
 
                 if (item.Json is not null)
                 {
-                    await _socket.SendAsync(Encoding.UTF8.GetBytes(item.Json), WebSocketMessageType.Text, true, cancellationToken);
+                    var payload = Encoding.UTF8.GetBytes(item.Json);
+                    await _socket.SendAsync(payload, WebSocketMessageType.Text, true, cancellationToken);
+                    Interlocked.Add(ref _bytesSent, payload.Length);
+                    Interlocked.Increment(ref _messagesSent);
                 }
                 else if (item.CloseCode is { } code && _socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
                 {

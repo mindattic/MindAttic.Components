@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>MindAttic.Components.Electron.Host</PackageId>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
-    <Version>4.0.0</Version>
+    <Version>5.0.0</Version>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Description>The .NET backend side of the MindAttic Electron Bridge (docs/electron/PROTOCOL.md): one call,
