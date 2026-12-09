@@ -35,7 +35,11 @@ The kit for MAUI + Blazor Hybrid apps (feature M.COMP-T503). It is the Blazor co
 
 - No rule and no hex is written by hand. `wwwroot/mindattic.css` is generated from the Tokens package's CSS and the
   Electron React kit's CSS, and is committed (the pack runs from a `git archive`, which has no `node_modules` or
-  `dist`). It is served at `_content/MindAttic.Components.Maui/mindattic.css`.
+  `dist`). It is served at `_content/MindAttic.Components.Maui/mindattic.css`; an app links it in its host page.
+- `node dotnet/src/MindAttic.Components.Maui/tools/bundle-css.mjs` writes it: the Tokens package's `dist/all.css`
+  (palette, scale, every theme), then the React kit's CSS in its `scripts/bundle-css.mjs` order, and copies the
+  Outfit fonts to `wwwroot/fonts/`. **Rerun it after a Tokens or React CSS change** (build the Tokens package first)
+  and commit the result; a rerun with no change leaves git status clean.
 - JS a component needs (terminal, charts, markdown) is bundled from the same npm sources the Electron kit uses, also
   generated and committed, never rewritten.
 
