@@ -1,24 +1,83 @@
-// Says hello to a running Bridge host (the Electron.Host sample, MindAttic.Components.Electron.Host.Sample), calls
-// echo.say and prints its answer and the "said" event it raises, then makes a call the host refuses and prints the
-// code. The host's port is in its uihost.json and the token in its uihost.token, both under
-// %LOCALAPPDATA%\MindAttic\Echo.Sample.
+// Says hello to a Bridge host (the Electron.Host sample, MindAttic.Components.Electron.Host.Sample), calls echo.say and
+// prints its answer and the "said" event it raises, then makes a call the host refuses and prints the code.
+//
+// Given the host's port and token (its uihost.json and uihost.token under %LOCALAPPDATA%\MindAttic\Echo.Sample), it
+// connects to that host:
 //   dotnet run --project dotnet/samples/MindAttic.Components.Bridge.Client.Sample -- <port> <token>
+// Without them a BackendSupervisor finds the host: it reuses a running one, else starts the Electron.Host sample's exe
+// (its build beside this sample's, or --exe <path>). --watch <seconds> keeps it running that long and prints each
+// state change, so a killed host is seen restarting.
+//   dotnet run --project dotnet/samples/MindAttic.Components.Bridge.Client.Sample -- [--exe <path>] [--watch <seconds>]
 using System.Text.Json;
 using MindAttic.Components.Bridge.Client;
 
-if (args.Length != 2 || !int.TryParse(args[0], out var port))
+var clientOptions = new BridgeClientOptions { ClientName = "bridge-client-sample", Role = "sample" };
+
+if (args.Length == 2 && int.TryParse(args[0], out var port))
 {
-    Console.Error.WriteLine("usage: MindAttic.Components.Bridge.Client.Sample <port> <token>");
-    return 2;
+    var client = new BridgeClient(clientOptions);
+    await using (client)
+    {
+        PrintHello(await client.ConnectAsync(port, args[1]), client);
+        await DemoAsync(client);
+    }
+    return 0;
 }
 
-var client = new BridgeClient(new BridgeClientOptions { ClientName = "bridge-client-sample", Role = "sample" });
-await using (client)
+string? exe = null;
+var watch = TimeSpan.Zero;
+for (var i = 0; i < args.Length; i++)
 {
-    var hello = await client.ConnectAsync(port, args[1]);
+    if (args[i] == "--exe" && i + 1 < args.Length) exe = args[++i];
+    else if (args[i] == "--watch" && i + 1 < args.Length && int.TryParse(args[++i], out var seconds)) watch = TimeSpan.FromSeconds(seconds);
+    else
+    {
+        Console.Error.WriteLine("usage: MindAttic.Components.Bridge.Client.Sample <port> <token>");
+        Console.Error.WriteLine("       MindAttic.Components.Bridge.Client.Sample [--exe <path>] [--watch <seconds>]");
+        return 2;
+    }
+}
+
+const string echoHost = "MindAttic.Components.Electron.Host.Sample";
+var exeName = OperatingSystem.IsWindows() ? echoHost + ".exe" : echoHost;
+var backendOptions = new BackendOptions("Echo.Sample")
+{
+    ExeCandidates = exe is not null
+        ? [exe]
+        : [.. new[] { "Debug", "Release" }.Select(configuration => Path.Combine("..", "..", "..", "..", echoHost, "bin", configuration, "net10.0", exeName))],
+};
+
+var supervised = new BridgeClient(clientOptions);
+var supervisor = new BackendSupervisor(backendOptions, supervised);
+await using (supervisor)
+{
+    var running = new TaskCompletionSource<BackendState>(TaskCreationOptions.RunContinuationsAsynchronously);
+    supervisor.StateChanged += state =>
+    {
+        Console.WriteLine($"state: {state}{(supervisor.LastError is { } why && state != BackendState.Running ? $" ({why})" : "")}");
+        if (state == BackendState.Running && supervised.Hello is { } hello) PrintHello(hello, supervised);
+        if (state is BackendState.Running or BackendState.Down) running.TrySetResult(state);
+    };
+    supervisor.Start();
+
+    if (await running.Task.WaitAsync(TimeSpan.FromSeconds(60)) == BackendState.Down) return 1;
+    await DemoAsync(supervised);
+    if (watch > TimeSpan.Zero)
+    {
+        Console.WriteLine($"watching for {watch.TotalSeconds:0} s");
+        await Task.Delay(watch);
+    }
+}
+return 0;
+
+static void PrintHello(BridgeHello hello, BridgeClient client)
+{
     Console.WriteLine($"hello: {hello.Host} {hello.HostVersion}, protocol {hello.ProtocolVersion} (min {hello.MinProtocolVersion}), pid {hello.Pid}, session {hello.SessionId}, epoch {hello.Epoch}");
     Console.WriteLine($"capabilities: {string.Join(", ", client.Capabilities)}");
+}
 
+static async Task DemoAsync(BridgeClient client)
+{
     var said = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
     using (client.On("said", payload => said.TrySetResult(payload)))
     {
@@ -47,4 +106,3 @@ await using (client)
         Console.WriteLine($"echo.say with a 500 ms timeout: {e.Kind} {e.Message}");
     }
 }
-return 0;
