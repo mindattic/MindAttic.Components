@@ -42,13 +42,26 @@ host.RegisterStream("log.tail", async stream =>                                 
 
 ## Kit verbs
 
-`shell_capabilities` (`windowControls` with a `Window`, `zoom` with both zoom delegates, every other flag off for
-now), `app_info` (the entry assembly's name and informational version unless `AppName`/`AppVersion` say otherwise,
-platform `win32`), `open_external` (http or https with a host, or mailto; anything else is refused), `set_title`, the
-window verbs through `IWebShellWindow` (`window_minimize`, `window_toggle_maximize`, `window_close`,
-`window_is_maximized`, `window_start_drag`, and the `mindattic:maximized-changed` event from its `MaximizedChanged`),
-`zoom_get` and `zoom_set` (clamped to 0.25-5) and `clipboard_read_text` and `clipboard_write_text` (Win32, no UI
-framework). Dialogs and notifications are not answered yet (M.COMP-T644): their flags stay off.
+`shell_capabilities` (`windowControls` with a `Window`, `zoom` with both zoom delegates, `fileDialogs` always,
+`notifications` where toasts are shown, every other flag off for now), `app_info` (the entry assembly's name and
+informational version unless `AppName`/`AppVersion` say otherwise, platform `win32`), `open_external` (http or https
+with a host, or mailto; anything else is refused), `set_title`, the window verbs through `IWebShellWindow`
+(`window_minimize`, `window_toggle_maximize`, `window_close`, `window_is_maximized`, `window_start_drag`, and the
+`mindattic:maximized-changed` event from its `MaximizedChanged`; its `Handle` owns the dialogs and its `Activate` runs
+on a notification's click), `zoom_get` and `zoom_set` (clamped to 0.25-5) and `clipboard_read_text` and `clipboard_write_text` (Win32, no UI
+framework).
+
+- `dialog_open_file`, `dialog_save_file` and `dialog_message` (`fileDialogs` on): the Windows common item dialog
+  (`IFileOpenDialog`, `IFileSaveDialog`) with the page's title, filters, default path, `multiple` and `directory`
+  (folders), and a task dialog with the page's buttons, `type` icon, `defaultId` and `cancelId`, as the Tauri kit's
+  dialogs. Each runs on a thread of its own, modal to the window's `Handle`, so the window keeps painting; a cancelled
+  open answers `[]`, a cancelled save `null`, a closed message box its `cancelId` (else 0).
+- `notify` (`notifications` on in the library's `net10.0-windows10.0.19041.0` build; the `net10.0-windows` build
+  answers false and leaves the flag off): a Windows toast under `AppUserModelId` (default the entry assembly's name),
+  which is named for the current user in `HKCU\Software\Classes\AppUserModelId` with app_info's name as its
+  `DisplayName`, as the Tauri kit does. A click calls the window's `Activate()`, then, for a toast shown with an `id`,
+  pushes `mindattic:notification-closed` with `{ id, clicked: true }`; a dismissed or failed one sends `clicked: false`.
+  An app that wants toasts targets `net10.0-windows10.0.19041.0` or later.
 
 ## App verbs, events and streams
 

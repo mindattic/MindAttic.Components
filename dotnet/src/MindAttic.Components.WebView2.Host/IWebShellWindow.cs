@@ -6,6 +6,9 @@ namespace MindAttic.Components.WebView2.Host;
 /// </summary>
 public interface IWebShellWindow
 {
+    /// <summary>The window's Win32 handle (HWND), which owns the native dialogs the page opens; zero when it has none yet.</summary>
+    nint Handle { get; }
+
     /// <summary>Whether the window is maximized now.</summary>
     bool IsMaximized { get; }
 
@@ -17,6 +20,9 @@ public interface IWebShellWindow
 
     /// <summary>Maximizes the window, or restores it when it is maximized; answers whether it is maximized afterwards.</summary>
     bool ToggleMaximize();
+
+    /// <summary>Shows, restores and focuses the window, as a click on one of its notifications does.</summary>
+    void Activate();
 
     /// <summary>Asks the window to close, as its own close button would, so its closing handlers run.</summary>
     void Close();

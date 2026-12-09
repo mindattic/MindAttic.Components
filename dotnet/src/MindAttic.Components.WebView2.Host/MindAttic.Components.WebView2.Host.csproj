@@ -1,18 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The Windows 10 target adds toast notifications (WinRT); the plain one answers notify false. -->
+    <TargetFrameworks>net10.0-windows;net10.0-windows10.0.19041.0</TargetFrameworks>
     <PackageId>MindAttic.Components.WebView2.Host</PackageId>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <PackageProjectUrl>https://github.com/mindattic/MindAttic.Components</PackageProjectUrl>
     <RepositoryUrl>https://github.com/mindattic/MindAttic.Components</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>webview2;desktop;shell;mindattic</PackageTags>
     <Description>The .NET side of @mindattic/webview2-shell: WebShellHost.Attach(CoreWebView2, options) serves a page
       bundle from a WebView2 virtual host with desktop-app settings, sends navigation off that host to the default
-      browser, and answers the page's shell messages (capabilities, app info, open_external, zoom, clipboard and the
-      window verbs of an IWebShellWindow the UI kit supplies). An app adds its own verbs with Register and its own
+      browser, and answers the page's shell messages (capabilities, app info, open_external, zoom, clipboard, native file
+      and message dialogs, Windows notifications and the window verbs of an IWebShellWindow the UI kit supplies). An app adds its own verbs with Register and its own
       named streams, acknowledged frame by frame, with RegisterStream.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>

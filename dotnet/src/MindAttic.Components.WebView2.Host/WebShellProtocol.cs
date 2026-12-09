@@ -72,6 +72,21 @@ public static class WebShellProtocol
     /// <summary><c>{ text }</c>: puts text on the clipboard.</summary>
     public const string ClipboardWriteText = "clipboard_write_text";
 
+    /// <summary><c>{ options: OpenFileOptions }</c>: answers the chosen paths, empty when cancelled; <c>options.directory</c> picks folders.</summary>
+    public const string DialogOpenFile = "dialog_open_file";
+
+    /// <summary><c>{ options: SaveFileOptions }</c>: answers the chosen path, null when cancelled.</summary>
+    public const string DialogSaveFile = "dialog_save_file";
+
+    /// <summary><c>{ options: MessageBoxOptions }</c>: answers the index of the button pressed.</summary>
+    public const string DialogMessage = "dialog_message";
+
+    /// <summary><c>{ title, body, id? }</c>: answers whether a notification was shown; with id, <see cref="NotificationClosedEvent"/> follows.</summary>
+    public const string Notify = "notify";
+
     /// <summary>Event: whether the window is maximized, each time that changes.</summary>
     public const string MaximizedChangedEvent = "mindattic:maximized-changed";
+
+    /// <summary>Event: <c>{ id, clicked }</c> once a notification shown with an id is clicked (after the window is focused), dismissed or failed.</summary>
+    public const string NotificationClosedEvent = "mindattic:notification-closed";
 }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
+using MindAttic.Components.WebView2.Host.Dialogs;
 using Microsoft.Web.WebView2.Core;
 
 namespace MindAttic.Components.WebView2.Host;
@@ -28,11 +29,14 @@ public sealed class WebShellHost : IDisposable
     private readonly SynchronizationContext? _ui;
     private readonly int _uiThread;
     private readonly Uri _appOrigin;
-    private readonly Dictionary<string, Func<JsonElement?, object?>> _kitVerbs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<JsonElement?, Task<object?>>> _kitVerbs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Func<JsonElement?, CancellationToken, Task<object?>>> _appVerbs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Func<WebShellStream, Task>> _streamHandlers = new(StringComparer.Ordinal);
     private readonly Dictionary<long, WebShellStream> _streams = [];
     private readonly CancellationTokenSource _disposed = new();
+#if WINDOWS10_0_19041_0_OR_GREATER
+    private readonly Notifications.Toasts? _toasts;
+#endif
 
     private WebShellHost(CoreWebView2 core, WebShellOptions options)
     {
@@ -41,6 +45,13 @@ public sealed class WebShellHost : IDisposable
         _ui = SynchronizationContext.Current;
         _uiThread = Environment.CurrentManagedThreadId;
         _appOrigin = options.DevServerUrl is { } dev ? new Uri(dev.GetLeftPart(UriPartial.Authority)) : new Uri($"https://{options.HostName}");
+#if WINDOWS10_0_19041_0_OR_GREATER
+        if (Notifications.Toasts.Available)
+        {
+            var name = AppName();
+            _toasts = new Notifications.Toasts(options.AppUserModelId ?? name, name, OnNotificationClosed);
+        }
+#endif
     }
 
     /// <summary>
@@ -139,14 +150,15 @@ public sealed class WebShellHost : IDisposable
         else _ui.Post(_ => Post(json), null);
     }
 
-    internal void Forget(WebShellStream stream, long id)
+    internal void Forget(WebShellStream stream, long id) => OnUi(() =>
     {
-        void Remove()
-        {
-            if (_streams.TryGetValue(id, out var held) && ReferenceEquals(held, stream)) _streams.Remove(id);
-        }
-        if (Environment.CurrentManagedThreadId == _uiThread || _ui is null) Remove();
-        else _ui.Post(_ => Remove(), null);
+        if (_streams.TryGetValue(id, out var held) && ReferenceEquals(held, stream)) _streams.Remove(id);
+    });
+
+    private void OnUi(Action action)
+    {
+        if (Environment.CurrentManagedThreadId == _uiThread || _ui is null) action();
+        else _ui.Post(_ => action(), null);
     }
 
     private void DropStreams()
@@ -181,19 +193,24 @@ public sealed class WebShellHost : IDisposable
 
     private void RegisterKitVerbs()
     {
-        void Kit(string verb, Func<JsonElement?, object?> handler) => _kitVerbs[verb] = handler;
+        void Kit(string verb, Func<JsonElement?, object?> handler) => _kitVerbs[verb] = args => Task.FromResult(handler(args));
+        void KitAsync(string verb, Func<JsonElement?, Task<object?>> handler) => _kitVerbs[verb] = handler;
 
         var window = _options.Window;
         bool zoom = _options.GetZoomFactor is not null && _options.SetZoomFactor is not null;
+        bool notifications = false;
+#if WINDOWS10_0_19041_0_OR_GREATER
+        notifications = _toasts is not null;
+#endif
 
         Kit(WebShellProtocol.ShellCapabilities, _ => new
         {
             windowControls = window is not null,
             nativeMenus = false,
-            fileDialogs = false,
+            fileDialogs = true,
             deepLinks = false,
             globalShortcuts = false,
-            notifications = false,
+            notifications,
             zoom,
             secondaryWindows = false,
             droppedFilePaths = false,
@@ -222,7 +239,57 @@ public sealed class WebShellHost : IDisposable
 
         Kit(WebShellProtocol.ClipboardReadText, _ => Clipboard.ReadText() ?? "");
         Kit(WebShellProtocol.ClipboardWriteText, args => { Clipboard.WriteText(Text(args, "text")); return null; });
+
+        nint Owner() => window?.Handle ?? 0;
+        KitAsync(WebShellProtocol.DialogOpenFile, async args =>
+        {
+            var (owner, options) = (Owner(), DialogOptions<OpenFileOptions>(args, required: false));
+            return await NativeDialogs.OnOwnThread(() => NativeDialogs.OpenFile(owner, options));
+        });
+        KitAsync(WebShellProtocol.DialogSaveFile, async args =>
+        {
+            var (owner, options) = (Owner(), DialogOptions<SaveFileOptions>(args, required: false));
+            return await NativeDialogs.OnOwnThread(() => NativeDialogs.SaveFile(owner, options));
+        });
+        KitAsync(WebShellProtocol.DialogMessage, async args =>
+        {
+            var (owner, options) = (Owner(), DialogOptions<MessageBoxOptions>(args, required: true));
+            return await NativeDialogs.OnOwnThread(() => NativeDialogs.Message(owner, options));
+        });
+
+        Kit(WebShellProtocol.Notify, args =>
+        {
+            var title = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString()! : "";
+            if (title.Length == 0) throw new WebShellRefusal("notify: title must be text.");
+#if WINDOWS10_0_19041_0_OR_GREATER
+            return _toasts?.Show(title, OptionalText(args, "body") ?? "", OptionalText(args, "id")) ?? false;
+#else
+            return false;
+#endif
+        });
     }
+
+    /// <summary>A dialog verb's <c>options</c>, the defaults when the page sent none unless <paramref name="required"/>.</summary>
+    private static T DialogOptions<T>(JsonElement? args, bool required) where T : new()
+    {
+        if (args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("options", out var options) && options.ValueKind == JsonValueKind.Object)
+        {
+            try { return options.Deserialize<T>(Json) ?? new T(); }
+            catch (JsonException error) { throw new WebShellRefusal($"options: {error.Message}"); }
+        }
+        return required ? throw new WebShellRefusal("options must be an object.") : new T();
+    }
+
+    private static string? OptionalText(JsonElement? args, string name) =>
+        args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>A notification went away: a click shows and focuses the window first; one shown with an id tells the page.</summary>
+    private void OnNotificationClosed(string? id, bool clicked) => OnUi(() =>
+    {
+        if (_disposed.IsCancellationRequested) return;
+        if (clicked) _options.Window?.Activate();
+        if (id is not null) Emit(WebShellProtocol.NotificationClosedEvent, new { id, clicked });
+    });
 
     private object AppInfo()
     {
@@ -231,8 +298,10 @@ public sealed class WebShellHost : IDisposable
             ?? entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
             ?? entry?.GetName().Version?.ToString()
             ?? "0.0.0";
-        return new { name = _options.AppName ?? entry?.GetName().Name ?? "app", version, platform = "win32" };
+        return new { name = AppName(), version, platform = "win32" };
     }
+
+    private string AppName() => _options.AppName ?? Assembly.GetEntryAssembly()?.GetName().Name ?? "app";
 
     private static string Text(JsonElement? args, string name) =>
         args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
@@ -341,7 +410,7 @@ public sealed class WebShellHost : IDisposable
         object? value;
         try
         {
-            if (_kitVerbs.TryGetValue(verb, out var kit)) value = kit(args);
+            if (_kitVerbs.TryGetValue(verb, out var kit)) value = await kit(args);
             else if (verb.StartsWith(WebShellProtocol.AppVerbPrefix, StringComparison.Ordinal)
                      && _appVerbs.TryGetValue(verb[WebShellProtocol.AppVerbPrefix.Length..], out var app)) value = await app(args, _disposed.Token);
             else throw new WebShellRefusal($"Unknown verb {verb}.");

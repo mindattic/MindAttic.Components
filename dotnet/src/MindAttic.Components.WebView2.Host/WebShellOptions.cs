@@ -30,6 +30,12 @@ public sealed class WebShellOptions
     /// <summary>The version app_info answers. Default: the entry assembly's informational version without its build metadata.</summary>
     public string? AppVersion { get; init; }
 
+    /// <summary>
+    /// The AppUserModelId notify's toasts are shown under, registered for the current user with app_info's name as its
+    /// display name. Default: the entry assembly's name.
+    /// </summary>
+    public string? AppUserModelId { get; init; }
+
     /// <summary>Whether the browser's own accelerator keys (F5, Ctrl+R, Ctrl+F, Ctrl+P, F12 and the like) work. Default false.</summary>
     public bool BrowserAcceleratorKeys { get; init; }
 
