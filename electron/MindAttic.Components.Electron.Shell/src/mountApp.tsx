@@ -51,8 +51,8 @@ export interface ShellOptions {
   /** Route Main's deep links to pages. Default true. */
   readonly deepLinks?: boolean;
   /**
-   * AppFrame's options and slots (sidebarFooter, titleBarCenter, statusBarStart, statusBarEnd, menu, actions, notFound,
-   * persistKey), so an app fills the frame without rendering ShellRoot and AppFrame itself. Ignored with `children`.
+   * AppFrame's options and slots (title, sidebarFooter, titleBarCenter, statusBarStart, statusBarEnd, menu, actions,
+   * notFound, persistKey), so an app fills the frame without rendering ShellRoot and AppFrame itself. Ignored with `children`.
    */
   readonly frame?: AppFrameProps;
 }

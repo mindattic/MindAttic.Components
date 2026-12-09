@@ -15,6 +15,8 @@ import { SidebarNav } from "./SidebarNav.js";
 import { StatusItems } from "./StatusItems.js";
 
 export interface AppFrameProps {
+  /** The TitleBar's title, e.g. one that follows the app's version. Default: the app's title. */
+  readonly title?: ReactNode;
   /** The TitleBar's menu slot. Default: the app menu contributions (TitleBarMenu), also sent to Main as native menus. */
   readonly menu?: ReactNode;
   /** The TitleBar's actions slot, before the caption buttons. */
@@ -142,6 +144,7 @@ function Areas({ sidebarFooter, notFound, statusBarStart, statusBarEnd, persistK
  * DialogHost and ToastHost are mounted once by ShellRoot around it.
  */
 export function AppFrame({
+  title,
   menu,
   actions,
   titleBarCenter,
@@ -151,10 +154,11 @@ export function AppFrame({
   notFound,
   persistKey = "ma-shell",
 }: AppFrameProps) {
-  const { title, icon, registry } = useShell();
+  const app = useShell();
+  const { icon, registry } = app;
   return (
     <div className="ma-shell">
-      <TitleBar title={title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions}>
+      <TitleBar title={title ?? app.title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions}>
         {titleBarCenter !== undefined && (
           <div className="ma-shell__titlebar-center ma-titlebar__no-drag">{titleBarCenter}</div>
         )}
