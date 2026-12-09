@@ -93,12 +93,16 @@ function scopeSelector(scope) {
   return `[data-panel="${CSS.escape(scope.slice("panel:".length))}"]`;
 }
 function bindShortcuts(target, method, bindings) {
-  const bound = bindings.map((binding) => ({ ...binding, combo: parseShortcut(toShortcut(binding.accelerator)), selector: scopeSelector(binding.scope) }));
+  const bound = bindings.map((binding) => {
+    const combo = parseShortcut(toShortcut(binding.accelerator));
+    const inInputs = binding.allowInInputs || combo.ctrl || combo.meta || combo.alt;
+    return { ...binding, combo, inInputs, selector: scopeSelector(binding.scope) };
+  });
   const onKeyDown = (event) => {
     if (event.defaultPrevented || event.isComposing) return;
     const typing = isTextInput(event.target);
     const binding = bound.find(
-      (candidate) => (candidate.allowInInputs || !typing) && matchesShortcut(event, candidate.combo) && (!candidate.selector || event.target instanceof Element && event.target.closest(candidate.selector))
+      (candidate) => (candidate.inInputs || !typing) && matchesShortcut(event, candidate.combo) && (!candidate.selector || event.target instanceof Element && event.target.closest(candidate.selector))
     );
     if (!binding) return;
     event.preventDefault();

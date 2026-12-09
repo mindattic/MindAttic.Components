@@ -21,7 +21,7 @@ public sealed record MaCommand : MaContribution
     /// <summary>Where the accelerator fires: "global" (the window), "page" (focus in the page area) or "panel:&lt;id&gt;". Default "global".</summary>
     public string Scope { get; init; } = "global";
 
-    /// <summary>Let the accelerator fire while a text field has focus. Default false.</summary>
+    /// <summary>Let a plain key fire while a text field has focus; a chord with Ctrl, Cmd or Alt always does. Default false.</summary>
     public bool AllowInInputs { get; init; }
 
     /// <summary>What the command does.</summary>

@@ -84,17 +84,22 @@ function scopeSelector(scope: string): string | undefined {
 }
 
 /**
- * Calls <method>(commandId) on <target> when a binding's key is pressed in its scope, until disposed. A key does not
- * fire while a text field has focus unless its binding allows it. The first binding that matches takes the key.
+ * Calls <method>(commandId) on <target> when a binding's key is pressed in its scope, until disposed. While a text field
+ * has focus a key fires only if it is a chord with Ctrl, Cmd or Alt (as CommandsProvider passes allowInInputs) or its
+ * binding allows it. The first binding that matches takes the key.
  */
 export function bindShortcuts(target: DotNetObject, method: string, bindings: readonly Binding[]): Listener {
-  const bound = bindings.map((binding) => ({ ...binding, combo: parseShortcut(toShortcut(binding.accelerator)), selector: scopeSelector(binding.scope) }));
+  const bound = bindings.map((binding) => {
+    const combo = parseShortcut(toShortcut(binding.accelerator));
+    const inInputs = binding.allowInInputs || combo.ctrl || combo.meta || combo.alt;
+    return { ...binding, combo, inInputs, selector: scopeSelector(binding.scope) };
+  });
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing) return;
     const typing = isTextInput(event.target);
     const binding = bound.find(
       (candidate) =>
-        (candidate.allowInInputs || !typing) &&
+        (candidate.inInputs || !typing) &&
         matchesShortcut(event, candidate.combo) &&
         (!candidate.selector || (event.target instanceof Element && event.target.closest(candidate.selector))),
     );

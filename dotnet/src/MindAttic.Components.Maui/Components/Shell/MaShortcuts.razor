@@ -4,8 +4,8 @@
 @inject IJSRuntime JS
 
 @* Binds the registry's keys in the web view, as CommandsProvider in the Electron Shell: a key pressed in its scope runs
-   its command through the registry (a disabled one is refused, a When of false does nothing). A key does not fire
-   while a text field has focus unless its command allows it. Renders nothing; MaShell mounts one. *@
+   its command through the registry (a disabled one is refused, a When of false does nothing). While a text field
+   has focus only a chord with Ctrl, Cmd or Alt fires, or a key whose command allows it. Renders nothing; MaShell mounts one. *@
 
 @code {
     private MaJsModule? module;
