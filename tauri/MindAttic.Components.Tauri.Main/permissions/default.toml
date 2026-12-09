@@ -1,3 +1,3 @@
 [default]
-description = "What the kit's page reads from every shell (its capabilities and the app's name, version and platform) and opening an http or https address in the default browser."
-permissions = ["allow-shell-capabilities", "allow-app-info", "allow-open-external"]
+description = "What the kit's page reads from every shell (its capabilities and the app's name, version and platform), opening an http or https address in the default browser, and the native open, save and message dialogs."
+permissions = ["allow-shell-capabilities", "allow-app-info", "allow-open-external", "allow-dialog-open-file", "allow-dialog-save-file", "allow-dialog-message"]

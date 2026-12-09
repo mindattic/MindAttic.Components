@@ -7,10 +7,12 @@
 use tauri::{plugin::TauriPlugin, Manager, Wry};
 
 mod capabilities;
+mod dialogs;
 mod links;
 mod options;
 
 pub use capabilities::ShellCapabilities;
+pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
 pub use links::NOT_A_WEB_ADDRESS;
 pub use options::{AppInfo, Options};
 
@@ -20,7 +22,14 @@ pub const PLUGIN: &str = "mindattic";
 /// The kit as a Tauri plugin, for an app that makes its own `tauri::Builder`.
 pub fn plugin(options: Options) -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new(PLUGIN)
-        .invoke_handler(tauri::generate_handler![capabilities::shell_capabilities, options::app_info, links::open_external])
+        .invoke_handler(tauri::generate_handler![
+            capabilities::shell_capabilities,
+            options::app_info,
+            links::open_external,
+            dialogs::dialog_open_file,
+            dialogs::dialog_save_file,
+            dialogs::dialog_message,
+        ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .setup(move |app, _api| {
             app.manage(options);
