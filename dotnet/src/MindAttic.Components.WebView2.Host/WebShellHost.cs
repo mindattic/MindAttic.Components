@@ -1,0 +1,383 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+
+namespace MindAttic.Components.WebView2.Host;
+
+/// <summary>
+/// Answers @mindattic/webview2-shell for one CoreWebView2: serves the bundle from a virtual host, keeps the page on the
+/// app's origin, and dispatches the page's requests to the kit verbs and to the verbs and streams the app registers.
+/// Attach, Register and RegisterStream on the UI thread the CoreWebView2 belongs to; Emit and stream sends work from any.
+/// </summary>
+public sealed class WebShellHost : IDisposable
+{
+    /// <summary>The refusal open_external answers for anything but an http, https or mailto address.</summary>
+    public const string NotAnOpenableAddress = "Only an http, https or mailto address can be opened.";
+
+    private const double MinZoom = 0.25;
+    private const double MaxZoom = 5.0;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    private readonly CoreWebView2 _core;
+    private readonly WebShellOptions _options;
+    private readonly SynchronizationContext? _ui;
+    private readonly int _uiThread;
+    private readonly Uri _appOrigin;
+    private readonly Dictionary<string, Func<JsonElement?, object?>> _kitVerbs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<JsonElement?, CancellationToken, Task<object?>>> _appVerbs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Func<WebShellStream, Task>> _streamHandlers = new(StringComparer.Ordinal);
+    private readonly Dictionary<long, WebShellStream> _streams = [];
+    private readonly CancellationTokenSource _disposed = new();
+
+    private WebShellHost(CoreWebView2 core, WebShellOptions options)
+    {
+        _core = core;
+        _options = options;
+        _ui = SynchronizationContext.Current;
+        _uiThread = Environment.CurrentManagedThreadId;
+        _appOrigin = options.DevServerUrl is { } dev ? new Uri(dev.GetLeftPart(UriPartial.Authority)) : new Uri($"https://{options.HostName}");
+    }
+
+    /// <summary>
+    /// Sets <paramref name="core"/> up as a desktop app's page and opens the bundle (or the dev server): the bundle
+    /// folder is mapped to https://HostName/, the default context menu, status bar, autofill, swipe navigation and
+    /// (unless asked for) the browser's accelerator keys and dev tools are off, a link or navigation off the app's
+    /// origin goes to the default browser instead, and the page's shell messages are answered.
+    /// </summary>
+    public static WebShellHost Attach(CoreWebView2 core, WebShellOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(core);
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.DevServerUrl is null && string.IsNullOrWhiteSpace(options.BundleFolder))
+            throw new ArgumentException("BundleFolder is required unless DevServerUrl is set.", nameof(options));
+
+        var host = new WebShellHost(core, options);
+        host.Configure();
+        host.RegisterKitVerbs();
+        core.WebMessageReceived += host.OnWebMessage;
+        core.NavigationStarting += host.OnNavigationStarting;
+        core.NewWindowRequested += host.OnNewWindowRequested;
+        if (options.SyncDocumentTitle && options.Window is not null) core.DocumentTitleChanged += host.OnDocumentTitleChanged;
+        if (options.Window is not null) options.Window.MaximizedChanged += host.OnMaximizedChanged;
+        core.Navigate(options.DevServerUrl?.ToString() ?? $"https://{options.HostName}/{options.StartPath.TrimStart('/')}");
+        return host;
+    }
+
+    /// <summary>
+    /// A WebView2 environment for the UI kit to initialize its control with, with Chromium's remote debugging on
+    /// <paramref name="remoteDebuggingPort"/> when one is given (an app passes one in its Debug build).
+    /// </summary>
+    public static Task<CoreWebView2Environment> CreateEnvironmentAsync(string? userDataFolder = null, int? remoteDebuggingPort = null)
+    {
+        var environmentOptions = new CoreWebView2EnvironmentOptions();
+        if (remoteDebuggingPort is { } port) environmentOptions.AdditionalBrowserArguments = $"--remote-debugging-port={port}";
+        return CoreWebView2Environment.CreateAsync(null, userDataFolder, environmentOptions);
+    }
+
+    /// <summary>The origin the page is served from (https://HostName, or the dev server's).</summary>
+    public Uri AppOrigin => _appOrigin;
+
+    /// <summary>
+    /// Adds an app verb, which the page calls as <c>app:</c><paramref name="verb"/> (invokeApp(verb, args)); the
+    /// handler's result is the reply's value and anything it throws is the refusal.
+    /// </summary>
+    public void Register(string verb, Func<JsonElement?, CancellationToken, Task<object?>> handler)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(verb);
+        ArgumentNullException.ThrowIfNull(handler);
+        if (!_appVerbs.TryAdd(verb, handler)) throw new ArgumentException($"{verb} is already registered.", nameof(verb));
+    }
+
+    /// <summary>Adds a synchronous app verb.</summary>
+    public void Register(string verb, Func<JsonElement?, object?> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Register(verb, (args, _) => Task.FromResult(handler(args)));
+    }
+
+    /// <summary>
+    /// Adds a named stream the page can open (openStream(name, args, onData)). <paramref name="onOpen"/> runs once per
+    /// open, after the reply; when it returns the stream ends, or fails with what it threw, unless it is over already.
+    /// </summary>
+    public void RegisterStream(string name, Func<WebShellStream, Task> onOpen)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(onOpen);
+        if (!_streamHandlers.TryAdd(name, onOpen)) throw new ArgumentException($"Stream {name} is already registered.", nameof(name));
+    }
+
+    /// <summary>Pushes an event to the page's listeners of <paramref name="name"/>.</summary>
+    public void Emit(string name, object? payload = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Send(new { mindattic = WebShellProtocol.Version, type = WebShellProtocol.Event, name, payload });
+    }
+
+    /// <summary>Stops answering the page and closes its streams.</summary>
+    public void Dispose()
+    {
+        if (_disposed.IsCancellationRequested) return;
+        _disposed.Cancel();
+        _core.WebMessageReceived -= OnWebMessage;
+        _core.NavigationStarting -= OnNavigationStarting;
+        _core.NewWindowRequested -= OnNewWindowRequested;
+        _core.DocumentTitleChanged -= OnDocumentTitleChanged;
+        if (_options.Window is not null) _options.Window.MaximizedChanged -= OnMaximizedChanged;
+        DropStreams();
+    }
+
+    internal void Send(object message)
+    {
+        if (_disposed.IsCancellationRequested) return;
+        var json = JsonSerializer.Serialize(message, Json);
+        if (Environment.CurrentManagedThreadId == _uiThread || _ui is null) Post(json);
+        else _ui.Post(_ => Post(json), null);
+    }
+
+    internal void Forget(WebShellStream stream, long id)
+    {
+        void Remove()
+        {
+            if (_streams.TryGetValue(id, out var held) && ReferenceEquals(held, stream)) _streams.Remove(id);
+        }
+        if (Environment.CurrentManagedThreadId == _uiThread || _ui is null) Remove();
+        else _ui.Post(_ => Remove(), null);
+    }
+
+    private void DropStreams()
+    {
+        foreach (var stream in _streams.Values.ToList()) stream.Drop();
+    }
+
+    private void Post(string json)
+    {
+        if (_disposed.IsCancellationRequested) return;
+        try { _core.PostWebMessageAsJson(json); }
+        catch (InvalidOperationException) { /* The CoreWebView2 is gone; nothing is listening. */ }
+        catch (System.Runtime.InteropServices.COMException) { /* Same, reported by the runtime. */ }
+    }
+
+    private void Configure()
+    {
+        if (_options.DevServerUrl is null)
+            _core.SetVirtualHostNameToFolderMapping(_options.HostName, Path.GetFullPath(_options.BundleFolder!), CoreWebView2HostResourceAccessKind.Deny);
+
+        var settings = _core.Settings;
+        settings.AreDefaultContextMenusEnabled = false;
+        settings.IsStatusBarEnabled = false;
+        settings.AreBrowserAcceleratorKeysEnabled = _options.BrowserAcceleratorKeys;
+        settings.AreDevToolsEnabled = _options.DevTools;
+        settings.IsGeneralAutofillEnabled = false;
+        settings.IsPasswordAutosaveEnabled = false;
+        settings.IsSwipeNavigationEnabled = false;
+        settings.AreHostObjectsAllowed = false;
+        settings.IsWebMessageEnabled = true;
+    }
+
+    private void RegisterKitVerbs()
+    {
+        void Kit(string verb, Func<JsonElement?, object?> handler) => _kitVerbs[verb] = handler;
+
+        var window = _options.Window;
+        bool zoom = _options.GetZoomFactor is not null && _options.SetZoomFactor is not null;
+
+        Kit(WebShellProtocol.ShellCapabilities, _ => new
+        {
+            windowControls = window is not null,
+            nativeMenus = false,
+            fileDialogs = false,
+            deepLinks = false,
+            globalShortcuts = false,
+            notifications = false,
+            zoom,
+            secondaryWindows = false,
+            droppedFilePaths = false,
+        });
+        Kit(WebShellProtocol.AppInfo, _ => AppInfo());
+        Kit(WebShellProtocol.OpenExternal, args => { OpenExternal(Text(args, "url")); return null; });
+
+        IWebShellWindow Window() => window ?? throw new WebShellRefusal("This host has no window controls.");
+        Kit(WebShellProtocol.WindowMinimize, _ => { Window().Minimize(); return null; });
+        Kit(WebShellProtocol.WindowToggleMaximize, _ => Window().ToggleMaximize());
+        Kit(WebShellProtocol.WindowClose, _ => { Window().Close(); return null; });
+        Kit(WebShellProtocol.WindowIsMaximized, _ => window?.IsMaximized ?? false);
+        Kit(WebShellProtocol.WindowStartDrag, _ => { Window().StartDrag(); return null; });
+        Kit(WebShellProtocol.SetTitle, args => { Window().SetTitle(Text(args, "title")); return null; });
+
+        Kit(WebShellProtocol.ZoomGet, _ => zoom ? _options.GetZoomFactor!() : 1.0);
+        Kit(WebShellProtocol.ZoomSet, args =>
+        {
+            if (!zoom) throw new WebShellRefusal("This host has no zoom.");
+            var factor = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("factor", out var f) && f.ValueKind == JsonValueKind.Number ? f.GetDouble() : double.NaN;
+            if (!double.IsFinite(factor)) throw new WebShellRefusal("setZoom: factor must be a number.");
+            factor = Math.Clamp(factor, MinZoom, MaxZoom);
+            _options.SetZoomFactor!(factor);
+            return factor;
+        });
+
+        Kit(WebShellProtocol.ClipboardReadText, _ => Clipboard.ReadText() ?? "");
+        Kit(WebShellProtocol.ClipboardWriteText, args => { Clipboard.WriteText(Text(args, "text")); return null; });
+    }
+
+    private object AppInfo()
+    {
+        var entry = Assembly.GetEntryAssembly();
+        var version = _options.AppVersion
+            ?? entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+            ?? entry?.GetName().Version?.ToString()
+            ?? "0.0.0";
+        return new { name = _options.AppName ?? entry?.GetName().Name ?? "app", version, platform = "win32" };
+    }
+
+    private static string Text(JsonElement? args, string name) =>
+        args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()!
+            : throw new WebShellRefusal($"{name} must be a string.");
+
+    /// <summary>Hands an http, https or mailto address to its default handler; refuses anything else.</summary>
+    private static void OpenExternal(string raw)
+    {
+        if (!Openable(raw, out var address)) throw new WebShellRefusal(NotAnOpenableAddress);
+        try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            throw new WebShellRefusal(error.Message);
+        }
+    }
+
+    private static bool Openable(string raw, out string address)
+    {
+        address = "";
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri)) return false;
+        var web = (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && !string.IsNullOrEmpty(uri.Host);
+        if (!web && uri.Scheme != Uri.UriSchemeMailto) return false;
+        address = uri.AbsoluteUri;
+        return true;
+    }
+
+    private bool IsAppUrl(string raw) =>
+        Uri.TryCreate(raw, UriKind.Absolute, out var uri)
+        && (uri.Scheme == _appOrigin.Scheme && string.Equals(uri.Authority, _appOrigin.Authority, StringComparison.OrdinalIgnoreCase)
+            || uri.Scheme == "about" || uri.Scheme == "data" || uri.Scheme == "blob");
+
+    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (IsAppUrl(e.Uri))
+        {
+            DropStreams();
+            return;
+        }
+        e.Cancel = true;
+        if (e.IsUserInitiated && Openable(e.Uri, out var address)) TryOpen(address);
+    }
+
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        e.Handled = true;
+        if (Openable(e.Uri, out var address)) TryOpen(address);
+    }
+
+    private static void TryOpen(string address)
+    {
+        try { OpenExternal(address); }
+        catch (WebShellRefusal) { /* Nothing to hand it to; the page stays where it is. */ }
+    }
+
+    private void OnDocumentTitleChanged(object? sender, object e) => _options.Window?.SetTitle(_core.DocumentTitle);
+
+    private void OnMaximizedChanged(object? sender, bool maximized) => Emit(WebShellProtocol.MaximizedChangedEvent, maximized);
+
+    private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!IsAppUrl(e.Source)) return;
+        JsonElement message;
+        try
+        {
+            using var document = JsonDocument.Parse(e.WebMessageAsJson);
+            message = document.RootElement.Clone();
+        }
+        catch (JsonException) { return; }
+        if (message.ValueKind != JsonValueKind.Object
+            || !message.TryGetProperty("mindattic", out var version) || !version.TryGetInt32(out var v) || v != WebShellProtocol.Version
+            || !message.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String) return;
+
+        switch (type.GetString())
+        {
+            case WebShellProtocol.Request when Number(message, "id") is { } id:
+                _ = AnswerAsync(id, message);
+                break;
+            case WebShellProtocol.Ack when StreamOf(message) is { } stream && Number(message, "seq") is { } seq:
+                stream.Acked(seq);
+                break;
+            case WebShellProtocol.Cancel when StreamOf(message) is { } stream:
+                stream.Drop();
+                break;
+        }
+    }
+
+    private static JsonElement? Args(JsonElement message) =>
+        message.TryGetProperty("args", out var args) && args.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined ? args : null;
+
+    private static long? Number(JsonElement message, string name) =>
+        message.TryGetProperty(name, out var number) && number.ValueKind == JsonValueKind.Number && number.TryGetInt64(out var value) ? value : null;
+
+    private WebShellStream? StreamOf(JsonElement message) =>
+        Number(message, "stream") is { } id && _streams.TryGetValue(id, out var stream) ? stream : null;
+
+    private async Task AnswerAsync(long id, JsonElement message)
+    {
+        var verb = message.TryGetProperty("verb", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        var args = Args(message);
+        if (verb == WebShellProtocol.StreamOpen)
+        {
+            await OpenStreamAsync(id, args);
+            return;
+        }
+        object? value;
+        try
+        {
+            if (_kitVerbs.TryGetValue(verb, out var kit)) value = kit(args);
+            else if (verb.StartsWith(WebShellProtocol.AppVerbPrefix, StringComparison.Ordinal)
+                     && _appVerbs.TryGetValue(verb[WebShellProtocol.AppVerbPrefix.Length..], out var app)) value = await app(args, _disposed.Token);
+            else throw new WebShellRefusal($"Unknown verb {verb}.");
+        }
+        catch (Exception error)
+        {
+            Refuse(id, error.Message);
+            return;
+        }
+        Send(new { mindattic = WebShellProtocol.Version, type = WebShellProtocol.Reply, id, value });
+    }
+
+    private async Task OpenStreamAsync(long id, JsonElement? args)
+    {
+        var name = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()! : "";
+        if (!_streamHandlers.TryGetValue(name, out var onOpen))
+        {
+            Refuse(id, $"Unknown stream {name}.");
+            return;
+        }
+        if (_streams.ContainsKey(id))
+        {
+            Refuse(id, "A stream with that id is already open.");
+            return;
+        }
+        JsonElement? streamArgs = args!.Value.TryGetProperty("args", out var inner) && inner.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined ? inner : null;
+        var stream = new WebShellStream(this, id, name, streamArgs, _options.StreamWindow);
+        _streams[id] = stream;
+        Send(new { mindattic = WebShellProtocol.Version, type = WebShellProtocol.Reply, id });
+        try
+        {
+            await onOpen(stream);
+            stream.End();
+        }
+        catch (Exception error) { stream.Fail(error.Message); }
+    }
+
+    private void Refuse(long id, string refusal) => Send(new { mindattic = WebShellProtocol.Version, type = WebShellProtocol.Reply, id, refusal });
+}

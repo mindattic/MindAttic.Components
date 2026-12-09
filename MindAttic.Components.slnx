@@ -5,6 +5,7 @@
     <Project Path="dotnet/src/MindAttic.Components.Electron.Host.Testing/MindAttic.Components.Electron.Host.Testing.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Maui/MindAttic.Components.Maui.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Tokens/MindAttic.Components.Tokens.csproj" />
+    <Project Path="dotnet/src/MindAttic.Components.WebView2.Host/MindAttic.Components.WebView2.Host.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Wpf/MindAttic.Components.Wpf.csproj" />
   </Folder>
   <Folder Name="/dotnet/samples/">
