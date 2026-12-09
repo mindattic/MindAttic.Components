@@ -1,0 +1,78 @@
+@namespace MindAttic.Components.Maui
+
+@* The sidebar's page links, as SidebarNav in the Electron Shell: each a link with its icon and title, the active one
+   marked aria-current="page". Links run in order; consecutive links with a Group are listed under that heading. It
+   routes nothing: following a link raises ActiveIdChanged and the address is left alone. *@
+<nav @attributes="AdditionalAttributes" aria-label="@Label" class="@ClassNames.Join(AdditionalAttributes, "ma-shell-nav")">
+    @foreach (var group in Groups())
+    {
+        var headingId = group.Name is null ? null : $"{idPrefix}-{group.Index}";
+        @if (headingId is not null)
+        {
+            <div id="@headingId" class="ma-shell-nav__group">@group.Name</div>
+        }
+        <ul class="ma-shell-nav__list" aria-labelledby="@headingId">
+            @foreach (var link in group.Links)
+            {
+                var active = link.Id == Current;
+                <li @key="link.Id">
+                    <a class="@(active ? "ma-shell-nav__link ma-shell-nav__link--active" : "ma-shell-nav__link")"
+                       href="@(link.Href ?? $"#{link.Id}")" aria-current="@(active ? "page" : null)" title="@link.Title"
+                       @onclick="() => FollowAsync(link.Id)" @onclick:preventDefault>
+                        <span class="ma-shell-nav__icon ma-icon" aria-hidden="true">@link.Icon</span>
+                        <span class="ma-shell-nav__label">@link.Title</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</nav>
+
+@code {
+    private static int nextId;
+    private readonly string idPrefix = $"ma-nav-{Interlocked.Increment(ref nextId)}";
+    private string? own;
+
+    /// <summary>The links, in order.</summary>
+    [Parameter] public IReadOnlyList<MaNavLink> Items { get; set; } = [];
+
+    /// <summary>The active link's id, when the caller holds it.</summary>
+    [Parameter] public string? ActiveId { get; set; }
+
+    /// <summary>Raised with the id of the link followed.</summary>
+    [Parameter] public EventCallback<string> ActiveIdChanged { get; set; }
+
+    /// <summary>The navigation's accessible name. Default "Pages".</summary>
+    [Parameter] public string Label { get; set; } = "Pages";
+
+    /// <summary>Any other attribute, passed to the nav element; a class is added to ma-shell-nav.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? Current => ActiveId ?? own;
+
+    private IEnumerable<(int Index, string? Name, List<MaNavLink> Links)> Groups()
+    {
+        var index = 0;
+        List<MaNavLink>? links = null;
+        string? name = null;
+        foreach (var link in Items)
+        {
+            if (links is not null && link.Group == name)
+            {
+                links.Add(link);
+                continue;
+            }
+            if (links is not null) yield return (index++, name, links);
+            links = [link];
+            name = link.Group;
+        }
+        if (links is not null) yield return (index, name, links);
+    }
+
+    private async Task FollowAsync(string id)
+    {
+        if (id == Current) return;
+        own = id;
+        await ActiveIdChanged.InvokeAsync(id);
+    }
+}

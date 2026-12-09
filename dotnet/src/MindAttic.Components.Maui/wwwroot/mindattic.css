@@ -5554,3 +5554,20 @@
 .ma-drag-shield--vertical {
   cursor: col-resize;
 }
+
+/* styles/shell-nav-group.css */
+/* .ma-shell-nav__group: the heading MaSidebarNav lists a group of links under; the Electron Shell's SidebarNav has no
+   groups. Hidden with the labels when the sidebar is collapsed. */
+.ma-shell-nav__group {
+  padding: var(--ma-space-2) var(--ma-space-4) var(--ma-space-1);
+  overflow: hidden;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  font-weight: var(--ma-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ma-sidebar--collapsed .ma-shell-nav__group {
+  display: none;
+}

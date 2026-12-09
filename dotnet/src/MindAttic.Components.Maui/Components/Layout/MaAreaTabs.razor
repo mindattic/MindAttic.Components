@@ -1,0 +1,90 @@
+@namespace MindAttic.Components.Maui
+
+@* The row of app areas, as AreaTabs in the Electron Shell (a TabStrip with class ma-shell-areas): a tab per area, the
+   selected one marked, each tooltip naming its shortcut. One tab stop; Left and Right (wrapping), Home and End move the
+   selection and focus. It routes nothing: choosing a tab raises SelectedIdChanged. *@
+@if (Items.Count > 0)
+{
+    <div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-tabstrip", "ma-shell-areas")">
+        <div role="tablist" aria-label="@Label" aria-orientation="horizontal" class="ma-tabstrip__list">
+            @for (var index = 0; index < Items.Count; index++)
+            {
+                var item = Items[index];
+                var position = index;
+                var isSelected = item.Id == Current;
+                <div @key="item.Id" @ref="tabs[item.Id]" id="@($"{idPrefix}-tab-{item.Id}")" role="tab"
+                     aria-selected="@(isSelected ? "true" : "false")" tabindex="@(position == Stop ? 0 : -1)"
+                     title="@(item.Shortcut is null ? item.Title : $"{item.Title} ({item.Shortcut})")" data-key="@item.Id"
+                     class="@(isSelected ? "ma-tab ma-tab--selected" : "ma-tab")"
+                     @onclick="() => SelectAsync(item.Id, false)"
+                     @onkeydown="e => OnKeyDownAsync(e, position)">
+                    @if (item.Icon is not null)
+                    {
+                        <span class="ma-tab__icon ma-icon" aria-hidden="true">@item.Icon</span>
+                    }
+                    <span class="ma-tab__label">@item.Title</span>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private static int nextId;
+    private readonly string idPrefix = $"ma-areas-{Interlocked.Increment(ref nextId)}";
+    private readonly Dictionary<string, ElementReference> tabs = new();
+    private string? own;
+    private string? focusPending;
+
+    /// <summary>The areas, in order.</summary>
+    [Parameter] public IReadOnlyList<MaAreaTab> Items { get; set; } = [];
+
+    /// <summary>The selected area's id, when the caller holds the selection.</summary>
+    [Parameter] public string? SelectedId { get; set; }
+
+    /// <summary>The selected area when the component holds the selection. Default the first.</summary>
+    [Parameter] public string? DefaultSelectedId { get; set; }
+
+    /// <summary>Raised with the id of the area chosen by click or key.</summary>
+    [Parameter] public EventCallback<string> SelectedIdChanged { get; set; }
+
+    /// <summary>The tab list's accessible name. Default "Areas".</summary>
+    [Parameter] public string Label { get; set; } = "Areas";
+
+    /// <summary>Any other attribute, passed to the root element; a class is added to ma-tabstrip ma-shell-areas.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? Current => SelectedId ?? own ?? DefaultSelectedId ?? (Items.Count > 0 ? Items[0].Id : null);
+
+    private int Stop => Math.Max(0, Items.Select(item => item.Id).ToList().IndexOf(Current ?? ""));
+
+    private async Task SelectAsync(string id, bool focus)
+    {
+        if (focus) focusPending = id;
+        if (id == Current) return;
+        own = id;
+        await SelectedIdChanged.InvokeAsync(id);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e, int index)
+    {
+        int? target = e.Key switch
+        {
+            "ArrowRight" => (index + 1) % Items.Count,
+            "ArrowLeft" => (index - 1 + Items.Count) % Items.Count,
+            "Home" => 0,
+            "End" => Items.Count - 1,
+            _ => null,
+        };
+        if (target is int to) await SelectAsync(Items[to].Id, true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusPending is { } id && tabs.TryGetValue(id, out var tab))
+        {
+            focusPending = null;
+            await tab.FocusAsync();
+        }
+    }
+}

@@ -1,0 +1,45 @@
+@namespace MindAttic.Components.Maui
+
+@* One status bar entry, as StatusBarItem in the React kit: text with an optional icon, coloured by Tone, a button when
+   OnClick is set; Title is its tooltip. *@
+@if (OnClick.HasDelegate)
+{
+    <button @attributes="AdditionalAttributes" type="button" title="@Title" class="@ClassNames.Join(AdditionalAttributes, "ma-statusbar__item", ToneClass, "ma-statusbar__item--button")"
+            @onclick="OnClick">
+        @Content
+    </button>
+}
+else
+{
+    <span @attributes="AdditionalAttributes" title="@Title" class="@ClassNames.Join(AdditionalAttributes, "ma-statusbar__item", ToneClass)">@Content</span>
+}
+
+@code {
+    /// <summary>An icon-font glyph before the text.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>Makes the item a button.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>Colours the item: Good, Warn or Bad for state, Muted for secondary text.</summary>
+    [Parameter] public MaStatusTone Tone { get; set; }
+
+    /// <summary>The tooltip.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The item's text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute (aria-pressed, say), passed to the item's element; a class is added to its own.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? ToneClass => Tone == MaStatusTone.Default ? null : $"ma-statusbar__item--{Tone.ToString().ToLowerInvariant()}";
+
+    private RenderFragment Content => @<text>
+        @if (Icon is not null)
+        {
+            <span class="ma-statusbar__icon ma-icon" aria-hidden="true">@Icon</span>
+        }
+        @ChildContent
+    </text>;
+}

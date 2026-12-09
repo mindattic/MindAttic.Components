@@ -1,0 +1,59 @@
+@page "/shell-parts"
+
+<div class="gallery-page">
+    <h1>Area tabs, sidebar nav, status items</h1>
+    <p>
+        MaAreaTabs, MaSidebarNav and MaStatusItem in a MaAppFrame. Click a tab or a link to change the active one; in the
+        tab row Left and Right (wrapping), Home and End move the selection and focus. The links are one tab stop each.
+        The status items show each tone; the clickable ones are buttons.
+    </p>
+
+    <MaAppFrame Title="Shell parts" style="height: 30rem; border: 1px solid var(--ma-chrome-border)">
+        <AreaTabs>
+            <MaAreaTabs Items="areas" SelectedId="@area" SelectedIdChanged="id => area = id" />
+        </AreaTabs>
+        <Sidebar>
+            <MaSidebarNav Items="links" ActiveId="@pageId" ActiveIdChanged="id => pageId = id" />
+        </Sidebar>
+        <StatusBarStart>
+            <MaStatusItem Icon="@("")" Tone="MaStatusTone.Good">Connected</MaStatusItem>
+            <MaStatusItem Icon="@("")" Tone="MaStatusTone.Warn" Title="Two warnings">2 warnings</MaStatusItem>
+            <MaStatusItem Icon="@("")" Tone="MaStatusTone.Bad">1 error</MaStatusItem>
+        </StatusBarStart>
+        <StatusBarEnd>
+            <MaStatusItem Tone="MaStatusTone.Muted">Muted text</MaStatusItem>
+            <MaStatusItem Icon="@("")" Title="@(panel ? "Hide panel" : "Show panel")" aria-pressed="@(panel ? "true" : "false")"
+                          OnClick="() => panel = !panel">Panel</MaStatusItem>
+            <MaStatusItem OnClick="() => clicks++" Title="Count clicks">Clicked @clicks</MaStatusItem>
+        </StatusBarEnd>
+        <ChildContent>
+            <div class="gallery-page">
+                <h2>@areas.First(a => a.Id == area).Title</h2>
+                <p data-testid="active">Area @area, page @pageId, panel @(panel ? "shown" : "hidden").</p>
+            </div>
+        </ChildContent>
+    </MaAppFrame>
+</div>
+
+@code {
+    private static readonly MaAreaTab[] areas =
+    [
+        new("code", "Code", "", "Ctrl+1"),
+        new("tickets", "Tickets", "", "Ctrl+2"),
+        new("settings", "Settings", "", "Ctrl+3"),
+    ];
+
+    private static readonly MaNavLink[] links =
+    [
+        new("home", "Home", ""),
+        new("queue", "Queue", "", Group: "Work"),
+        new("audit", "Audit", "", Group: "Work"),
+        new("users", "Users", "", Group: "People"),
+        new("help", "Help", ""),
+    ];
+
+    private string area = "code";
+    private string pageId = "home";
+    private bool panel;
+    private int clicks;
+}
