@@ -1,0 +1,20 @@
+{
+  "name": "@mindattic/webview2-kit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MindAttic.Components.WebView2.*: the page side of the WebView2 kit, which reuses the Electron kit's React components and ShellApi seam.",
+  "workspaces": [
+    "MindAttic.Components.WebView2.*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

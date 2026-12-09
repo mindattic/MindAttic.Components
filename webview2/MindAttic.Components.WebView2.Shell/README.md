@@ -24,7 +24,25 @@ and writes a refusal to the console. `appInfo` asks the host; `versions` come fr
 The package also exports `setWindowTitle(title)`, `clipboard` (`readText`, `writeText`), `request(verb, args)`,
 `onEvent(name, listener)`, and the app channels `invokeApp(name, args)` and `openStream(name, args, onData)`.
 
-The app installs `@mindattic/electron-react` and `@mindattic/electron-bridge` beside it (peer dependencies).
+The app installs `@mindattic/electron-react` and `@mindattic/electron-bridge` beside it (peer dependencies). The
+shell's `kind` is "webview2".
+
+## Build
+
+```powershell
+cd D:\Projects\MindAttic\MindAttic.Components\electron
+npm install
+npm run build
+cd ..\webview2
+npm install
+npm run typecheck
+npm run build
+cd MindAttic.Components.WebView2.Shell
+npm pack
+```
+
+The npm workspace in `..\` takes the Electron kit's packages from `..\electron` by folder, so that workspace is built
+first. The package publishes `dist/` and this README; `npm pack` gives the tarball an app installs.
 
 ## Message protocol
 

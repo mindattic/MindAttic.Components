@@ -1,0 +1,32 @@
+{
+  "name": "@mindattic/webview2-shell",
+  "version": "1.0.0",
+  "description": "MindAttic WebView2 Shell: webview2Shell() is the Electron kit's ShellApi for a page in a WebView2 control, over window.chrome.webview messaging with its .NET host.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "peerDependencies": {
+    "@mindattic/electron-bridge": "1.0.0",
+    "@mindattic/electron-react": "1.0.0"
+  },
+  "devDependencies": {
+    "@mindattic/electron-bridge": "file:../../electron/MindAttic.Components.Electron.Bridge",
+    "@mindattic/electron-react": "file:../../electron/MindAttic.Components.Electron.React"
+  }
+}
