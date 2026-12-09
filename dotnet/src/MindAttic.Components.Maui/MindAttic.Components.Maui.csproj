@@ -19,7 +19,8 @@
     <!-- M.COMP-T634: 9.0.0, MaNavigator follows plain "#/..." links through the navigation module. -->
     <!-- M.COMP-T598: 10.0.0, MaCommand, MaCommandRegistry and MaShortcuts with the shortcuts module. -->
     <!-- M.COMP-T635: 11.0.0, a chord with Ctrl, Cmd or Alt fires while a text field has focus. -->
-    <Version>11.0.0</Version>
+    <!-- M.COMP-T599: 12.0.0, settings sections, MaSettings with IMaSettings, MaSettingsPage, MaThemeChoice and the storage module. -->
+    <Version>12.0.0</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>

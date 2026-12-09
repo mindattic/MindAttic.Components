@@ -1,0 +1,72 @@
+@namespace MindAttic.Components.Maui
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A swatch per theme the Tokens package ships plus System, as ThemePicker in the Electron Shell: a radio group whose
+   arrow keys move and choose (native radios), the choice applied to the enclosing MaKitRoot live and saved. *@
+<div @attributes="AdditionalAttributes" role="radiogroup" aria-label="@Label" class="@ClassNames.Join(AdditionalAttributes, "ma-theme-picker")">
+    @foreach (var option in Options)
+    {
+        var chosen = Choice == option.Name;
+        <label class="ma-theme-picker__option@(chosen ? " ma-theme-picker__option--checked" : "")">
+            <input type="radio" class="ma-theme-picker__input" name="@name" value="@option.Name" checked="@chosen"
+                   @onchange="() => Kit.ChooseThemeAsync(option.Name)" />
+            @if (option.Name == "system")
+            {
+                <span class="ma-theme-picker__system" aria-hidden="true">@Swatch("light")@Swatch("dark")</span>
+            }
+            else
+            {
+                @Swatch(option.Name)
+            }
+            <span class="ma-theme-picker__label">@option.Label</span>
+        </label>
+    }
+</div>
+
+@code {
+    private sealed record ThemeOption(string Name, string Label, string Kind);
+
+    private static readonly RenderFragment<string> Swatch = theme =>
+        @<span class="ma-theme-picker__swatch" data-theme="@theme" aria-hidden="true"><span class="ma-theme-picker__chrome"></span><span class="ma-theme-picker__accent"></span><span class="ma-theme-picker__text"></span></span>;
+
+    private readonly string name = $"ma-theme-{Guid.NewGuid():N}";
+    private MaJsModule? storage;
+    private ThemeOption[] themes = [];
+
+    /// <summary>The MaKitRoot the choice applies to.</summary>
+    [CascadingParameter] public MaKitRoot Kit { get; set; } = null!;
+
+    /// <summary>Names the group. Default "Theme".</summary>
+    [Parameter] public string Label { get; set; } = "Theme";
+
+    /// <summary>Any other attribute, passed to the group; a class is added to ma-theme-picker.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string Choice => Kit.ThemeChoice ?? Kit.Theme;
+
+    private IEnumerable<ThemeOption> Options => themes.Length == 0 ? [] : themes.Prepend(new("system", "System", ""));
+
+    protected override void OnInitialized()
+    {
+        if (Kit is null) throw new InvalidOperationException("MaThemeChoice must be inside a MaKitRoot.");
+        Kit.ThemeChoiceChanged += OnChoiceChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        storage = new MaJsModule(JS, "storage");
+        themes = await storage.InvokeAsync<ThemeOption[]>("themes");
+        StateHasChanged();
+    }
+
+    private void OnChoiceChanged() => InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        Kit.ThemeChoiceChanged -= OnChoiceChanged;
+        if (storage is not null) await storage.DisposeAsync();
+    }
+}

@@ -1,0 +1,158 @@
+@namespace MindAttic.Components.Maui
+@using System.Globalization
+@implements IDisposable
+
+@* The Settings page, as SettingsPage in the Electron Shell: every settings section as a titled section of FormRows,
+   filtered by the search box (by section, label, description or key). Each field is validated on every change and
+   saved through MaSettings when valid, with the error under it otherwise. *@
+<div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-settings")">
+    <header class="ma-settings__header">
+        <h1 class="ma-settings__title">Settings</h1>
+        <div class="ma-field ma-textbox">
+            <input type="search" class="ma-field__input" aria-label="Search settings" placeholder="Search settings"
+                   value="@search" @oninput="e => search = e.Value?.ToString() ?? string.Empty" />
+        </div>
+    </header>
+    @if (Shown.Count == 0)
+    {
+        <p class="ma-settings__section-description">Nothing matches "@search.Trim()".</p>
+    }
+    @foreach (var (section, fields) in Shown)
+    {
+        var id = SectionId(section.Id);
+        <section id="@id" class="ma-settings__section" aria-labelledby="@(id)-title">
+            <h2 id="@(id)-title" class="ma-settings__section-title">@section.Title</h2>
+            @if (section.Description is not null)
+            {
+                <p class="ma-settings__section-description">@section.Description</p>
+            }
+            @foreach (var field in fields)
+            {
+                var control = $"{id}-{field.Key}";
+                var error = errors.GetValueOrDefault(field.Key);
+                var described = string.Join(' ', new[] { field.Description is null ? null : $"{control}-hint", error is null ? null : $"{control}-error" }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+                <div class="ma-form-row ma-form-row--horizontal ma-settings__field">
+                    <label id="@(control)-label" for="@control" class="ma-form-row__label">
+                        @field.Label
+                        @if (field.Required)
+                        {
+                            <span class="ma-form-row__required" aria-hidden="true">*</span>
+                        }
+                    </label>
+                    <div class="ma-form-row__control">
+                        @Input(field, control, error is not null, described)
+                        @if (field.Description is not null)
+                        {
+                            <div id="@(control)-hint" class="ma-form-row__hint">@field.Description</div>
+                        }
+                        @if (error is not null)
+                        {
+                            <div id="@(control)-error" class="ma-form-row__error" role="alert">@error</div>
+                        }
+                    </div>
+                </div>
+            }
+            @section.Component
+        </section>
+    }
+</div>
+
+@code {
+    private readonly Dictionary<string, string> errors = [];
+    private readonly Dictionary<string, object?> drafts = [];
+    private string search = string.Empty;
+
+    /// <summary>The app's setting values; its sections are the page's.</summary>
+    [Parameter, EditorRequired] public MaSettings Settings { get; set; } = null!;
+
+    /// <summary>Any other attribute, passed to the root element; a class is added to ma-settings.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The DOM id of a settings section, for a link to it.</summary>
+    public static string SectionId(string id) => $"ma-settings-{id}";
+
+    private List<(MaSettingsSection Section, IReadOnlyList<MaSettingField> Fields)> Shown
+    {
+        get
+        {
+            var query = search.Trim();
+            bool Matches(string? text) => text?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false;
+            return Settings.Sections
+                .Select(section => (section, fields: query.Length == 0 || Matches(section.Title) || Matches(section.Description)
+                    ? section.Fields
+                    : section.Fields.Where(item => Matches(item.Label) || Matches(item.Description) || Matches(item.Key)).ToList()))
+                .Where(entry => entry.fields.Count > 0 || (entry.section.Component is not null && (query.Length == 0 || Matches(entry.section.Title))))
+                .ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Settings.Changed += OnChanged;
+        await Settings.LoadAsync();
+    }
+
+    private object? Value(MaSettingField field) => drafts.TryGetValue(field.Key, out var draft) ? draft : Settings.Get(field.Key);
+
+    private async Task Change(MaSettingField field, object? value)
+    {
+        drafts[field.Key] = value;
+        if (await Settings.SetAsync(field.Key, value) is { } error) errors[field.Key] = error;
+        else
+        {
+            errors.Remove(field.Key);
+            drafts.Remove(field.Key);
+        }
+    }
+
+    private static string Css(string classes, bool on, string onClass, bool also = false, string alsoClass = "") =>
+        $"{classes}{(on ? $" {onClass}" : "")}{(also ? $" {alsoClass}" : "")}";
+
+    private static double? Number(object? value) =>
+        double.TryParse(value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    private RenderFragment Input(MaSettingField field, string id, bool invalid, string? described) => field.Type switch
+    {
+        MaSettingType.Boolean =>
+            @<label class="@Css("ma-toggle", Value(field) is true, "ma-toggle--on", invalid, "ma-toggle--invalid")">
+                <span class="ma-toggle__track">
+                    <input id="@id" type="checkbox" role="switch" class="ma-toggle__input" checked="@(Value(field) is true)"
+                           aria-invalid="@invalid" aria-describedby="@described" @onchange="e => Change(field, e.Value is true)" />
+                    <span class="ma-toggle__thumb" aria-hidden="true"></span>
+                </span>
+            </label>,
+        MaSettingType.Number =>
+            @<div class="@Css("ma-field ma-numberbox", invalid, "ma-field--invalid")">
+                <input id="@id" type="number" inputmode="decimal" class="ma-field__input ma-numberbox__input"
+                       value="@(Value(field) is double number ? number.ToString(CultureInfo.InvariantCulture) : "")"
+                       min="@field.Min?.ToString(CultureInfo.InvariantCulture)" max="@field.Max?.ToString(CultureInfo.InvariantCulture)"
+                       step="@field.Step?.ToString(CultureInfo.InvariantCulture)" aria-invalid="@invalid" aria-describedby="@described"
+                       @onchange="e => Change(field, Number(e.Value))" />
+            </div>,
+        MaSettingType.Enum =>
+            @<div class="@Css("ma-field", invalid, "ma-field--invalid")">
+                <select id="@id" class="ma-field__input" value="@Value(field)" aria-invalid="@invalid" aria-describedby="@described"
+                        @onchange="e => Change(field, e.Value?.ToString())">
+                    @foreach (var option in field.Options)
+                    {
+                        <option value="@option.Value">@option.Label</option>
+                    }
+                </select>
+            </div>,
+        MaSettingType.Text =>
+            @<div class="@Css("ma-field ma-textarea", invalid, "ma-field--invalid")">
+                <textarea id="@id" class="ma-field__input ma-textarea__input--resize-vertical" placeholder="@field.Placeholder"
+                          aria-invalid="@invalid" aria-describedby="@described" value="@Value(field)"
+                          @onchange="e => Change(field, e.Value?.ToString() ?? string.Empty)"></textarea>
+            </div>,
+        _ =>
+            @<div class="@Css("ma-field ma-textbox", invalid, "ma-field--invalid")">
+                <input id="@id" class="ma-field__input" placeholder="@field.Placeholder" value="@Value(field)"
+                       aria-invalid="@invalid" aria-describedby="@described" @onchange="e => Change(field, e.Value?.ToString() ?? string.Empty)" />
+            </div>,
+    };
+
+    private void OnChanged(string key) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Settings.Changed -= OnChanged;
+}

@@ -1,0 +1,63 @@
+@page "/settings"
+
+<div class="gallery-page">
+    <h1>Settings</h1>
+    <p>
+        MaSettingsPage draws the sections a MaAppDefinition collects: a plugin's Appearance section with MaThemeChoice,
+        and the app's General section with one field of each type. A setting is saved through MaSettings into the
+        store MaKitRoot holds (the web view's localStorage under "ma-settings.&lt;key&gt;", the theme under
+        "mindattic.theme"), so close and reopen the gallery and the theme and the values are still chosen. A value
+        outside its limits shows its error and is not saved. The search box filters by section, label, description or key.
+    </p>
+    <p>Display name, read through MaSettings.Get: <strong data-testid="display-name">@(settings.Get<string>("gallery.displayName"))</strong></p>
+    <p>Defining two sections that share a key fails: <code data-testid="duplicate-key">@duplicate</code></p>
+    <MaSettingsPage Settings="settings" style="border: 1px solid var(--ma-chrome-border)" />
+</div>
+
+@code {
+    private static readonly MaShellPlugin appearance = new()
+    {
+        Name = "gallery.appearance",
+        Settings = new MaSettingsSection[] { new() { Id = "appearance", Title = "Appearance", Order = -1000, Component = @<MaThemeChoice /> } },
+    };
+
+    private static readonly MaSettingsSection general = new()
+    {
+        Id = "general",
+        Title = "General",
+        Description = "One setting of each type.",
+        Fields = new MaSettingField[]
+        {
+            new() { Key = "gallery.displayName", Label = "Display name", Description = "Shown above.", Default = "Gallery", Required = true },
+            new() { Key = "gallery.notes", Label = "Notes", Type = MaSettingType.Text, Default = "", Placeholder = "Anything" },
+            new() { Key = "gallery.fontSize", Label = "Font size", Description = "8 to 32.", Type = MaSettingType.Number, Default = 14d, Min = 8, Max = 32, Step = 1 },
+            new() { Key = "gallery.compact", Label = "Compact rows", Type = MaSettingType.Boolean, Default = false },
+            new()
+            {
+                Key = "gallery.density", Label = "Density", Type = MaSettingType.Enum, Default = "normal",
+                Options = new MaSettingOption[] { new("compact", "Compact"), new("normal", "Normal"), new("roomy", "Roomy") },
+            },
+        },
+    };
+
+    private MaSettings settings = null!;
+    private string duplicate = "";
+
+    [CascadingParameter] public MaKitRoot Kit { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var app = MaAppDefinition.Define(new MaAppConfig { Name = "Settings sample", Settings = new[] { general }, Plugins = new[] { appearance } });
+        settings = new MaSettings(app, Kit.Store);
+        settings.Changed += _ => StateHasChanged();
+        try
+        {
+            MaAppDefinition.Define(new MaAppConfig { Name = "Settings sample", Settings = new[] { general, general with { Id = "again" } } });
+        }
+        catch (MaDuplicateSettingException error)
+        {
+            duplicate = error.Message;
+        }
+        await settings.LoadAsync();
+    }
+}

@@ -128,6 +128,9 @@ public record MaContributions
     public IReadOnlyList<MaPanelContribution> Panels { get; init; } = [];
 
     public IReadOnlyList<MaStatusItemContribution> StatusItems { get; init; } = [];
+
+    /// <summary>Sections of the Settings page; MaSettings keeps their fields' values.</summary>
+    public IReadOnlyList<MaSettingsSection> Settings { get; init; } = [];
 }
 
 /// <summary>A plugin's contributions, as ShellPlugin; Name is how a duplicate-id error names it.</summary>

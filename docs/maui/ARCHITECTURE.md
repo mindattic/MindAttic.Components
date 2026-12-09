@@ -60,7 +60,10 @@ The kit for MAUI + Blazor Hybrid apps (feature M.COMP-T503). It is the Blazor co
   readText). `navigation` holds listenFragment, which MaNavigator uses so a plain `<a href="#/...">` link routes
   (Blazor does not raise LocationChanged for a same-page fragment change). `shortcuts` holds bindShortcuts, which
   MaShortcuts uses to run a command on its key; it reads accelerators with the Electron Shell's
-  `commands/accelerator.ts` (Electron's grammar, "CmdOrCtrl+1"), which imports nothing.
+  `commands/accelerator.ts` (Electron's grammar, "CmdOrCtrl+1"), which imports nothing. `storage` keeps settings and
+  the theme choice in localStorage under the Electron Shell's keys ("ma-settings.<key>", the Tokens' themeStorageKey)
+  and lists the themes from the Tokens package's generated `themes.ts`; MaLocalSettings, MaKitRoot and MaThemeChoice
+  use it.
 
 ## 5. The gallery page convention
 

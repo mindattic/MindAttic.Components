@@ -1,16 +1,67 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
 @* The kit's root: sets data-theme, the attribute the Tokens CSS keys every --ma-* variable on, and the .ma-kit class
-   that turns on the base styles in mindattic.css, as KitProvider does in the React kit. *@
-<div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-kit")" data-theme="@Theme">
-    @ChildContent
-</div>
+   that turns on the base styles in mindattic.css, as KitProvider does in the React kit. It restores the saved theme
+   choice from its settings store and cascades itself, so MaThemeChoice changes the theme here. *@
+<CascadingValue Value="this" IsFixed="true">
+    <div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-kit")" data-theme="@(shown ?? Theme)">
+        @ChildContent
+    </div>
+</CascadingValue>
 
 @code {
-    /// <summary>The theme's data-theme name, as in the Tokens package's themes (dark, light, cyberspace, ...). Dark by default.</summary>
+    private MaLocalSettings? local;
+    private MaJsModule? storage;
+    private string? shown;
+
+    /// <summary>The theme's data-theme name, as in the Tokens package's themes (dark, light, cyberspace, ...), shown until a choice is made or restored. Dark by default.</summary>
     [Parameter] public string Theme { get; set; } = "dark";
+
+    /// <summary>Where the theme choice is kept, and the store an app hands MaSettings. Default: the web view's localStorage.</summary>
+    [Parameter] public IMaSettings? Settings { get; set; }
 
     /// <summary>The app content the theme applies to.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Any other attribute, passed to the root element; a class is added to ma-kit.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The settings store: Settings, else the web view's localStorage.</summary>
+    public IMaSettings Store => Settings ?? (local ??= new MaLocalSettings(JS));
+
+    /// <summary>The user's theme choice, "system" or a theme's name; null until one is restored or made.</summary>
+    public string? ThemeChoice { get; private set; }
+
+    /// <summary>Raised after the theme choice changes.</summary>
+    public event Action? ThemeChoiceChanged;
+
+    /// <summary>Applies and saves the choice: "system" follows the system's light or dark preference, else a theme's name.</summary>
+    public async Task ChooseThemeAsync(string choice)
+    {
+        await ApplyAsync(choice);
+        await Store.WriteThemeAsync(choice);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        if (await Store.ReadThemeAsync() is { } saved) await ApplyAsync(saved);
+    }
+
+    private async Task ApplyAsync(string choice)
+    {
+        storage ??= new MaJsModule(JS, "storage");
+        ThemeChoice = choice;
+        shown = choice == "system" ? await storage.InvokeAsync<string>("systemTheme") : choice;
+        ThemeChoiceChanged?.Invoke();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (local is not null) await local.DisposeAsync();
+        if (storage is not null) await storage.DisposeAsync();
+    }
 }

@@ -58,6 +58,12 @@ public sealed class MaAppDefinition
 
     public IReadOnlyList<MaStatusItemContribution> StatusItems { get; private init; } = [];
 
+    /// <summary>The Settings page's sections, in order.</summary>
+    public IReadOnlyList<MaSettingsSection> Settings { get; private init; } = [];
+
+    /// <summary>Every section's fields by key.</summary>
+    public IReadOnlyDictionary<string, MaSettingField> SettingFields { get; private init; } = new Dictionary<string, MaSettingField>();
+
     /// <summary>The contributed commands; MaCommandRegistry adds a "Go to &lt;title&gt;" command per area.</summary>
     public IReadOnlyList<MaCommand> Commands { get; private init; } = [];
 
@@ -71,7 +77,8 @@ public sealed class MaAppDefinition
     /// Collects the app's and its plugins' contributions into one definition. Throws MaDuplicateContributionException
     /// when two contributions of one kind share an id, MaUnknownAreaException for a page or panel naming an undeclared
     /// area, MaDuplicateShortcutException when two keys claim one chord in one scope, MaUnknownCommandException for a
-    /// key map entry naming no command and MaInvalidAcceleratorException for a key that does not parse, so a clash
+    /// key map entry naming no command, MaInvalidAcceleratorException for a key that does not parse and
+    /// MaDuplicateSettingException when two settings fields share a key, so a clash
     /// fails startup instead of hiding a page or a key.
     /// </summary>
     public static MaAppDefinition Define(MaAppConfig config)
@@ -87,6 +94,17 @@ public sealed class MaAppDefinition
         foreach (var (page, source) in pages) CheckArea(ids, "pages", page.Id, page.AreaId, source);
         foreach (var (panel, source) in panels) CheckArea(ids, "panels", panel.Id, panel.AreaId, source);
         var commands = Merge("commands", flat, c => c.Commands).Select(entry => entry.Item).ToList();
+        var settings = Merge("settings", flat, c => c.Settings).ToList();
+        var fields = new Dictionary<string, (MaSettingField Field, MaSettingsSection Section, string Source)>();
+        foreach (var (section, source) in settings)
+        {
+            foreach (var field in section.Fields)
+            {
+                if (fields.TryGetValue(field.Key, out var earlier))
+                    throw new MaDuplicateSettingException(field.Key, earlier.Section.Id, earlier.Source, section.Id, source);
+                fields[field.Key] = (field, section, source);
+            }
+        }
 
         return new MaAppDefinition(config.Name, config.Title ?? config.Name, config.Plugins.Select(plugin => plugin.Name).ToList())
         {
@@ -96,6 +114,8 @@ public sealed class MaAppDefinition
             Pages = pages.Select(entry => UnderArea(entry.Item, areas.Select(area => area.Item))).ToList(),
             Panels = panels.Select(entry => entry.Item).ToList(),
             StatusItems = Merge("statusItems", flat, c => c.StatusItems).Select(entry => entry.Item).ToList(),
+            Settings = settings.Select(entry => entry.Item).ToList(),
+            SettingFields = fields.ToDictionary(pair => pair.Key, pair => pair.Value.Field),
         };
     }
 
@@ -195,6 +215,7 @@ public sealed class MaAppDefinition
         Panels = [.. contributions.Panels, .. contributions.Areas.SelectMany(area => area.Panels.Select(panel => panel with { AreaId = area.Id }))],
         StatusItems = contributions.StatusItems,
         Commands = contributions.Commands,
+        Settings = contributions.Settings,
     };
 
     private static IEnumerable<(T Item, string Source)> Merge<T>(
