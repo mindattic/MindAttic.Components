@@ -42,7 +42,35 @@ npm pack
 ```
 
 The npm workspace in `..\` takes the Electron kit's packages from `..\electron` by folder, so that workspace is built
-first. The package publishes `dist/` and this README; `npm pack` gives the tarball an app installs.
+first. The package publishes `dist/`, `bin/` and this README; `npm pack` gives the tarball an app installs.
+
+## Renderer build
+
+`@mindattic/webview2-shell/build` builds a page for a .NET host that serves it from a WebView2 virtual host
+(`https://app.mindattic.example/` by default, MindAttic.Components.WebView2.Host's `HostName`). A mapped folder sends
+no response headers, so the kit's CSP goes into the built `index.html` as a meta tag.
+
+```ts
+// vite.config.ts
+import { webview2RendererPreset } from "@mindattic/webview2-shell/build";
+
+export default webview2RendererPreset({ outDir: "dist/webview2" });
+```
+
+`webview2RendererPreset` is the Electron kit's `rendererPreset` (relative URLs, no inline script, no inlined assets)
+with the target `chrome130` unless given, the kit's packages deduped (`WEBVIEW2_KIT_DEDUPE`, before the app's own),
+`config` merged over it, and the CSP meta tag written as the first tag of the built page's head (the dev server's
+page has none, as in Electron). `webview2Csp(additions)` is that policy: the Electron renderer's (`default-src 'self';
+script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src
+'self'; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self';
+form-action 'self'`) where `'self'` is the virtual host's origin; `frame-ancestors` is left out because a meta tag
+cannot carry it, and the host's messages need no directive. An addition only widens a directive, and a `script-src`,
+`worker-src` or `default-src` source that is not a quoted keyword is refused as allowing remote script. The preset
+takes the same additions as `csp`.
+
+`mindattic-webview2-csp [dist/renderer/index.html] [--check] [--csp <directive>=<source> ...]` writes the policy into a
+built page's meta tag (replacing the one there, or first in its head) or, with `--check`, fails naming both policies
+when the page's differs or is missing. Run it with `--check` after the build, with the same additions as the preset.
 
 ## Message protocol
 
@@ -58,7 +86,7 @@ own messages. The page sends with `window.chrome.webview.postMessage(object)` (t
 ```json
 { "mindattic": 1, "type": "request", "id": 7, "verb": "zoom_set", "args": { "factor": 1.25 } }
 { "mindattic": 1, "type": "reply", "id": 7, "value": 1.25 }
-{ "mindattic": 1, "type": "reply", "id": 8, "refusal": "Only an http or https address can be opened." }
+{ "mindattic": 1, "type": "reply", "id": 8, "refusal": "Only an http, https or mailto address can be opened." }
 ```
 
 `args` is an object or absent. The host answers every request exactly once, with the same `id`: `value` (absent or
@@ -82,7 +110,7 @@ listens for are named below; an app may push its own under its own names.
 | --- | --- | --- |
 | `shell_capabilities` | | an object of `ShellCapabilities` flags; a flag that is missing or not `true` is off |
 | `app_info` | | `{ "name", "version", "platform"? }`; `platform` defaults to the user agent's (`win32`, `darwin`, `linux`) |
-| `open_external` | `{ "url" }` | null once handed to the default browser; refuse anything but an http or https address with a host |
+| `open_external` | `{ "url" }` | null once handed to the default browser or mail client; refuse anything but an http or https address with a host or a mailto address, as Electron does |
 | `set_title` | `{ "title" }` | null; the host's window title (the page sets `document.title` itself) |
 | `window_minimize` | | null |
 | `window_toggle_maximize` | | whether the window is maximized afterwards |
