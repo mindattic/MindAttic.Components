@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/dotnet/">
+    <Project Path="dotnet/src/MindAttic.Components.Bridge.Client/MindAttic.Components.Bridge.Client.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Electron.Host/MindAttic.Components.Electron.Host.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Electron.Host.Testing/MindAttic.Components.Electron.Host.Testing.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Maui/MindAttic.Components.Maui.csproj" />
@@ -7,6 +8,7 @@
     <Project Path="dotnet/src/MindAttic.Components.Wpf/MindAttic.Components.Wpf.csproj" />
   </Folder>
   <Folder Name="/dotnet/samples/">
+    <Project Path="dotnet/samples/MindAttic.Components.Bridge.Client.Sample/MindAttic.Components.Bridge.Client.Sample.csproj" />
     <Project Path="dotnet/samples/MindAttic.Components.Electron.Host.Sample/MindAttic.Components.Electron.Host.Sample.csproj" />
   </Folder>
   <Folder Name="/dotnet/tools/">
