@@ -15,7 +15,8 @@
     <!-- M.COMP-T596: 5.0.0, MaPanelHost, MaPanel and MaKeepAlive. -->
     <!-- M.COMP-T588: 6.0.0, the JS interop bundle (wwwroot/js from interop/) and MaJsModule. -->
     <!-- M.COMP-T633: 7.0.0, MaPanelHost sizes in percent of the split. -->
-    <Version>7.0.0</Version>
+    <!-- M.COMP-T597: 8.0.0, MaAppDefinition, MaShell routing and MaNavigator. -->
+    <Version>8.0.0</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>

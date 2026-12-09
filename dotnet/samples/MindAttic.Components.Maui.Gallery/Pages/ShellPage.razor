@@ -1,0 +1,79 @@
+@page "/shell"
+
+<div class="gallery-page">
+    <h1>Shell</h1>
+    <p>
+        MaShell mounts MaAppFrame from a MaAppDefinition: three areas (Code, Tickets, Settings), each with its sidebar
+        pages, and a plugin adding a page and a status item as plain objects. The route is the address's fragment, so
+        the tabs, the sidebar, a page's own button, the back button and an address typed below (through MaShell.Navigator,
+        e.g. /code/files/readme.md, /tickets/board?filter=open or /nowhere) all route. Code is a keepAlive area: switch away and back and
+        its counter has kept counting; Settings is not, so its counter starts over. The Tickets area has a Details panel
+        its status bar button shows.
+    </p>
+    <label class="gallery__theme">
+        Address
+        <span class="ma-field">
+            <input class="ma-field__input" @bind="address" @bind:event="oninput" @onkeydown='e => e.Key == "Enter" ? Go() : Task.CompletedTask' />
+        </span>
+        <button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick="Go"><span class="ma-btn__label">Go</span></button>
+    </label>
+
+    <MaShell @ref="shell" App="app" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
+        <SidebarFooter><span>Sidebar footer</span></SidebarFooter>
+        <StatusBarEnd><MaStatusItem Tone="MaStatusTone.Muted">Gallery</MaStatusItem></StatusBarEnd>
+    </MaShell>
+</div>
+
+@code {
+    private MaShell? shell;
+    private string address = "/tickets/list";
+
+    private static readonly MaShellPlugin plugin = new()
+    {
+        Name = "gallery.about",
+        Pages = new MaPageContribution[] { new() { Id = "about", Title = "About", Icon = "", AreaId = "settings", Component = context => @<div class="gallery-page"><h2>About</h2><p>Contributed by a plugin.</p></div> } },
+        StatusItems = new MaStatusItemContribution[] { new() { Id = "plugin.status", Component = @<MaStatusItem Tone="MaStatusTone.Good" Icon="&#xE73E;">Plugin</MaStatusItem> } },
+    };
+
+    private MaAppDefinition app = null!;
+
+    protected override void OnInitialized() => app = MaAppDefinition.Define(new MaAppConfig
+    {
+        Name = "Shell sample",
+        Plugins = new[] { plugin },
+        Areas = new MaAreaContribution[]
+        {
+            new()
+            {
+                Id = "code", Title = "Code", Icon = "", Accelerator = "Ctrl+1", KeepAlive = true,
+                Pages = new MaPageContribution[]
+                {
+                    new() { Id = "files", Title = "Files", Icon = "", Component = context => @<div class="gallery-page"><h2>Files</h2><PanelsCounter Name="Code" /><p><button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick='() => context.Navigator.Navigate("file", new Dictionary<string, string> { ["name"] = "notes.txt" })'><span class="ma-btn__label">Open notes.txt</span></button></p></div> },
+                    new() { Id = "file", Title = "File", Path = "/files/:name", Sidebar = false, Component = context => @<div class="gallery-page"><h2>File @context.Params["name"]</h2><PanelsCounter Name="Code file" /></div> },
+                    new() { Id = "search", Title = "Search", Icon = "", Component = context => @<div class="gallery-page"><h2>Search</h2></div> },
+                },
+            },
+            new()
+            {
+                Id = "tickets", Title = "Tickets", Icon = "", Accelerator = "Ctrl+2",
+                Pages = new MaPageContribution[]
+                {
+                    new() { Id = "list", Title = "List", Icon = "", Component = context => @<div class="gallery-page"><h2>Ticket list</h2></div> },
+                    new() { Id = "board", Title = "Board", Icon = "", Component = context => @<div class="gallery-page"><h2>Board</h2><p>Filter: @(context.Params.GetValueOrDefault("filter") ?? "none")</p></div> },
+                },
+                Panels = new MaPanelContribution[] { new() { Id = "details", Title = "Details", Icon = "", DefaultOpen = true, Component = @<p class="gallery-page">Details panel.</p> } },
+            },
+            new()
+            {
+                Id = "settings", Title = "Settings", Icon = "", Accelerator = "Ctrl+3",
+                Pages = new MaPageContribution[] { new() { Id = "general", Title = "General", Icon = "", Component = context => @<div class="gallery-page"><h2>General</h2><PanelsCounter Name="Settings" /></div> } },
+            },
+        },
+    });
+
+    private Task Go()
+    {
+        shell?.Navigator.NavigateTo(address);
+        return Task.CompletedTask;
+    }
+}

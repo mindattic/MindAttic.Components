@@ -1,0 +1,210 @@
+namespace MindAttic.Components.Maui;
+
+/// <summary>An app as it describes itself, as AppConfig: its own contributions plus its plugins'.</summary>
+public sealed record MaAppConfig : MaContributions
+{
+    /// <summary>The app's name, e.g. "Tickets"; errors name the app's own contributions by it.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The title bar text. Default: Name.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>Plugins whose contributions merge in after the app's, in this order.</summary>
+    public IReadOnlyList<MaShellPlugin> Plugins { get; init; } = [];
+}
+
+/// <summary>Thrown by Define when two contributions of one kind share an id, naming both sources.</summary>
+public sealed class MaDuplicateContributionException(string kind, string id, string first, string second)
+    : InvalidOperationException($"Duplicate {kind} id \"{id}\": contributed by {first} and by {second}.");
+
+/// <summary>Thrown by Define when a page or panel names an area no contribution declares.</summary>
+public sealed class MaUnknownAreaException(string kind, string id, string areaId, string source)
+    : InvalidOperationException($"The {kind} contribution \"{id}\" from {source} names the area \"{areaId}\", which no contribution declares.");
+
+/// <summary>
+/// The defined app, as defineApp's AppDefinition: every source's contributions merged, each kind sorted by order and
+/// then by contribution order, an area's pages and panels marked with its id and its pages' paths under its path.
+/// MaShell renders it. Routes are the app's strings; the kit holds none.
+/// </summary>
+public sealed class MaAppDefinition
+{
+    private MaAppDefinition(string name, string title, IReadOnlyList<string> plugins)
+    {
+        Name = name;
+        Title = title;
+        Plugins = plugins;
+    }
+
+    public string Name { get; }
+
+    public string Title { get; }
+
+    /// <summary>The plugins' names, in merge order.</summary>
+    public IReadOnlyList<string> Plugins { get; }
+
+    /// <summary>The areas, without their pages and panels: those are in Pages and Panels with the area's id as AreaId.</summary>
+    public IReadOnlyList<MaAreaContribution> Areas { get; private init; } = [];
+
+    /// <summary>An area's pages have the area's path in front of their own.</summary>
+    public IReadOnlyList<MaPageContribution> Pages { get; private init; } = [];
+
+    public IReadOnlyList<MaPanelContribution> Panels { get; private init; } = [];
+
+    public IReadOnlyList<MaStatusItemContribution> StatusItems { get; private init; } = [];
+
+    /// <summary>
+    /// Collects the app's and its plugins' contributions into one definition. Throws MaDuplicateContributionException
+    /// when two contributions of one kind share an id, and MaUnknownAreaException for a page or panel naming an
+    /// undeclared area, so a clash fails startup instead of hiding a page.
+    /// </summary>
+    public static MaAppDefinition Define(MaAppConfig config)
+    {
+        var sources = new List<(string Name, MaContributions Contributions)> { ($"app \"{config.Name}\"", config) };
+        sources.AddRange(config.Plugins.Select(plugin => ($"plugin \"{plugin.Name}\"", (MaContributions)plugin)));
+        var flat = sources.Select(source => (source.Name, Contributions: Flatten(source.Contributions))).ToList();
+
+        var areas = Merge("areas", flat, c => c.Areas).ToList();
+        var ids = areas.Select(area => area.Item.Id).ToHashSet();
+        var pages = Merge("pages", flat, c => c.Pages).ToList();
+        var panels = Merge("panels", flat, c => c.Panels).ToList();
+        foreach (var (page, source) in pages) CheckArea(ids, "pages", page.Id, page.AreaId, source);
+        foreach (var (panel, source) in panels) CheckArea(ids, "panels", panel.Id, panel.AreaId, source);
+
+        return new MaAppDefinition(config.Name, config.Title ?? config.Name, config.Plugins.Select(plugin => plugin.Name).ToList())
+        {
+            Areas = areas.Select(area => area.Item with { Pages = [], Panels = [] }).ToList(),
+            Pages = pages.Select(entry => UnderArea(entry.Item, areas.Select(area => area.Item))).ToList(),
+            Panels = panels.Select(entry => entry.Item).ToList(),
+            StatusItems = Merge("statusItems", flat, c => c.StatusItems).Select(entry => entry.Item).ToList(),
+        };
+    }
+
+    /// <summary>The area's route prefix: its path, or "/" + its id.</summary>
+    public static string AreaPath(MaAreaContribution area) => $"/{string.Join('/', MaRouteLocation.Segments(area.Path ?? area.Id))}";
+
+    /// <summary>The page's route pattern: its path, or "/" + its id.</summary>
+    public static string PagePattern(MaPageContribution page) => page.Path ?? $"/{page.Id}";
+
+    /// <summary>
+    /// The location of a page with these params: <c>:name</c> segments of its pattern take their param (encoded); every
+    /// other param goes in the query. Throws when a <c>:name</c> segment has no param.
+    /// </summary>
+    public static MaRouteLocation PageLocation(MaPageContribution page, IReadOnlyDictionary<string, string>? parameters = null)
+    {
+        parameters ??= new Dictionary<string, string>();
+        var used = new HashSet<string>();
+        var segments = MaRouteLocation.Segments(PagePattern(page)).Select(segment =>
+        {
+            if (!segment.StartsWith(':')) return segment;
+            var name = segment[1..];
+            if (!parameters.TryGetValue(name, out var value))
+                throw new ArgumentException($"Page \"{page.Id}\" needs the param \"{name}\" ({PagePattern(page)}).", nameof(parameters));
+            used.Add(name);
+            return Uri.EscapeDataString(value);
+        }).ToList();
+        return new($"/{string.Join('/', segments)}", parameters.Where(pair => !used.Contains(pair.Key)).ToDictionary());
+    }
+
+    /// <summary>The path params of <paramref name="path"/> under <paramref name="pattern"/> ("/projects/:id"), or null when it does not match.</summary>
+    public static Dictionary<string, string>? MatchPattern(string pattern, string path)
+    {
+        var want = MaRouteLocation.Segments(pattern);
+        var have = MaRouteLocation.Segments(path);
+        if (want.Length != have.Length) return null;
+        var found = new Dictionary<string, string>();
+        for (var index = 0; index < want.Length; index++)
+        {
+            if (want[index].StartsWith(':')) found[want[index][1..]] = Uri.UnescapeDataString(have[index]);
+            else if (want[index] != have[index]) return null;
+        }
+        return found;
+    }
+
+    /// <summary>The id of the area a page or panel belongs to: its AreaId, else the first area; null in an app without areas.</summary>
+    public string? AreaIdOf(string? areaId) => areaId ?? Areas.FirstOrDefault()?.Id;
+
+    /// <summary>
+    /// The first page (in order) whose pattern matches; "/" is the first sidebar page. With areas, "/" and an area's
+    /// own path are that area's default page ("/" the first area's).
+    /// </summary>
+    public MaRoute Resolve(MaRouteLocation location)
+    {
+        var query = location.Query;
+        MaAreaContribution? AreaOf(MaPageContribution page) => Areas.FirstOrDefault(area => area.Id == AreaIdOf(page.AreaId));
+        var first = Areas.FirstOrDefault();
+        if (location.Path == "/")
+        {
+            if (first is not null && !Pages.Any(page => PagePattern(page) == "/"))
+                return new(location, AreaHome(first), first, query);
+            var home = Pages.FirstOrDefault(page => PagePattern(page) == "/") ?? Pages.FirstOrDefault(page => page.Sidebar) ?? Pages.FirstOrDefault();
+            return new(location, home, home is null ? null : AreaOf(home), query);
+        }
+        foreach (var page in Pages)
+        {
+            if (MatchPattern(PagePattern(page), location.Path) is not { } found) continue;
+            var all = new Dictionary<string, string>(query);
+            foreach (var pair in found) all[pair.Key] = pair.Value;
+            return new(location, page, AreaOf(page), all);
+        }
+        if (Areas.FirstOrDefault(area => location.Path == AreaPath(area)) is { } exact)
+            return new(location, AreaHome(exact), exact, query);
+        var under = Areas.FirstOrDefault(area => location.Path.StartsWith($"{AreaPath(area)}/", StringComparison.Ordinal)) ?? first;
+        return new(location, null, under, query);
+    }
+
+    /// <summary>The area's pages, in order.</summary>
+    public IEnumerable<MaPageContribution> PagesIn(MaAreaContribution area) => Pages.Where(page => AreaIdOf(page.AreaId) == area.Id);
+
+    /// <summary>The area's panels, in order.</summary>
+    public IEnumerable<MaPanelContribution> PanelsIn(MaAreaContribution? area) =>
+        Panels.Where(panel => area is null || AreaIdOf(panel.AreaId) == area.Id);
+
+    private MaPageContribution? AreaHome(MaAreaContribution area)
+    {
+        var pages = PagesIn(area).ToList();
+        return pages.FirstOrDefault(page => page.Id == area.DefaultPage)
+            ?? pages.FirstOrDefault(page => PagePattern(page) == AreaPath(area))
+            ?? pages.FirstOrDefault(page => page.Sidebar && !PagePattern(page).Contains(':'))
+            ?? pages.FirstOrDefault();
+    }
+
+    private static MaContributions Flatten(MaContributions contributions) => new()
+    {
+        Areas = contributions.Areas,
+        Pages = [.. contributions.Pages, .. contributions.Areas.SelectMany(area => area.Pages.Select(page => page with { AreaId = area.Id }))],
+        Panels = [.. contributions.Panels, .. contributions.Areas.SelectMany(area => area.Panels.Select(panel => panel with { AreaId = area.Id }))],
+        StatusItems = contributions.StatusItems,
+    };
+
+    private static IEnumerable<(T Item, string Source)> Merge<T>(
+        string kind,
+        IEnumerable<(string Name, MaContributions Contributions)> sources,
+        Func<MaContributions, IReadOnlyList<T>> select)
+        where T : MaContribution
+    {
+        var seen = new Dictionary<string, string>();
+        var merged = new List<(T Item, string Source)>();
+        foreach (var (name, contributions) in sources)
+        {
+            foreach (var item in select(contributions))
+            {
+                if (seen.TryGetValue(item.Id, out var earlier)) throw new MaDuplicateContributionException(kind, item.Id, earlier, name);
+                seen[item.Id] = name;
+                merged.Add((item, name));
+            }
+        }
+        return merged.OrderBy(entry => entry.Item.Order);
+    }
+
+    private static void CheckArea(HashSet<string> areas, string kind, string id, string? areaId, string source)
+    {
+        if (areaId is not null && !areas.Contains(areaId)) throw new MaUnknownAreaException(kind, id, areaId, source);
+    }
+
+    private static MaPageContribution UnderArea(MaPageContribution page, IEnumerable<MaAreaContribution> areas)
+    {
+        if (page.AreaId is null || areas.FirstOrDefault(area => area.Id == page.AreaId) is not { } area) return page;
+        var segments = MaRouteLocation.Segments(AreaPath(area)).Concat(MaRouteLocation.Segments(PagePattern(page)));
+        return page with { Path = $"/{string.Join('/', segments)}" };
+    }
+}

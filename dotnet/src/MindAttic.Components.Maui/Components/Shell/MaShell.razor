@@ -1,0 +1,203 @@
+@namespace MindAttic.Components.Maui
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@* Mounts MaAppFrame from a MaAppDefinition, as mountApp and AppFrame in the Electron Shell: the area tabs, the routed
+   area's sidebar pages, its page with its panels around it, and the status bar with the contributed items and a toggle
+   per panel. The route is the address's fragment (MaNavigator), so a click, the back button or Navigator all
+   route. A keepAlive area stays mounted, hidden and inert, on the page it last showed; a keepAlive page
+   stays mounted the same way. Every page gets the navigator; components under the shell receive it cascading. *@
+<CascadingValue Value="navigator" IsFixed="true">
+    <MaAppFrame @attributes="AdditionalAttributes" Title="@App.Title" Icon="Icon" Menu="Menu" Actions="Actions"
+                TitleBarCenter="TitleBarCenter" Banner="Banner" SidebarFooter="SidebarFooter" Toasts="Toasts"
+                AreaTabs="AreaTabs" Sidebar="Sidebar" StatusBarStart="StatusStart" StatusBarEnd="StatusEnd">
+        @if (App.Areas.Count == 0)
+        {
+            @AreaBody(null, Route)
+        }
+        else
+        {
+            @foreach (var area in App.Areas)
+            {
+                var active = area.Id == Route.Area?.Id;
+                var shown = active ? Route : keptAreas.GetValueOrDefault(area.Id);
+                if (shown is null) continue;
+                <div @key="area.Id" class="ma-shell-keep" hidden="@(!active)" inert="@(!active)">
+                    @AreaBody(area, shown)
+                </div>
+            }
+        }
+    </MaAppFrame>
+</CascadingValue>
+
+@code {
+    private readonly Dictionary<string, MaRoute> keptAreas = new();
+    private readonly Dictionary<string, (MaPageContribution Page, IReadOnlyDictionary<string, string> Params)> keptPages = new();
+    private readonly Dictionary<string, string?> sideOpen = new();
+    private readonly Dictionary<string, string?> bottomOpen = new();
+    private MaNavigator navigator = null!;
+
+    /// <summary>The app: its areas, pages, panels and status items.</summary>
+    [Parameter, EditorRequired] public MaAppDefinition App { get; set; } = null!;
+
+    /// <summary>The app icon before the title.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>The title bar's menu slot.</summary>
+    [Parameter] public RenderFragment? Menu { get; set; }
+
+    /// <summary>The title bar's actions slot, at its end.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Content centred in the title bar, e.g. a search box.</summary>
+    [Parameter] public RenderFragment? TitleBarCenter { get; set; }
+
+    /// <summary>Under the title bar: the connection banner or any strip.</summary>
+    [Parameter] public RenderFragment? Banner { get; set; }
+
+    /// <summary>Content pinned to the bottom of the sidebar (of every area's sidebar).</summary>
+    [Parameter] public RenderFragment? SidebarFooter { get; set; }
+
+    /// <summary>Status bar content after the contributed start items.</summary>
+    [Parameter] public RenderFragment? StatusBarStart { get; set; }
+
+    /// <summary>Status bar content after the contributed end items, before the panel toggles.</summary>
+    [Parameter] public RenderFragment? StatusBarEnd { get; set; }
+
+    /// <summary>Shown in the page area when no page matches. Default: an empty state naming the path.</summary>
+    [Parameter] public RenderFragment? NotFound { get; set; }
+
+    /// <summary>The toast host, after the frame.</summary>
+    [Parameter] public RenderFragment? Toasts { get; set; }
+
+    /// <summary>Any other attribute, passed to the frame's root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The shell's navigator, for a caller outside it (an address box, a command).</summary>
+    public MaNavigator Navigator => navigator;
+
+    private MaRoute Route => navigator.Route;
+
+    private string AreaKey(MaAreaContribution? area) => area?.Id ?? "";
+
+    protected override void OnInitialized()
+    {
+        navigator = new MaNavigator(Navigation, App);
+        navigator.RouteChanged += OnRouteChanged;
+        Keep();
+    }
+
+    private void OnRouteChanged(MaRoute route) => _ = InvokeAsync(() =>
+    {
+        Keep();
+        StateHasChanged();
+    });
+
+    private void Keep()
+    {
+        if (Route.Area is { KeepAlive: true } area) keptAreas[area.Id] = Route;
+        if (Route.Page is { KeepAlive: true } page) keptPages[page.Id] = (page, Route.Params);
+    }
+
+    private RenderFragment? AreaTabs => App.Areas.Count == 0 ? null : @<MaAreaTabs Items="areaTabs" SelectedId="@Route.Area?.Id" SelectedIdChanged="navigator.OpenArea" />;
+
+    private IReadOnlyList<MaAreaTab> areaTabs => App.Areas.Select(area => new MaAreaTab(area.Id, area.Title, area.Icon, area.Accelerator)).ToList();
+
+    private RenderFragment? Sidebar => Route.Area is { Sidebar: false } ? null : @<MaSidebarNav Items="NavLinks()" ActiveId="@Route.Page?.Id" ActiveIdChanged="id => navigator.Navigate(id)" />;
+
+    private List<MaNavLink> NavLinks() => App.Pages
+        .Where(page => page.Sidebar && !MaAppDefinition.PagePattern(page).Contains(':'))
+        .Where(page => Route.Area is null || App.AreaIdOf(page.AreaId) == Route.Area.Id)
+        .Select(page => new MaNavLink(page.Id, page.Title, page.Icon, MaAppDefinition.PageLocation(page).HashHref))
+        .ToList();
+
+    private RenderFragment StatusStart => @<text>
+        @foreach (var item in App.StatusItems.Where(item => item.Align == MaStatusAlign.Start))
+        {
+            @item.Component
+        }
+        @StatusBarStart
+    </text>;
+
+    private RenderFragment StatusEnd => @<text>
+        @foreach (var item in App.StatusItems.Where(item => item.Align == MaStatusAlign.End))
+        {
+            @item.Component
+        }
+        @StatusBarEnd
+        <span class="ma-shell__panel-toggles">
+            @foreach (var panel in App.PanelsIn(Route.Area))
+            {
+                var open = IsOpen(Route.Area, panel);
+                <MaStatusItem @key="panel.Id" Icon="@panel.Icon" Title="@($"{(open ? "Hide" : "Show")} {panel.Title}")"
+                              aria-pressed="@(open ? "true" : "false")" OnClick="() => Toggle(Route.Area, panel)">@(panel.Icon is null ? panel.Title : null)</MaStatusItem>
+            }
+        </span>
+    </text>;
+
+    private Dictionary<string, string?> OpenIn(MaPanelArea where) => where == MaPanelArea.Side ? sideOpen : bottomOpen;
+
+    private string? OpenPanel(MaAreaContribution? area, MaPanelArea where)
+    {
+        var open = OpenIn(where);
+        var key = AreaKey(area);
+        if (!open.TryGetValue(key, out var id))
+            open[key] = id = App.PanelsIn(area).FirstOrDefault(panel => panel.Area == where && panel.DefaultOpen)?.Id;
+        return id;
+    }
+
+    private bool IsOpen(MaAreaContribution? area, MaPanelContribution panel) => OpenPanel(area, panel.Area) == panel.Id;
+
+    private void Toggle(MaAreaContribution? area, MaPanelContribution panel) =>
+        OpenIn(panel.Area)[AreaKey(area)] = IsOpen(area, panel) ? null : panel.Id;
+
+    private RenderFragment AreaBody(MaAreaContribution? area, MaRoute route) =>
+        @<MaPanelHost Panels="App.PanelsIn(area).Select(panel => new MaPanel(panel.Id, panel.Title, panel.Component, panel.Area, panel.Icon)).ToList()"
+                      SideOpen="@OpenPanel(area, MaPanelArea.Side)" SideOpenChanged="id => sideOpen[AreaKey(area)] = id"
+                      BottomOpen="@OpenPanel(area, MaPanelArea.Bottom)" BottomOpenChanged="id => bottomOpen[AreaKey(area)] = id">
+            @PageView(area, route)
+        </MaPanelHost>;
+
+    private RenderFragment PageView(MaAreaContribution? area, MaRoute route) => __builder =>
+    {
+        var kept = keptPages.Values.Where(entry => area is null || App.AreaIdOf(entry.Page.AreaId) == area.Id).ToList();
+        if (kept.Count == 0)
+        {
+            if (route.Page is { } routed)
+            {
+                <div @key="routed.Id" class="ma-shell-keep">@routed.Component(new MaPageContext(route.Params, navigator))</div>
+            }
+        }
+        else
+        {
+            var entries = route.Page is { KeepAlive: false } shown ? kept.Append((shown, route.Params)) : kept;
+            foreach (var (entry, parameters) in entries)
+            {
+                var active = entry.Id == route.Page?.Id;
+                <div @key="entry.Id" class="ma-shell-keep" hidden="@(!active)" inert="@(!active)">
+                    @entry.Component(new MaPageContext(parameters, navigator))
+                </div>
+            }
+        }
+        if (route.Page is null)
+        {
+            if (NotFound is not null)
+            {
+                @NotFound
+            }
+            else
+            {
+                <div class="ma-empty">
+                    <p class="ma-empty__title">Page not found</p>
+                    <p class="ma-empty__description">@route.Location.Path</p>
+                </div>
+            }
+        }
+    };
+
+    public void Dispose()
+    {
+        navigator.RouteChanged -= OnRouteChanged;
+        navigator.Dispose();
+    }
+}
