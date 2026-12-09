@@ -4,6 +4,7 @@ import { getName, getTauriVersion, getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { dialog, pickFiles } from "./dialog.js";
 import { invokeKit } from "./invoke.js";
+import { notify } from "./notify.js";
 import { window } from "./window.js";
 import { zoom } from "./zoom.js";
 
@@ -83,7 +84,7 @@ export async function setWindowTitle(title: string): Promise<void> {
 /**
  * The ShellApi of a page in a Tauri window. The capability flags are read once from the plugin's shell_capabilities
  * command; files come through the native dialogs with fileDialogs on (local paths) and `<input type="file">` without it
- * (contents, no path), the frameless window is minimized, maximized, closed and dragged through the plugin's window commands, zoom goes through the plugin's zoom_get and zoom_set, links leave through the plugin's open_external and there is no second window. Each later capability is one file here, joined below when its flag is on.
+ * (contents, no path), the frameless window is minimized, maximized, closed and dragged through the plugin's window commands, zoom goes through the plugin's zoom_get and zoom_set, notifications through its notify, links leave through the plugin's open_external and there is no second window. Each later capability is one file here, joined below when its flag is on.
  */
 export async function tauriShell(): Promise<ShellApi> {
   const browser = browserShell();
@@ -98,5 +99,6 @@ export async function tauriShell(): Promise<ShellApi> {
     zoom: flags.zoom ? zoom : undefined,
     openExternal,
     appInfo,
+    ...(flags.notifications ? { notify } : {}),
   };
 }

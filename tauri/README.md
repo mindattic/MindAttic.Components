@@ -39,7 +39,8 @@ setPlatform(await tauriShell());
 `tauriShell()` reads the capability flags once from the plugin command `plugin:mindattic|shell_capabilities`; every
 flag is off when the command does not answer. `appInfo` and `versions` come from `@tauri-apps/api` and the webview's
 user agent, `dialog` and `pickFiles` are the native dialogs below while `fileDialogs` is on (else `pickFiles` goes through
-an `<input type="file">` as in a browser), `zoom` is the plugin's zoom commands below, and there is no `openWindow`.
+an `<input type="file">` as in a browser), `zoom` is the plugin's zoom commands below, `notify` is the plugin's `notify` below while `notifications` is on, and
+there is no `openWindow`.
 `openExternal` calls the plugin's `open_external` (below) and writes a refusal to the console. `setWindowTitle(title)`
 sets the window's title and needs the app to grant `core:window:allow-set-title`. `invokeKit(command, args)` calls a
 command of the plugin.
@@ -65,6 +66,16 @@ when cancelled), the chosen path (null when cancelled) and the index of the butt
 the box is closed). Each dialog is modal to the calling window and runs on a thread of its own. They are the shell's
 `IFileOpenDialog`, `IFileSaveDialog` and a task dialog, so `fileDialogs` is on on Windows only; the task dialog needs
 Common Controls 6, which the manifest `tauri-build` writes already names. `mindattic:default` grants all three.
+
+## Notifications
+
+The plugin command `notify(title, body)` answers `ShellApi.notify` as Electron Main's `desktop\notifications.ts` does:
+the title (cut to 256 characters, and refused when empty) and the body (cut to 4096) are shown as a system notification;
+it answers whether it was shown, and a click shows, restores and focuses the window that asked. On Windows it is a toast
+under the app's identifier; an app run from its folder has no Start menu entry naming that identifier, so the command
+writes the product name as its `DisplayName` under `HKCU\Software\Classes\AppUserModelId\<identifier>`, which is
+where Windows reads an unpackaged app's name for its toasts. `notifications` is on on Windows only; `mindattic:default`
+grants `allow-notify`.
 
 ## Single instance
 

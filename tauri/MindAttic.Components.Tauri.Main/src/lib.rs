@@ -10,6 +10,7 @@ mod backend;
 mod capabilities;
 mod dialogs;
 mod links;
+mod notifications;
 mod options;
 mod single_instance;
 mod window;
@@ -37,6 +38,7 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             dialogs::dialog_open_file,
             dialogs::dialog_save_file,
             dialogs::dialog_message,
+            notifications::notify,
             zoom::zoom_get,
             zoom::zoom_set,
             window::window_minimize,
