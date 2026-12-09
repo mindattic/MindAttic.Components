@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The Windows 10 target takes WebView2.Host's toast build, so a WebShellWindow's page can notify. -->
+    <TargetFrameworks>net10.0-windows;net10.0-windows10.0.19041.0</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <PackageId>MindAttic.Components.Wpf</PackageId>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
@@ -31,7 +32,10 @@
          consumer is MediaViewer (M.COMP-T228, M.COMP-T229). -->
     <!-- 50.0.0: MaTree.ShowCheckBoxes + MaTreeNode.IsChecked (multi-pick leaves) and MaTreeNode.Divider (a
          non-interactive rule row); first consumer is Orchestrator's Open Project modal (M.COMP-T238, M.ORCH-T2204). -->
-    <Version>50.0.0</Version>
+    <!-- 51.0.0: WebShellWindow, a frameless WebView2 window answered by MindAttic.Components.WebView2.Host for a page built
+         with @mindattic/webview2-shell, and WebShellSingleInstance; a net10.0-windows10.0.19041.0 target joins for its
+         toasts (M.COMP-T645). -->
+    <Version>51.0.0</Version>
     <Authors>MindAttic</Authors>
     <Company>MindAttic</Company>
     <Copyright>Copyright (c) 2026 MindAttic. All rights reserved.</Copyright>
@@ -93,12 +97,17 @@
       Alt+Up/Down reordering of the draggable panels around fixed ones, an OrderChanged event and a bindable Order
       (ApplyOrder) to save and restore the order by panel key.
       MaSlider styles a Slider as a thin rounded rail, horizontal or vertical, filled in its Foreground up to a thumb
-      that is ringed in MaFocus on keyboard focus.</Description>
+      that is ringed in MaFocus on keyboard focus.
+      WebShellWindow is a frameless window whose WebView2 page (built with @mindattic/webview2-shell) draws its own title
+      bar and window buttons, answered by MindAttic.Components.WebView2.Host: native resize edges, Aero Snap, dragging
+      through the native caption, maximize to the work area, zoom, a per-app user data folder and an optional remote
+      debugging port; WebShellSingleInstance keeps one copy of an app running and hands a later launch's arguments to it.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+    <PackageReference Include="MindAttic.Components.WebView2.Host" Version="2.0.0" />
     <InternalsVisibleTo Include="MindAttic.Components.Wpf.Tests" />
   </ItemGroup>
 
