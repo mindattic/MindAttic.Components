@@ -43,7 +43,21 @@ The kit for MAUI + Blazor Hybrid apps (feature M.COMP-T503). It is the Blazor co
   `wwwroot/fonts/`. **Rerun it after a Tokens or React CSS change** (build the Tokens package first)
   and commit the result; a rerun with no change leaves git status clean.
 - JS a component needs (terminal, charts, markdown) is bundled from the same npm sources the Electron kit uses, also
-  generated and committed, never rewritten.
+  generated and committed, never rewritten. `dotnet/src/MindAttic.Components.Maui/interop` is the one npm package that
+  does it: `npm run build` there typechecks, then bundles each `interop/src/<name>.ts` into `wwwroot/js/<name>.js`, one
+  ES module per entry with everything inlined (a BlazorWebView serves only `_content/`, so nothing is imported from
+  elsewhere at run time). esbuild and TypeScript are pinned; `npm ci --offline` installs them from the cache.
+- **To add a module**, add `interop/src/<name>.ts` exporting plain functions, run `npm run build`, and commit the `.ts`
+  and the `.js`. An entry may import a React kit file under `electron/MindAttic.Components.Electron.React/src` that
+  imports no React (`rich/Terminal/TerminalSession.ts` and `xtermTheme.ts`, `rich/Charts/chartTheme.ts` and
+  `thresholds.ts`, `rich/MarkdownView/parse.ts`, `streaming.ts` and `highlight.ts`), so that logic has one source; a
+  file that imports React is read as the reference and written again in plain TypeScript. **Rebuild after changing an
+  entry or a React kit file one imports**; a rebuild with no change leaves git status clean.
+- A component reaches a module through `MaJsModule` (in the project root: on Windows an `Interop/` folder would be the
+  npm package's `interop/`): `new MaJsModule(JS, "dom")` imports `./_content/MindAttic.Components.Maui/js/dom.js` on
+  its first `InvokeAsync`/`InvokeVoidAsync`, keeps it, and is disposed in the component's own `DisposeAsync`. `dom`
+  holds focus (with preventScroll), measure (the border box), scrollIntoView, scrollTo and the clipboard (copyText,
+  readText).
 
 ## 5. The gallery page convention
 

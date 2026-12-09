@@ -13,11 +13,14 @@
     <!-- M.COMP-T586: 2.0.0, the frame (MaAppFrame, MaTitleBar, MaSidebar, MaStatusBar, MaConnectionBanner). -->
     <!-- M.COMP-T595: 4.0.0, MaAreaTabs, MaSidebarNav and MaStatusItem. -->
     <!-- M.COMP-T596: 5.0.0, MaPanelHost, MaPanel and MaKeepAlive. -->
-    <Version>5.0.0</Version>
+    <!-- M.COMP-T588: 6.0.0, the JS interop bundle (wwwroot/js from interop/) and MaJsModule. -->
+    <Version>6.0.0</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- M.COMP-T588: the npm package that writes wwwroot/js; its sources and node_modules are not project items. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);interop/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

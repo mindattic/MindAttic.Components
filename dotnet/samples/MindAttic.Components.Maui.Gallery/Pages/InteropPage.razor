@@ -1,0 +1,64 @@
+@page "/interop"
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="gallery-page">
+    <h1>Interop</h1>
+    <p>
+        The kit's dom module (wwwroot/js/dom.js, built from interop/src/dom.ts) through MaJsModule: the box below is
+        measured with getBoundingClientRect on load and with Measure. Drag its corner to resize it, then measure again.
+    </p>
+    <div @ref="box" data-testid="interop-box"
+         style="resize: both; overflow: auto; width: 20rem; height: 8rem; padding: var(--ma-space-5); border: 1px solid var(--ma-chrome-border)">
+        Resizable box
+    </div>
+    <p data-testid="interop-size">@(size is { } s ? FormattableString.Invariant($"{s.Width:0.##} × {s.Height:0.##} px at ({s.Left:0.##}, {s.Top:0.##})") : "Not measured yet")</p>
+    <p>
+        <button type="button" class="ma-btn" @onclick="MeasureAsync">Measure</button>
+        <button type="button" class="ma-btn" @onclick="FocusAsync">Focus the field</button>
+        <button type="button" class="ma-btn" @onclick="CopyAsync">Copy the field</button>
+    </p>
+    <span class="ma-field"><input @ref="field" class="ma-field__input" value="Text to copy" aria-label="Text to copy" @onchange="e => text = e.Value?.ToString() ?? string.Empty" /></span>
+    <p>@copied</p>
+</div>
+
+@code {
+    private sealed record Box(double Top, double Left, double Width, double Height);
+
+    private MaJsModule dom = null!;
+    private ElementReference box;
+    private ElementReference field;
+    private Box? size;
+    private string text = "Text to copy";
+    private string? copied;
+
+    protected override void OnInitialized() => dom = new MaJsModule(JS, "dom");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await MeasureAsync();
+    }
+
+    private async Task MeasureAsync()
+    {
+        size = await dom.InvokeAsync<Box>("measure", box);
+        StateHasChanged();
+    }
+
+    private async Task FocusAsync() => await dom.InvokeVoidAsync("focus", field, false);
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await dom.InvokeVoidAsync("copyText", text);
+            copied = $"Copied \"{text}\".";
+        }
+        catch (JSException e)
+        {
+            copied = $"Copy failed: {e.Message}";
+        }
+    }
+
+    public ValueTask DisposeAsync() => dom.DisposeAsync();
+}

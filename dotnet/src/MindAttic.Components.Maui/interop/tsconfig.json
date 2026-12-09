@@ -1,0 +1,9 @@
+{
+  "extends": "../../../../electron/MindAttic.Components.Electron.Build/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src"]
+}
