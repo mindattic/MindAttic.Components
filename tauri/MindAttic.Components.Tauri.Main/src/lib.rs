@@ -6,6 +6,7 @@
 
 use tauri::{plugin::TauriPlugin, Manager, Wry};
 
+mod backend;
 mod capabilities;
 mod dialogs;
 mod links;
@@ -14,6 +15,7 @@ mod single_instance;
 mod window_state;
 mod zoom;
 
+pub use backend::{Backend, Backends, Live};
 pub use capabilities::ShellCapabilities;
 pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
 pub use links::NOT_A_WEB_ADDRESS;
@@ -54,6 +56,9 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             }
             if options.window_state {
                 app.manage(window_state::WindowStates::load(app));
+            }
+            if !options.backends.is_empty() {
+                backend::start(app, &options.backends);
             }
             app.manage(zoom::Zooms::default());
             app.manage(options);

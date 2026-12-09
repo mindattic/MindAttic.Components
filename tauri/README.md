@@ -94,6 +94,20 @@ With window state on, the factor is saved with the window and put back when it i
 Ctrl+plus zoom is off in Tauri by default, so the kept factor is the page's. `zoom` is on everywhere; `mindattic:default`
 grants both commands.
 
+## Backends
+
+`Options::default().backend(Backend::new(name, app_folder, exe_stem))` names a .NET host the app talks to; the first
+named is the default. Each is found or started as Electron Main's `backend\supervisor.ts` does: its discovery and token
+files (`uihost.json` and `uihost.token` unless set) are read from `%LOCALAPPDATA%\MindAttic\<app_folder>`, and a host
+whose pid runs, whose token hashes to `tokenHash`, whose protocol range holds 1 and whose `session.hello` answers is
+reused. Otherwise its exe is searched for (the `exe_env` variable's path alone when set; else beside the app, the
+`install_folder` beside the app's folder, `resources\backend`, then, for an exe run from cargo's `target` folder,
+`dev_path` from the Tauri project folder with `{configuration}` as Debug and Release) and started detached with a fresh
+token in `token_env` and `port_env` removed, and is ready once its discovery file names that pid and token. A host that
+exits is started again with backoff (up to 5 failures in 10 minutes); another protocol version is never retried. The
+shell never stops a host. The live endpoints are the managed `Backends` (`live(name)`, `default_live()`), which the
+relays read; the token is never logged or sent to the page.
+
 ## Sample
 
 ```powershell
@@ -102,7 +116,8 @@ npm run typecheck
 npm run app:build
 ```
 
-`MindAttic.Components.Tauri.Sample` is the kit's own app. Its Rust side is `builder(Options::default())` and nothing
+`MindAttic.Components.Tauri.Sample` is the kit's own app. Its Rust side is `builder(Options::default())` with the Electron Host sample
+(`dotnet\samples\MindAttic.Components.Electron.Host.Sample`, built in Debug or Release) as its backend and nothing
 else, its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
 mounts the Electron kit's Shell on `await tauriShell()` with one page: the shell's kind, app info, versions and
 capability flags, and a button per `ShellApi` member that tries it (disabled when the shell lacks the member). A kit

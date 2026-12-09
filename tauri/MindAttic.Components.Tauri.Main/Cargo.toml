@@ -16,7 +16,13 @@ tauri-utils = { version = "=2.11.0", features = ["build-2"] }
 tauri = { version = "=2.13.0", features = [] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.157"
+tokio = { version = "=1.54.1", features = ["time"] }
+tokio-tungstenite = "=0.30.0"
+futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
+sha2 = "=0.11.3"
+base64 = "=0.23.1"
+getrandom = "=0.4.4"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }

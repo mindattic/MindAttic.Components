@@ -3,6 +3,8 @@
 use serde::Serialize;
 use tauri::{AppHandle, State, Wry};
 
+use crate::backend::Backend;
+
 /// What an app gives `builder`. Each kit module adds its own fields; `Options::default()` leaves every one at its default.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
@@ -13,11 +15,13 @@ pub struct Options {
     pub single_instance: bool,
     /// Each window comes back at the size and place it was closed at, per window label and monitor layout. Default: on.
     pub window_state: bool,
+    /// The .NET hosts found or started for the app; the first is the default. Default: none.
+    pub backends: Vec<Backend>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { name: None, single_instance: true, window_state: true }
+        Self { name: None, single_instance: true, window_state: true, backends: Vec::new() }
     }
 }
 
@@ -34,6 +38,12 @@ impl Options {
 
     pub fn window_state(mut self, on: bool) -> Self {
         self.window_state = on;
+        self
+    }
+
+    /// Adds a host to find or start; the first added is the default.
+    pub fn backend(mut self, backend: Backend) -> Self {
+        self.backends.push(backend);
         self
     }
 }
