@@ -1,0 +1,32 @@
+//! The MindAttic Tauri kit's Rust side, the counterpart of Electron Main's createApp: `builder(Options)` is a
+//! `tauri::Builder` with the kit registered as the plugin `mindattic`, whose commands the permission
+//! `mindattic:default` grants. A thin shell: the page talks to the .NET hosts itself, so nothing here is a
+//! second transport. A capability is one module, plus its commands in `plugin` below, in build.rs and in
+//! permissions/default.toml.
+
+use tauri::{plugin::TauriPlugin, Manager, Wry};
+
+mod capabilities;
+mod options;
+
+pub use capabilities::ShellCapabilities;
+pub use options::{AppInfo, Options};
+
+/// The plugin's name: the page invokes `plugin:mindattic|<command>`.
+pub const PLUGIN: &str = "mindattic";
+
+/// The kit as a Tauri plugin, for an app that makes its own `tauri::Builder`.
+pub fn plugin(options: Options) -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new(PLUGIN)
+        .invoke_handler(tauri::generate_handler![capabilities::shell_capabilities, options::app_info])
+        .setup(move |app, _api| {
+            app.manage(options);
+            Ok(())
+        })
+        .build()
+}
+
+/// A `tauri::Builder` with the kit registered; the app adds what is its own and runs it.
+pub fn builder(options: Options) -> tauri::Builder<Wry> {
+    tauri::Builder::default().plugin(plugin(options))
+}

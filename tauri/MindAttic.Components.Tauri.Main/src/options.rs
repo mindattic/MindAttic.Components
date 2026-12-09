@@ -1,0 +1,43 @@
+//! What an app gives `builder`, and the app_info command that answers from it.
+
+use serde::Serialize;
+use tauri::{AppHandle, State, Wry};
+
+/// What an app gives `builder`. Each kit module adds its own fields; `Options::default()` leaves every one at its default.
+#[derive(Debug, Default, Clone)]
+#[non_exhaustive]
+pub struct Options {
+    /// The name app_info reports. Default: the app's own, from tauri.conf.json.
+    pub name: Option<String>,
+}
+
+impl Options {
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+}
+
+/// The page's AppInfo shape.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AppInfo {
+    pub name: String,
+    pub version: String,
+    pub platform: &'static str,
+}
+
+/// The platform as Node names it, which is what Electron's app info carries.
+fn platform() -> &'static str {
+    match std::env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        other => other,
+    }
+}
+
+/// The app's name, version and platform.
+#[tauri::command]
+pub fn app_info(app: AppHandle<Wry>, options: State<'_, Options>) -> AppInfo {
+    let package = app.package_info();
+    AppInfo { name: options.name.clone().unwrap_or_else(|| package.name.clone()), version: package.version.to_string(), platform: platform() }
+}

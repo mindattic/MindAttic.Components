@@ -1,0 +1,17 @@
+[package]
+name = "mindattic-tauri-main"
+version = "0.1.0"
+description = "The MindAttic Tauri kit's Rust side: a tauri::Builder with the kit registered as the plugin mindattic"
+edition = "2021"
+publish = false
+links = "tauri-plugin-mindattic"
+
+[lib]
+name = "mindattic_tauri_main"
+
+[build-dependencies]
+tauri-utils = { version = "=2.11.0", features = ["build-2"] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+serde = { version = "=1.0.229", features = ["derive"] }
