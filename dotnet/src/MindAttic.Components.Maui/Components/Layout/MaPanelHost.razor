@@ -1,16 +1,20 @@
 @namespace MindAttic.Components.Maui
+@implements IAsyncDisposable
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @* Lays the open panels around the page area, as PanelHost in the Electron Shell: a side panel to its right and a
    bottom panel below, each behind a resize handle (the window splitter pattern: drag, arrows move it 16 px, Home and
-   End go to the limits). One panel shows per area. The splitters stay in place while their area is closed, so opening
-   a panel never remounts the page. Which panel is open is the caller's state (SideOpen, BottomOpen); each size is kept
-   while its panel is closed, and is the caller's too when it binds SideWidth or BottomHeight. *@
+   End go to the limits). Sizes are percents of the split's own box, as the Electron Splitter's, so the split holds as
+   the window resizes; the split is measured through the dom module when a drag starts, to turn px into percent. One
+   panel shows per area. The splitters stay in place while their area is closed, so opening a panel never remounts the
+   page. Which panel is open is the caller's state (SideOpen, BottomOpen); each size is kept while its panel is closed,
+   and is the caller's too when it binds SideWidth or BottomHeight. *@
 @if (HasArea(MaPanelArea.Side))
 {
-    <div class="@(SidePanel is null ? "ma-splitter ma-splitter--horizontal ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--horizontal ma-shell-split")">
+    <div @ref="sideSplit" class="@(SidePanel is null ? "ma-splitter ma-splitter--horizontal ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--horizontal ma-shell-split")">
         <div class="ma-splitter__pane ma-splitter__pane--rest">@Inner</div>
         @Handle(MaPanelArea.Side)
-        <div id="@($"{idPrefix}-side")" class="ma-splitter__pane" style="@($"flex-basis: {Format(SideShown)}px")">
+        <div id="@($"{idPrefix}-side")" class="ma-splitter__pane" style="@($"flex-basis: {Format(SideShown)}%")">
             @if (SidePanel is { } side)
             {
                 @Panel(side)
@@ -30,6 +34,13 @@ else
     private double sideWidth = double.NaN;
     private double bottomHeight = double.NaN;
     private (MaPanelArea Area, double Start, double Value)? drag;
+    private double sideBox = double.NaN;
+    private double bottomBox = double.NaN;
+    private ElementReference sideSplit;
+    private ElementReference bottomSplit;
+    private MaJsModule dom = null!;
+
+    private sealed record Box(double Top, double Left, double Width, double Height);
 
     /// <summary>The panels it can show.</summary>
     [Parameter] public IReadOnlyList<MaPanel> Panels { get; set; } = [];
@@ -46,33 +57,33 @@ else
     /// <summary>Raised with null when the shown bottom panel is closed.</summary>
     [Parameter] public EventCallback<string?> BottomOpenChanged { get; set; }
 
-    /// <summary>The side panel's width in px, when the caller holds it.</summary>
+    /// <summary>The side panel's width in percent of the split, when the caller holds it.</summary>
     [Parameter] public double? SideWidth { get; set; }
 
     [Parameter] public EventCallback<double> SideWidthChanged { get; set; }
 
-    /// <summary>The side panel's first width in px. Default 320.</summary>
-    [Parameter] public double DefaultSideWidth { get; set; } = 320;
+    /// <summary>The side panel's first width in percent. Default 25.</summary>
+    [Parameter] public double DefaultSideWidth { get; set; } = 25;
 
-    /// <summary>Default 160.</summary>
-    [Parameter] public double MinSideWidth { get; set; } = 160;
+    /// <summary>In percent. Default 10.</summary>
+    [Parameter] public double MinSideWidth { get; set; } = 10;
 
-    /// <summary>Default 800.</summary>
-    [Parameter] public double MaxSideWidth { get; set; } = 800;
+    /// <summary>In percent. Default 90.</summary>
+    [Parameter] public double MaxSideWidth { get; set; } = 90;
 
-    /// <summary>The bottom panel's height in px, when the caller holds it.</summary>
+    /// <summary>The bottom panel's height in percent of the split, when the caller holds it.</summary>
     [Parameter] public double? BottomHeight { get; set; }
 
     [Parameter] public EventCallback<double> BottomHeightChanged { get; set; }
 
-    /// <summary>The bottom panel's first height in px. Default 200.</summary>
-    [Parameter] public double DefaultBottomHeight { get; set; } = 200;
+    /// <summary>The bottom panel's first height in percent. Default 30.</summary>
+    [Parameter] public double DefaultBottomHeight { get; set; } = 30;
 
-    /// <summary>Default 80.</summary>
-    [Parameter] public double MinBottomHeight { get; set; } = 80;
+    /// <summary>In percent. Default 10.</summary>
+    [Parameter] public double MinBottomHeight { get; set; } = 10;
 
-    /// <summary>Default 600.</summary>
-    [Parameter] public double MaxBottomHeight { get; set; } = 600;
+    /// <summary>In percent. Default 90.</summary>
+    [Parameter] public double MaxBottomHeight { get; set; } = 90;
 
     /// <summary>The page the panels open beside and below.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -89,7 +100,9 @@ else
 
     private MaPanel? Find(string? id, MaPanelArea area) => id is null ? null : Panels.FirstOrDefault(panel => panel.Id == id && panel.Area == area);
 
-    private static string Format(double value) => Math.Round(value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string Format(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized() => dom = new MaJsModule(JS, "dom");
 
     private double Clamp(MaPanelArea area, double value) => area == MaPanelArea.Side
         ? Math.Min(MaxSideWidth, Math.Max(MinSideWidth, value))
@@ -98,10 +111,10 @@ else
     private RenderFragment Inner => @<text>
         @if (HasArea(MaPanelArea.Bottom))
         {
-            <div class="@(BottomPanel is null ? "ma-splitter ma-splitter--vertical ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--vertical ma-shell-split")">
+            <div @ref="bottomSplit" class="@(BottomPanel is null ? "ma-splitter ma-splitter--vertical ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--vertical ma-shell-split")">
                 <div class="ma-splitter__pane ma-splitter__pane--rest"><div class="ma-shell__page-area">@ChildContent</div></div>
                 @Handle(MaPanelArea.Bottom)
-                <div id="@($"{idPrefix}-bottom")" class="ma-splitter__pane" style="@($"flex-basis: {Format(BottomShown)}px")">
+                <div id="@($"{idPrefix}-bottom")" class="ma-splitter__pane" style="@($"flex-basis: {Format(BottomShown)}%")">
                     @if (BottomPanel is { } bottom)
                     {
                         @Panel(bottom)
@@ -137,7 +150,7 @@ else
                  aria-controls="@($"{idPrefix}-{(side ? "side" : "bottom")}")" aria-valuenow="@Math.Round(value)"
                  aria-valuemin="@Math.Round(side ? MinSideWidth : MinBottomHeight)" aria-valuemax="@Math.Round(side ? MaxSideWidth : MaxBottomHeight)"
                  class="@($"ma-resize-handle ma-resize-handle--{orientation}")"
-                 @onpointerdown="e => StartDrag(area, e)" @onpointerdown:preventDefault @onkeydown="e => OnKeyDownAsync(area, e)"></div>
+                 @onpointerdown="e => StartDragAsync(area, e)" @onpointerdown:preventDefault @onkeydown="e => OnKeyDownAsync(area, e)"></div>
             @if (drag?.Area == area)
             {
                 <div class="@($"ma-drag-shield ma-drag-shield--{orientation}")" @onpointermove="OnDragAsync" @onpointerup="EndDrag"
@@ -152,17 +165,26 @@ else
         else await BottomOpenChanged.InvokeAsync(null);
     }
 
-    private void StartDrag(MaPanelArea area, PointerEventArgs e)
+    private async Task StartDragAsync(MaPanelArea area, PointerEventArgs e)
     {
         if (e.Button != 0) return;
         drag = area == MaPanelArea.Side ? (area, e.ClientX, SideShown) : (area, e.ClientY, BottomShown);
+        await MeasureAsync(area);
     }
 
     private async Task OnDragAsync(PointerEventArgs e)
     {
         if (drag is not { } d) return;
+        var size = d.Area == MaPanelArea.Side ? sideBox : bottomBox;
+        if (!(size > 0)) return;
         var at = d.Area == MaPanelArea.Side ? e.ClientX : e.ClientY;
-        await ResizeAsync(d.Area, d.Value - (at - d.Start));
+        await ResizeAsync(d.Area, d.Value - (at - d.Start) * 100 / size);
+    }
+
+    private async Task<double> MeasureAsync(MaPanelArea area)
+    {
+        var box = await dom.InvokeAsync<Box>("measure", area == MaPanelArea.Side ? sideSplit : bottomSplit);
+        return area == MaPanelArea.Side ? sideBox = box.Width : bottomBox = box.Height;
     }
 
     private void EndDrag() => drag = null;
@@ -171,12 +193,20 @@ else
     {
         var side = area == MaPanelArea.Side;
         var value = side ? SideShown : BottomShown;
+        var step = 0.0;
+        if (e.Key is "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown")
+        {
+            var size = side ? sideBox : bottomBox;
+            if (!(size > 0)) size = await MeasureAsync(area);
+            if (!(size > 0)) return;
+            step = Step * 100 / size;
+        }
         double? next = e.Key switch
         {
-            "ArrowLeft" when side => value + Step,
-            "ArrowRight" when side => value - Step,
-            "ArrowUp" when !side => value + Step,
-            "ArrowDown" when !side => value - Step,
+            "ArrowLeft" when side => value + step,
+            "ArrowRight" when side => value - step,
+            "ArrowUp" when !side => value + step,
+            "ArrowDown" when !side => value - step,
             "Home" => side ? MinSideWidth : MinBottomHeight,
             "End" => side ? MaxSideWidth : MaxBottomHeight,
             _ => null,
@@ -198,4 +228,6 @@ else
             await BottomHeightChanged.InvokeAsync(value);
         }
     }
+
+    public ValueTask DisposeAsync() => dom.DisposeAsync();
 }

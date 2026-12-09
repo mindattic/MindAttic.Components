@@ -5,8 +5,9 @@
     <p>
         MaPanelHost lays the open panels around the page: a side panel to the right and a bottom panel below, each behind
         a resize handle (drag it, or focus it and use the arrows, Home and End). The status bar buttons show and hide
-        them; each panel's close button closes it, and its size is kept for next time. The Kept area sits in a
-        MaKeepAlive, so its counter keeps counting while the Plain area shows; the Plain area's counter starts over.
+        them; each panel's close button closes it, and its size is kept for next time. Sizes are percents of the split,
+        so resizing the window keeps the proportions. The Kept area sits in a MaKeepAlive, so its counter keeps counting
+        while the Plain area shows; the Plain area's counter starts over.
     </p>
 
     <MaAppFrame Title="Panels" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
@@ -22,7 +23,9 @@
             }
         </StatusBarEnd>
         <ChildContent>
-            <MaPanelHost Panels="panels" @bind-SideOpen="side" @bind-BottomOpen="bottom">
+            <MaPanelHost Panels="panels" @bind-SideOpen="side" @bind-BottomOpen="bottom"
+                         SideWidth="sideWidth" SideWidthChanged="w => sideWidth = w"
+                         BottomHeight="bottomHeight" BottomHeightChanged="h => bottomHeight = h">
                 <div class="gallery-page">
                     <MaKeepAlive Active="@(area == "kept")">
                         <h2>Kept</h2>
@@ -37,6 +40,7 @@
             </MaPanelHost>
         </ChildContent>
     </MaAppFrame>
+    <p data-testid="panels-sizes">@FormattableString.Invariant($"Side panel {sideWidth:0.#}% of the width, bottom panel {bottomHeight:0.#}% of the height")</p>
 </div>
 
 @code {
@@ -52,6 +56,8 @@
     private string area = "kept";
     private string? side = "output";
     private string? bottom;
+    private double sideWidth = 25;
+    private double bottomHeight = 30;
 
     private bool IsOpen(MaPanel panel) => (panel.Area == MaPanelArea.Side ? side : bottom) == panel.Id;
 
