@@ -77,6 +77,20 @@ writes the product name as its `DisplayName` under `HKCU\Software\Classes\AppUse
 where Windows reads an unpackaged app's name for its toasts. `notifications` is on on Windows only; `mindattic:default`
 grants `allow-notify`.
 
+## Dropped file paths
+
+`droppedFilePaths` is off, and the kit has no `pathForFile`, because in Tauri it cannot be answered without breaking the
+page's own drop targets. `ShellApi.pathForFile(file)` is synchronous, as Electron's `webUtils.getPathForFile` is: the
+page's drop handler asks for the path of a `File` it was just given. Tauri's drag-drop event carries the paths, but on
+Windows wry gets them by revoking WebView2's own drop target and registering its own on the webview's windows
+(`wry\src\webview2\drag_drop.rs`), so while the window's `dragDropEnabled` is on (the default) a file dropped on the page
+reaches no `dragenter`, `dragover` or `drop` listener of the page and no `File` exists to ask about. With
+`dragDropEnabled` off the page gets its `File` objects back, but then the only way to a path is WebView2's
+`chrome.webview.postMessageWithAdditionalObjects`, which hands the host a `CoreWebView2File` with its path in a later
+message, after the page's drop handler has returned. Re-dispatching the drop to the page once the path came back would
+make it an untrusted, synthetic event and take its default action away from the page. A page in Tauri that needs a
+dropped file's path listens for Tauri's own drag-drop event instead.
+
 ## Single instance
 
 `Options.single_instance` (on by default; `Options::default().single_instance(false)` turns it off) keeps one instance
