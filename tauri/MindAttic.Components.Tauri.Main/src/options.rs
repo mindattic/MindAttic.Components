@@ -11,11 +11,13 @@ pub struct Options {
     pub name: Option<String>,
     /// One instance per user: a second start hands its command line to the first and exits. Default: on.
     pub single_instance: bool,
+    /// Each window comes back at the size and place it was closed at, per window label and monitor layout. Default: on.
+    pub window_state: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { name: None, single_instance: true }
+        Self { name: None, single_instance: true, window_state: true }
     }
 }
 
@@ -27,6 +29,11 @@ impl Options {
 
     pub fn single_instance(mut self, on: bool) -> Self {
         self.single_instance = on;
+        self
+    }
+
+    pub fn window_state(mut self, on: bool) -> Self {
+        self.window_state = on;
         self
     }
 }

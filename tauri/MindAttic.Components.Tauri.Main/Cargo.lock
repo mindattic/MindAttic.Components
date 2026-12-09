@@ -1807,6 +1807,7 @@ name = "mindattic-tauri-main"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
  "tauri",
  "tauri-utils",
  "windows",

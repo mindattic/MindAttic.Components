@@ -76,6 +76,15 @@ second start hands its command line and working folder to the first and exits; t
 (`argv`, `workingDirectory`), which the app's Rust side or its page can listen for. Windows only for now; elsewhere every
 start runs.
 
+## Window state
+
+`Options.window_state` (on by default; `.window_state(false)` turns it off) brings each window back where it was, as
+Electron Main's `windows\windowState.ts` does. When a window closes, its normal (unmaximized) bounds in physical pixels
+and whether it was maximized are written to `window-state.json` in the app's local data folder, keyed by the window's
+label and the monitor layout; when a window with saved state is made, it is moved and sized back, pulled into the work
+area of the screen it is on, and maximized again if it was. Bounds that no screen shows at least 64 px of, across and
+down, are refused: the window keeps the saved size, no larger than the primary screen, centred.
+
 ## Sample
 
 ```powershell

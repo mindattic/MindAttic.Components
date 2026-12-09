@@ -11,6 +11,7 @@ mod dialogs;
 mod links;
 mod options;
 mod single_instance;
+mod window_state;
 
 pub use capabilities::ShellCapabilities;
 pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
@@ -33,9 +34,17 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             dialogs::dialog_message,
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
+        .on_window_ready(|window| {
+            if let Some(states) = window.try_state::<window_state::WindowStates>() {
+                window_state::track(&window, &states);
+            }
+        })
         .setup(move |app, _api| {
             if options.single_instance {
                 single_instance::acquire(app);
+            }
+            if options.window_state {
+                app.manage(window_state::WindowStates::load(app));
             }
             app.manage(options);
             Ok(())
