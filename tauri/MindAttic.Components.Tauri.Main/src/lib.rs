@@ -21,6 +21,7 @@ pub use backend::{Backend, Backends, Live};
 pub use capabilities::ShellCapabilities;
 pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
 pub use links::NOT_A_WEB_ADDRESS;
+pub use notifications::{NotificationClosed, NOTIFICATION_CLOSED_EVENT};
 pub use options::{AppInfo, Options};
 pub use single_instance::{SecondInstance, SECOND_INSTANCE_EVENT};
 pub use window::MAXIMIZED_CHANGED_EVENT;

@@ -69,9 +69,13 @@ Common Controls 6, which the manifest `tauri-build` writes already names. `minda
 
 ## Notifications
 
-The plugin command `notify(title, body)` answers `ShellApi.notify` as Electron Main's `desktop\notifications.ts` does:
+The plugin command `notify(title, body, id)` answers `ShellApi.notify` as Electron Main's `desktop\notifications.ts` does:
 the title (cut to 256 characters, and refused when empty) and the body (cut to 4096) are shown as a system notification;
-it answers whether it was shown, and a click shows, restores and focuses the window that asked. On Windows it is a toast
+it answers whether it was shown, and a click shows, restores and focuses the window that asked. Given an `id`, it emits
+`NOTIFICATION_CLOSED_EVENT` (`mindattic:notification-closed`) to that window with a `NotificationClosed` (`id`,
+`clicked`) once the notification is clicked, dismissed or failed; the page's `notify` passes one when the caller gives
+an `onClick` and runs it when `clicked` is true, so a click routes in the page as Electron's notification link does. On
+Windows it is a toast
 under the app's identifier; an app run from its folder has no Start menu entry naming that identifier, so the command
 writes the product name as its `DisplayName` under `HKCU\Software\Classes\AppUserModelId\<identifier>`, which is
 where Windows reads an unpackaged app's name for its toasts. `notifications` is on on Windows only; `mindattic:default`

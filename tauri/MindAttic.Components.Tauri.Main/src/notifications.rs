@@ -1,23 +1,36 @@
 //! System notifications through ShellApi.notify, as Electron Main's desktop\notifications.ts shows them: notify takes a
 //! title and a body, answers whether the notification was shown, and a click shows, restores and focuses the calling
-//! window. On Windows it is a toast under the app's identifier, which is registered for the current user with the
-//! product name as its display name, since an app run from its folder has no Start menu entry to name it.
+//! window. Given an id, it emits NOTIFICATION_CLOSED_EVENT to that window once the notification is clicked, dismissed or
+//! failed, so the page can run the caller's onClick. On Windows it is a toast under the app's identifier, which is
+//! registered for the current user with the product name as its display name, since an app run from its folder has no
+//! Start menu entry to name it.
 
 /// Whether this build shows system notifications: the page's notifications flag.
 pub const AVAILABLE: bool = cfg!(windows);
 
+/// The event emitted to the window that asked, with a NotificationClosed, when a notification given an id goes away.
+pub const NOTIFICATION_CLOSED_EVENT: &str = "mindattic:notification-closed";
+
+/// How a notification given an id went away: `clicked` is true when the person clicked it.
+#[derive(Clone, serde::Serialize)]
+pub struct NotificationClosed {
+    pub id: String,
+    pub clicked: bool,
+}
+
 const MAX_TITLE_LENGTH: usize = 256;
 const MAX_BODY_LENGTH: usize = 4096;
 
-/// Shows a notification with `title` and `body`; answers false where the platform has none.
+/// Shows a notification with `title` and `body`; answers false where the platform has none. With `id`, the window
+/// hears NOTIFICATION_CLOSED_EVENT for it once it goes away.
 #[tauri::command]
-pub async fn notify(window: tauri::Window, title: String, body: Option<String>) -> Result<bool, String> {
+pub async fn notify(window: tauri::Window, title: String, body: Option<String>, id: Option<String>) -> Result<bool, String> {
     if title.is_empty() {
         return Err("notify: title must be text.".into());
     }
     let title: String = title.chars().take(MAX_TITLE_LENGTH).collect();
     let body: String = body.unwrap_or_default().chars().take(MAX_BODY_LENGTH).collect();
-    tauri::async_runtime::spawn_blocking(move || platform::show(window, &title, &body))
+    tauri::async_runtime::spawn_blocking(move || platform::show(window, &title, &body, id))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -29,9 +42,17 @@ fn focus(window: &tauri::Window) {
     let _ = window.set_focus();
 }
 
+/// Tells `window` that the notification `id` went away, and whether it was clicked.
+fn closed(window: &tauri::Window, id: &Option<String>, clicked: bool) {
+    use tauri::Emitter;
+    if let Some(id) = id {
+        let _ = window.emit_to(tauri::EventTarget::window(window.label()), NOTIFICATION_CLOSED_EVENT, NotificationClosed { id: id.clone(), clicked });
+    }
+}
+
 #[cfg(not(windows))]
 mod platform {
-    pub fn show(_window: tauri::Window, _title: &str, _body: &str) -> Result<bool, String> {
+    pub fn show(_window: tauri::Window, _title: &str, _body: &str, _id: Option<String>) -> Result<bool, String> {
         Ok(false)
     }
 }
@@ -83,7 +104,7 @@ mod platform {
         written.ok().map_err(|error| error.message())
     }
 
-    pub fn show(window: tauri::Window, title: &str, body: &str) -> Result<bool, String> {
+    pub fn show(window: tauri::Window, title: &str, body: &str, id: Option<String>) -> Result<bool, String> {
         enter_apartment()?;
         let config = window.config();
         let app_id = config.identifier.clone();
@@ -96,17 +117,23 @@ mod platform {
             texts.Item(0)?.AppendChild(&xml.CreateTextNode(&HSTRING::from(title))?)?;
             texts.Item(1)?.AppendChild(&xml.CreateTextNode(&HSTRING::from(body))?)?;
             let toast = ToastNotification::CreateToastNotification(&xml)?;
+            let (activated_window, activated_id) = (window.clone(), id.clone());
             toast.Activated(&TypedEventHandler::new(move |toast: Ref<'_, ToastNotification>, _: Ref<'_, IInspectable>| {
                 release(toast);
-                super::focus(&window);
+                super::focus(&activated_window);
+                super::closed(&activated_window, &activated_id, true);
                 Ok(())
             }))?;
-            toast.Dismissed(&TypedEventHandler::new(|toast: Ref<'_, ToastNotification>, _: Ref<'_, ToastDismissedEventArgs>| {
+            let (dismissed_window, dismissed_id) = (window.clone(), id.clone());
+            toast.Dismissed(&TypedEventHandler::new(move |toast: Ref<'_, ToastNotification>, _: Ref<'_, ToastDismissedEventArgs>| {
                 release(toast);
+                super::closed(&dismissed_window, &dismissed_id, false);
                 Ok(())
             }))?;
-            toast.Failed(&TypedEventHandler::new(|toast: Ref<'_, ToastNotification>, _: Ref<'_, ToastFailedEventArgs>| {
+            let (failed_window, failed_id) = (window.clone(), id.clone());
+            toast.Failed(&TypedEventHandler::new(move |toast: Ref<'_, ToastNotification>, _: Ref<'_, ToastFailedEventArgs>| {
                 release(toast);
+                super::closed(&failed_window, &failed_id, false);
                 Ok(())
             }))?;
             Ok(toast)
