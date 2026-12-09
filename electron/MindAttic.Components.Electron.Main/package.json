@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./log": {
+      "types": "./dist/log/node.d.ts",
+      "import": "./dist/log/node.js"
     }
   },
   "files": [
@@ -24,6 +28,11 @@
   },
   "peerDependencies": {
     "electron": ">=45"
+  },
+  "peerDependenciesMeta": {
+    "electron": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@mindattic/electron-build": "1.0.0",

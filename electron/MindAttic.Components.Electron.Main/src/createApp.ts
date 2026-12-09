@@ -78,7 +78,10 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   registerAppScheme();
   await app.whenReady();
 
-  const logger = await MindAtticLogger.open(logName);
+  const logger = await MindAtticLogger.open(logName, {
+    busyTimeoutMs: resolved.logBusyTimeoutMs,
+    maxQueuedLines: resolved.logMaxQueuedLines,
+  });
   logger.captureProcessErrors();
   logChildProcessCrashes(logger);
   app.on("will-quit", () => logger.close());

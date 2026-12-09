@@ -72,6 +72,10 @@ export interface CreateAppOptions {
    * Application). Default: the backend's appName, else the title.
    */
   readonly logName?: string;
+  /** How long a log write waits on another process's lock on the log database, in milliseconds. Default: 2000. */
+  readonly logBusyTimeoutMs?: number;
+  /** How many unwritten log lines are kept while the log database stays locked. Default: 10000. */
+  readonly logMaxQueuedLines?: number;
   /**
    * Where each window's Bridge relay connects when there is no `backend`: an in-process Node host's `endpoint()`.
    * With a `backend`, the relay connects to it and adds its token.
