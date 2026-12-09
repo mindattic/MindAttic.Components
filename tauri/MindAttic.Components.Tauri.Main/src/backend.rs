@@ -1,15 +1,19 @@
 //! The app's .NET hosts, found or started: the Rust counterpart of Electron Main's backend supervisor
 //! (`@mindattic/electron-main` `backend/`), made general from the Orchestrator Tauri app's own. Each of
 //! `Options::backends` is reused from its discovery file when its hello answers; otherwise its exe is started detached
-//! with a fresh token, so it outlives this app. One that exits is started again with backoff. The shell never stops a
-//! host, and the token never leaves the Rust side: it is not logged and not part of any message here.
+//! with a fresh token, so it outlives this app. One that exits is started again with backoff, for as long as the app
+//! runs. The discovery files are read again while a host is held and before each relay connect, so a host that takes
+//! over while the old one's process lingers is followed. The shell never stops a host, and the token never leaves the
+//! Rust side: it is not logged and not part of any message here.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::Engine;
+use futures_util::future::{select, Either};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -23,8 +27,9 @@ const CONFIGURATION: &str = "{configuration}";
 const CLOSE_PROTOCOL_MISMATCH: u16 = 4426;
 
 const START_TIMEOUT: Duration = Duration::from_secs(15);
-const RESTART_LIMIT: usize = 5;
 const RESTART_WINDOW: Duration = Duration::from_secs(10 * 60);
+/// How often the discovery files are read again while a host is held or the next try is waited for.
+const RECHECK: Duration = Duration::from_secs(5);
 const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 const DISCOVERY_POLL: Duration = Duration::from_millis(200);
 const BACKOFF_INITIAL: Duration = Duration::from_millis(500);
@@ -125,6 +130,8 @@ pub struct Live {
     pub port: u16,
     pub path: String,
     pub pid: u32,
+    /// The discovery file's epoch, which a host restarted under the same pid changes.
+    pub epoch: String,
     pub token: String,
 }
 
@@ -135,15 +142,51 @@ impl Live {
 }
 
 struct Slot {
-    name: String,
+    backend: Backend,
+    folder: Option<PathBuf>,
     current: Mutex<Option<Live>>,
+    launching: AtomicBool,
+    refreshing: tokio::sync::Mutex<()>,
 }
 
 impl Slot {
+    fn get(&self) -> Option<Live> {
+        self.current.lock().ok()?.clone()
+    }
+
     fn set(&self, live: Option<Live>) {
         if let Ok(mut current) = self.current.lock() {
             *current = live;
         }
+    }
+
+    fn holds(&self, found: &Live) -> bool {
+        self.get().is_some_and(|current| current.pid == found.pid && current.epoch == found.epoch && same_bytes(current.token.as_bytes(), found.token.as_bytes()))
+    }
+
+    /// Re-reads the discovery and token files and, when they name a live host other than the one held (another took
+    /// over, or none is held), switches to it once its hello answers. Concurrent calls take turns; it does nothing
+    /// while a host is being found or started.
+    async fn refresh(&self) -> Option<Live> {
+        let Some(folder) = &self.folder else { return self.get() };
+        let _turn = self.refreshing.lock().await;
+        if self.launching.load(Ordering::Acquire) {
+            return self.get();
+        }
+        let Ok(found) = read_discovery(&self.backend, folder, is_process_alive) else { return self.get() };
+        if self.holds(&found) {
+            return self.get();
+        }
+        if let Err(Failure::Protocol(why) | Failure::Other(why)) = hello(&found).await {
+            log(&self.backend, &format!("Not switching to the host (pid {}): hello failed: {why}.", found.pid));
+            return self.get();
+        }
+        if self.launching.load(Ordering::Acquire) {
+            return self.get();
+        }
+        log(&self.backend, &format!("Switching to the host (pid {}) on port {}, which the discovery file names.", found.pid, found.port));
+        self.set(Some(found.clone()));
+        Some(found)
     }
 }
 
@@ -154,12 +197,25 @@ pub struct Backends(Vec<Arc<Slot>>);
 impl Backends {
     /// The named backend's endpoint.
     pub fn live(&self, name: &str) -> Option<Live> {
-        self.0.iter().find(|slot| slot.name == name)?.current.lock().ok()?.clone()
+        self.0.iter().find(|slot| slot.backend.name == name)?.get()
     }
 
     /// The first backend's endpoint.
     pub fn default_live(&self) -> Option<Live> {
-        self.0.first()?.current.lock().ok()?.clone()
+        self.0.first()?.get()
+    }
+
+    /// The named backend's endpoint after reading its discovery files again, switching to a host that took over once
+    /// its hello answers. A relay calls it before each connect, so a reconnect reaches the live host with its token.
+    pub async fn refresh(&self, name: &str) -> Option<Live> {
+        let slot = self.0.iter().find(|slot| slot.backend.name == name)?.clone();
+        slot.refresh().await
+    }
+
+    /// `refresh` of the first backend.
+    pub async fn refresh_default(&self) -> Option<Live> {
+        let slot = self.0.first()?.clone();
+        slot.refresh().await
     }
 }
 
@@ -194,9 +250,20 @@ enum Failure {
 
 /// Manages `Backends` and finds or starts each one in the background, keeping it found.
 pub fn start(app: &AppHandle<Wry>, backends: &[Backend]) {
-    let slots: Vec<Arc<Slot>> = backends.iter().map(|backend| Arc::new(Slot { name: backend.name.clone(), current: Mutex::new(None) })).collect();
-    for (backend, slot) in backends.iter().zip(&slots) {
-        tauri::async_runtime::spawn(supervise(backend.clone(), slot.clone()));
+    let slots: Vec<Arc<Slot>> = backends
+        .iter()
+        .map(|backend| {
+            Arc::new(Slot {
+                backend: backend.clone(),
+                folder: discovery_folder(&backend.app_folder),
+                current: Mutex::new(None),
+                launching: AtomicBool::new(false),
+                refreshing: tokio::sync::Mutex::new(()),
+            })
+        })
+        .collect();
+    for slot in &slots {
+        tauri::async_runtime::spawn(supervise(slot.clone()));
     }
     app.manage(Backends(slots));
 }
@@ -205,37 +272,77 @@ fn log(backend: &Backend, message: &str) {
     eprintln!("[backend {}] {message}", backend.name);
 }
 
-async fn supervise(backend: Backend, slot: Arc<Slot>) {
-    let Some(folder) = discovery_folder(&backend.app_folder) else {
-        log(&backend, "The per-user data folder is unknown; the host can't be found.");
+async fn supervise(slot: Arc<Slot>) {
+    let backend = &slot.backend;
+    let Some(folder) = slot.folder.clone() else {
+        log(backend, "The per-user data folder is unknown; the host can't be found.");
         return;
     };
     let mut failures: Vec<Instant> = Vec::new();
+    let mut last = String::new();
     loop {
-        let how = match launch(&backend, &folder).await {
-            Ok(live) => {
-                let pid = live.pid;
-                slot.set(Some(live));
-                wait_for_exit(pid).await;
-                slot.set(None);
-                "its process is gone".to_string()
+        let (how, protocol) = if slot.get().is_some() {
+            hold(&slot).await;
+            ("its process is gone".to_string(), false)
+        } else {
+            slot.launching.store(true, Ordering::Release);
+            let launched = launch(backend, &folder).await;
+            slot.launching.store(false, Ordering::Release);
+            match launched {
+                Ok(live) => {
+                    slot.set(Some(live));
+                    hold(&slot).await;
+                    ("its process is gone".to_string(), false)
+                }
+                Err(Failure::Protocol(why)) => (why, true),
+                Err(Failure::Other(why)) => (why, false),
             }
-            Err(Failure::Protocol(why)) => {
-                log(&backend, &format!("{why}; not retrying."));
-                return;
-            }
-            Err(Failure::Other(why)) => why,
         };
         let now = Instant::now();
         failures.retain(|at| now.duration_since(*at) < RESTART_WINDOW);
         failures.push(now);
-        if failures.len() > RESTART_LIMIT {
-            log(&backend, &format!("The host failed ({how}) {} times in {} minutes; not restarting it.", failures.len(), RESTART_WINDOW.as_secs() / 60));
+        // Another protocol version is not started over; it is read again at the longest wait, in case a host that
+        // speaks this one takes over.
+        let delay = if protocol { BACKOFF_MAX } else { backoff_delay(failures.len(), random_unit()) };
+        if how != last {
+            log(backend, &format!("The host is not available ({how}); trying again in {} ms.", delay.as_millis()));
+            last = how;
+        }
+        wait(&slot, delay).await;
+    }
+}
+
+/// Keeps the held host until its process is gone and no other live host is named, following any that takes over.
+async fn hold(slot: &Slot) {
+    while let Some(pid) = slot.get().map(|live| live.pid) {
+        let mut exit = Box::pin(wait_for_exit(pid));
+        loop {
+            if let Either::Left(_) = select(exit.as_mut(), Box::pin(tokio::time::sleep(RECHECK))).await {
+                // Gone: unless the files name another live host, the slot is emptied.
+                if slot.refresh().await.is_some_and(|live| live.pid == pid) {
+                    slot.set(None);
+                }
+                break;
+            }
+            if slot.refresh().await.is_none_or(|live| live.pid != pid) {
+                break;
+            }
+        }
+    }
+}
+
+/// Waits `delay` before the next try, ending early when the discovery files name a live host that answers.
+async fn wait(slot: &Slot, delay: Duration) {
+    let until = Instant::now() + delay;
+    loop {
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
             return;
         }
-        let delay = backoff_delay(failures.len(), random_unit());
-        log(&backend, &format!("The host is not available ({how}); trying again in {} ms.", delay.as_millis()));
-        tokio::time::sleep(delay).await;
+        tokio::time::sleep(left.min(RECHECK)).await;
+        if slot.refresh().await.is_some() {
+            return;
+        }
     }
 }
 
@@ -400,6 +507,7 @@ fn read_discovery(backend: &Backend, folder: &Path, alive: impl Fn(u32) -> bool)
     let pid = u32::try_from(int("pid")?).map_err(|_| Stale::Malformed)?;
     let port = u16::try_from(int("port")?).ok().filter(|port| *port > 0).ok_or(Stale::Malformed)?;
     let hash = file.get("tokenHash").and_then(Value::as_str).ok_or(Stale::Malformed)?;
+    let epoch = file.get("epoch").and_then(Value::as_str).unwrap_or_default().to_string();
     let path = match file.get("path") {
         None => backend.path.as_str(),
         Some(path) => path.as_str().filter(|path| path.starts_with('/')).ok_or(Stale::Malformed)?,
@@ -414,7 +522,7 @@ fn read_discovery(backend: &Backend, folder: &Path, alive: impl Fn(u32) -> bool)
     if !same_bytes(token_hash(&token).as_bytes(), hash.as_bytes()) {
         return Err(Stale::TokenMismatch);
     }
-    Ok(Live { port, path: path.to_string(), pid, token })
+    Ok(Live { port, path: path.to_string(), pid, epoch, token })
 }
 
 /// `sha256:<lowercase hex>` of the token's UTF-8 bytes.

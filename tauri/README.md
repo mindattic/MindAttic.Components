@@ -144,9 +144,14 @@ reused. Otherwise its exe is searched for (the `exe_env` variable's path alone w
 `install_folder` beside the app's folder, `resources\backend`, then, for an exe run from cargo's `target` folder,
 `dev_path` from the Tauri project folder with `{configuration}` as Debug and Release) and started detached with a fresh
 token in `token_env` and `port_env` removed, and is ready once its discovery file names that pid and token. A host that
-exits is started again with backoff (up to 5 failures in 10 minutes); another protocol version is never retried. The
-shell never stops a host. The live endpoints are the managed `Backends` (`live(name)`, `default_live()`), which the
-relays read; the token is never logged or sent to the page.
+exits is started again with backoff (doubling to 10 seconds) for as long as the app runs; a host of another protocol
+version is not started over, only read again. While a host is held, and while the next try is waited for, the discovery
+files are read again every 5 seconds: when they name a live host other than the one held (another pid, epoch or token),
+its hello is sent and, once it answers, the slot switches to it, so a host that takes over while the old one's process
+lingers is followed. The shell never stops a host. The live endpoints are the managed `Backends` (`live(name)`,
+`default_live()`); a relay calls `refresh(name)` or `refresh_default()` before each connect, which does the same read
+and switch first, so a page's reconnect reaches the live host's port with its token. The token is never logged or sent
+to the page.
 
 ## Sample
 
