@@ -48,6 +48,11 @@ export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly selectedKeys?: ReadonlySet<string>;
   readonly defaultSelectedKeys?: ReadonlySet<string>;
   readonly onSelectionChange?: (keys: ReadonlySet<string>) => void;
+  /**
+   * The row to bring into view: the tree scrolls to it (only as far as needed) when the key changes and when its row
+   * first appears, such as after its ancestors expand. Focus and the active row stay where they are.
+   */
+  readonly revealKey?: string;
   /** A check box on every leaf (MaTree.ShowCheckBoxes); a group's box shows and sets all its leaves. */
   readonly checkboxes?: boolean;
   readonly checkedKeys?: ReadonlySet<string>;
@@ -148,6 +153,7 @@ export function TreeView<T>({
   selectedKeys,
   defaultSelectedKeys,
   onSelectionChange,
+  revealKey,
   checkboxes = false,
   checkedKeys,
   defaultCheckedKeys,
@@ -200,6 +206,20 @@ export function TreeView<T>({
   useEffect(() => {
     if (activeKey !== undefined && activeIndex < 0) setActiveKey(undefined);
   }, [activeKey, activeIndex]);
+
+  const revealIndex = revealKey === undefined ? -1 : rows.findIndex(({ node }) => node.key === revealKey);
+  const revealed = useRef<string | undefined>(undefined);
+  const { scrollToIndex } = virtual;
+
+  useEffect(() => {
+    if (revealIndex < 0) {
+      if (revealKey === undefined) revealed.current = undefined;
+      return;
+    }
+    if (revealed.current === revealKey) return;
+    revealed.current = revealKey;
+    scrollToIndex(revealIndex);
+  }, [revealKey, revealIndex, scrollToIndex]);
 
   const checkState = (node: TreeNode<T>): boolean | "mixed" => {
     const leaves = leafKeys(node);
