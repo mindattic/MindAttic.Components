@@ -11,6 +11,12 @@ public sealed record MaAppConfig : MaContributions
 
     /// <summary>Plugins whose contributions merge in after the app's, in this order.</summary>
     public IReadOnlyList<MaShellPlugin> Plugins { get; init; } = [];
+
+    /// <summary>
+    /// The key map: more keys for commands, accelerator (Electron's grammar) to command id, any contributed command's
+    /// or an area's "shell.area.&lt;id&gt;". A key takes its command's scope.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Shortcuts { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>Thrown by Define when two contributions of one kind share an id, naming both sources.</summary>
@@ -52,10 +58,21 @@ public sealed class MaAppDefinition
 
     public IReadOnlyList<MaStatusItemContribution> StatusItems { get; private init; } = [];
 
+    /// <summary>The contributed commands; MaCommandRegistry adds a "Go to &lt;title&gt;" command per area.</summary>
+    public IReadOnlyList<MaCommand> Commands { get; private init; } = [];
+
+    /// <summary>Every key: the areas' accelerators, the commands' and the key map's, in that order.</summary>
+    public IReadOnlyList<MaShortcutBinding> Shortcuts { get; private init; } = [];
+
+    /// <summary>The id of the command that switches to the area.</summary>
+    public static string AreaCommandId(MaAreaContribution area) => $"shell.area.{area.Id}";
+
     /// <summary>
     /// Collects the app's and its plugins' contributions into one definition. Throws MaDuplicateContributionException
-    /// when two contributions of one kind share an id, and MaUnknownAreaException for a page or panel naming an
-    /// undeclared area, so a clash fails startup instead of hiding a page.
+    /// when two contributions of one kind share an id, MaUnknownAreaException for a page or panel naming an undeclared
+    /// area, MaDuplicateShortcutException when two keys claim one chord in one scope, MaUnknownCommandException for a
+    /// key map entry naming no command and MaInvalidAcceleratorException for a key that does not parse, so a clash
+    /// fails startup instead of hiding a page or a key.
     /// </summary>
     public static MaAppDefinition Define(MaAppConfig config)
     {
@@ -69,9 +86,12 @@ public sealed class MaAppDefinition
         var panels = Merge("panels", flat, c => c.Panels).ToList();
         foreach (var (page, source) in pages) CheckArea(ids, "pages", page.Id, page.AreaId, source);
         foreach (var (panel, source) in panels) CheckArea(ids, "panels", panel.Id, panel.AreaId, source);
+        var commands = Merge("commands", flat, c => c.Commands).Select(entry => entry.Item).ToList();
 
         return new MaAppDefinition(config.Name, config.Title ?? config.Name, config.Plugins.Select(plugin => plugin.Name).ToList())
         {
+            Commands = commands,
+            Shortcuts = Bind(areas.Select(area => area.Item), commands, config.Shortcuts),
             Areas = areas.Select(area => area.Item with { Pages = [], Panels = [] }).ToList(),
             Pages = pages.Select(entry => UnderArea(entry.Item, areas.Select(area => area.Item))).ToList(),
             Panels = panels.Select(entry => entry.Item).ToList(),
@@ -174,6 +194,7 @@ public sealed class MaAppDefinition
         Pages = [.. contributions.Pages, .. contributions.Areas.SelectMany(area => area.Pages.Select(page => page with { AreaId = area.Id }))],
         Panels = [.. contributions.Panels, .. contributions.Areas.SelectMany(area => area.Panels.Select(panel => panel with { AreaId = area.Id }))],
         StatusItems = contributions.StatusItems,
+        Commands = contributions.Commands,
     };
 
     private static IEnumerable<(T Item, string Source)> Merge<T>(
@@ -194,6 +215,28 @@ public sealed class MaAppDefinition
             }
         }
         return merged.OrderBy(entry => entry.Item.Order);
+    }
+
+    private static List<MaShortcutBinding> Bind(IEnumerable<MaAreaContribution> areas, IReadOnlyList<MaCommand> commands, IReadOnlyDictionary<string, string> keyMap)
+    {
+        var areaKeys = areas.Select(area => (Id: AreaCommandId(area), area.Accelerator, Scope: "global", AllowInInputs: false)).ToList();
+        var commandKeys = commands.Select(command => (command.Id, command.Accelerator, command.Scope, command.AllowInInputs)).ToList();
+        var known = areaKeys.Concat(commandKeys).ToDictionary(entry => entry.Id);
+        var mapped = keyMap.Select(pair => known.TryGetValue(pair.Value, out var target)
+            ? target with { Accelerator = pair.Key }
+            : throw new MaUnknownCommandException(pair.Key, pair.Value));
+
+        var claimed = new Dictionary<(string Scope, string Chord), string>();
+        var bindings = new List<MaShortcutBinding>();
+        foreach (var (id, accelerator, scope, allowInInputs) in areaKeys.Concat(commandKeys).Concat(mapped))
+        {
+            if (accelerator is null) continue;
+            var chord = (scope, MaAccelerator.Canonical(accelerator));
+            if (claimed.TryGetValue(chord, out var earlier)) throw new MaDuplicateShortcutException(accelerator, scope, earlier, id);
+            claimed[chord] = id;
+            bindings.Add(new(id, accelerator, scope, allowInInputs));
+        }
+        return bindings;
     }
 
     private static void CheckArea(HashSet<string> areas, string kind, string id, string? areaId, string source)

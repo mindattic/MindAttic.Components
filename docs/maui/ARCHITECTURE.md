@@ -58,7 +58,9 @@ The kit for MAUI + Blazor Hybrid apps (feature M.COMP-T503). It is the Blazor co
   its first `InvokeAsync`/`InvokeVoidAsync`, keeps it, and is disposed in the component's own `DisposeAsync`. `dom`
   holds focus (with preventScroll), measure (the border box), scrollIntoView, scrollTo and the clipboard (copyText,
   readText). `navigation` holds listenFragment, which MaNavigator uses so a plain `<a href="#/...">` link routes
-  (Blazor does not raise LocationChanged for a same-page fragment change).
+  (Blazor does not raise LocationChanged for a same-page fragment change). `shortcuts` holds bindShortcuts, which
+  MaShortcuts uses to run a command on its key; it reads accelerators with the Electron Shell's
+  `commands/accelerator.ts` (Electron's grammar, "CmdOrCtrl+1"), which imports nothing.
 
 ## 5. The gallery page convention
 

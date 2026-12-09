@@ -1,0 +1,47 @@
+@namespace MindAttic.Components.Maui
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@* Binds the registry's keys in the web view, as CommandsProvider in the Electron Shell: a key pressed in its scope runs
+   its command through the registry (a disabled one is refused, a When of false does nothing). A key does not fire
+   while a text field has focus unless its command allows it. Renders nothing; MaShell mounts one. *@
+
+@code {
+    private MaJsModule? module;
+    private DotNetObjectReference<MaShortcuts>? self;
+    private IJSObjectReference? listener;
+
+    /// <summary>The commands and their keys.</summary>
+    [Parameter, EditorRequired] public MaCommandRegistry Registry { get; set; } = null!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Registry.Shortcuts.Count == 0) return;
+        module = new MaJsModule(JS, "shortcuts");
+        self = DotNetObjectReference.Create(this);
+        listener = await module.InvokeAsync<IJSObjectReference>("bindShortcuts", self, nameof(OnShortcut), Registry.Shortcuts);
+    }
+
+    /// <summary>Called by the shortcuts module with the id of the command whose key was pressed.</summary>
+    [JSInvokable]
+    public Task OnShortcut(string commandId) => InvokeAsync(() => Registry.RunAsync(commandId));
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (listener is not null)
+            {
+                await listener.InvokeVoidAsync("dispose");
+                await listener.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and its listener with it.
+        }
+        self?.Dispose();
+        if (module is not null) await module.DisposeAsync();
+    }
+}

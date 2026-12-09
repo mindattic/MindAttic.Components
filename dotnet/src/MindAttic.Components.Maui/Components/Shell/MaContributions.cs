@@ -92,7 +92,7 @@ public sealed record MaAreaContribution : MaContribution
     /// <summary>An icon-font glyph before the tab's title.</summary>
     public string? Icon { get; init; }
 
-    /// <summary>The key that opens the area as shown, e.g. "Ctrl+1"; the tab's tooltip names it.</summary>
+    /// <summary>Switches to the area, in Electron's grammar, e.g. "CmdOrCtrl+1"; the "Go to &lt;title&gt;" command carries it and the tab's tooltip names it.</summary>
     public string? Accelerator { get; init; }
 
     /// <summary>The route prefix of its pages, e.g. "/code". Default "/" + id.</summary>
@@ -121,6 +121,9 @@ public record MaContributions
     public IReadOnlyList<MaAreaContribution> Areas { get; init; } = [];
 
     public IReadOnlyList<MaPageContribution> Pages { get; init; } = [];
+
+    /// <summary>Commands any component runs by id through MaCommandRegistry; one with an Accelerator runs on its key.</summary>
+    public IReadOnlyList<MaCommand> Commands { get; init; } = [];
 
     public IReadOnlyList<MaPanelContribution> Panels { get; init; } = [];
 

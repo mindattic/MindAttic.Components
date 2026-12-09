@@ -7,8 +7,12 @@
    area's sidebar pages, its page with its panels around it, and the status bar with the contributed items and a toggle
    per panel. The route is the address's fragment (MaNavigator), so a click, the back button or Navigator all
    route. A keepAlive area stays mounted, hidden and inert, on the page it last showed; a keepAlive page
-   stays mounted the same way. Every page gets the navigator; components under the shell receive it cascading. *@
+   stays mounted the same way. Every page gets the navigator; components under the shell receive it cascading. The
+   app's commands, with a "Go to" command per area, run by id through the cascading MaCommandRegistry and on their
+   keys (MaShortcuts). *@
 <CascadingValue Value="navigator" IsFixed="true">
+<CascadingValue Value="commands" IsFixed="true">
+    <MaShortcuts Registry="commands" />
     <MaAppFrame @attributes="AdditionalAttributes" Title="@App.Title" Icon="Icon" Menu="Menu" Actions="Actions"
                 TitleBarCenter="TitleBarCenter" Banner="Banner" SidebarFooter="SidebarFooter" Toasts="Toasts"
                 AreaTabs="AreaTabs" Sidebar="Sidebar" StatusBarStart="StatusStart" StatusBarEnd="StatusEnd">
@@ -30,6 +34,7 @@
         }
     </MaAppFrame>
 </CascadingValue>
+</CascadingValue>
 
 @code {
     private readonly Dictionary<string, MaRoute> keptAreas = new();
@@ -37,6 +42,7 @@
     private readonly Dictionary<string, string?> sideOpen = new();
     private readonly Dictionary<string, string?> bottomOpen = new();
     private MaNavigator navigator = null!;
+    private MaCommandRegistry commands = null!;
 
     /// <summary>The app: its areas, pages, panels and status items.</summary>
     [Parameter, EditorRequired] public MaAppDefinition App { get; set; } = null!;
@@ -71,11 +77,17 @@
     /// <summary>The toast host, after the frame.</summary>
     [Parameter] public RenderFragment? Toasts { get; set; }
 
+    /// <summary>Raised when running a command is refused because it is disabled, with the reason, e.g. to say it in a toast.</summary>
+    [Parameter] public EventCallback<MaCommandResult> CommandRefused { get; set; }
+
     /// <summary>Any other attribute, passed to the frame's root element.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     /// <summary>The shell's navigator, for a caller outside it (an address box, a command).</summary>
     public MaNavigator Navigator => navigator;
+
+    /// <summary>The shell's commands, for a caller outside it.</summary>
+    public MaCommandRegistry Commands => commands;
 
     private MaRoute Route => navigator.Route;
 
@@ -85,8 +97,12 @@
     {
         navigator = new MaNavigator(Navigation, App, JS);
         navigator.RouteChanged += OnRouteChanged;
+        commands = new MaCommandRegistry(App, navigator);
+        commands.Refused += OnCommandRefused;
         Keep();
     }
+
+    private void OnCommandRefused(MaCommandResult result) => _ = InvokeAsync(() => CommandRefused.InvokeAsync(result));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -107,7 +123,7 @@
 
     private RenderFragment? AreaTabs => App.Areas.Count == 0 ? null : @<MaAreaTabs Items="areaTabs" SelectedId="@Route.Area?.Id" SelectedIdChanged="navigator.OpenArea" />;
 
-    private IReadOnlyList<MaAreaTab> areaTabs => App.Areas.Select(area => new MaAreaTab(area.Id, area.Title, area.Icon, area.Accelerator)).ToList();
+    private IReadOnlyList<MaAreaTab> areaTabs => App.Areas.Select(area => new MaAreaTab(area.Id, area.Title, area.Icon, area.Accelerator is null ? null : MaAccelerator.Format(area.Accelerator))).ToList();
 
     private RenderFragment? Sidebar => Route.Area is { Sidebar: false } ? null : @<MaSidebarNav Items="NavLinks()" ActiveId="@Route.Page?.Id" ActiveIdChanged="id => navigator.Navigate(id)" />;
 
@@ -204,6 +220,7 @@
     public async ValueTask DisposeAsync()
     {
         navigator.RouteChanged -= OnRouteChanged;
+        commands.Refused -= OnCommandRefused;
         await navigator.DisposeAsync();
     }
 }

@@ -8,7 +8,8 @@
         the tabs, the sidebar, a page's own button, the back button, a plain link and an address typed below (through
         MaShell.Navigator, e.g. /code/files/readme.md, /tickets/board?filter=open or /nowhere) all route. Code is a keepAlive area: switch away and back and
         its counter has kept counting; Settings is not, so its counter starts over. The Tickets area has a Details panel
-        its status bar button shows.
+        its status bar button shows. Ctrl+1 to Ctrl+3 switch area (the areas' "Go to" commands; not while a text field
+        has focus). Save (Ctrl+S, or the button below, which runs it by id) is disabled and says why.
     </p>
     <label class="gallery__theme">
         Address
@@ -25,7 +26,13 @@
         <a href="shell#/nowhere">#/nowhere</a>
     </p>
 
-    <MaShell @ref="shell" App="app" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
+    <p>
+        <button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick='() => Run("gallery.save")'><span class="ma-btn__label">Run Save</span></button>
+        <button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick='() => Run("shell.area.tickets")'><span class="ma-btn__label">Run Go to Tickets</span></button>
+        <span role="status" aria-live="polite" data-testid="command-outcome">@outcome</span>
+    </p>
+
+    <MaShell @ref="shell" App="app" CommandRefused="OnRefused" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
         <SidebarFooter><span>Sidebar footer</span></SidebarFooter>
         <StatusBarEnd><MaStatusItem Tone="MaStatusTone.Muted">Gallery</MaStatusItem></StatusBarEnd>
     </MaShell>
@@ -34,6 +41,7 @@
 @code {
     private MaShell? shell;
     private string address = "/tickets/list";
+    private string? outcome;
 
     private static readonly MaShellPlugin plugin = new()
     {
@@ -48,11 +56,20 @@
     {
         Name = "Shell sample",
         Plugins = new[] { plugin },
+        Commands = new MaCommand[]
+        {
+            new()
+            {
+                Id = "gallery.save", Title = "Save", Category = "File", Accelerator = "CmdOrCtrl+S",
+                Enabled = () => false, DisabledReason = () => "Save is disabled: the sample has no changes to save.",
+                Run = () => Task.CompletedTask,
+            },
+        },
         Areas = new MaAreaContribution[]
         {
             new()
             {
-                Id = "code", Title = "Code", Icon = "", Accelerator = "Ctrl+1", KeepAlive = true,
+                Id = "code", Title = "Code", Icon = "", Accelerator = "CmdOrCtrl+1", KeepAlive = true,
                 Pages = new MaPageContribution[]
                 {
                     new() { Id = "files", Title = "Files", Icon = "", Component = context => @<div class="gallery-page"><h2>Files</h2><PanelsCounter Name="Code" /><p><button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick='() => context.Navigator.Navigate("file", new Dictionary<string, string> { ["name"] = "notes.txt" })'><span class="ma-btn__label">Open notes.txt</span></button></p></div> },
@@ -62,7 +79,7 @@
             },
             new()
             {
-                Id = "tickets", Title = "Tickets", Icon = "", Accelerator = "Ctrl+2",
+                Id = "tickets", Title = "Tickets", Icon = "", Accelerator = "CmdOrCtrl+2",
                 Pages = new MaPageContribution[]
                 {
                     new() { Id = "list", Title = "List", Icon = "", Component = context => @<div class="gallery-page"><h2>Ticket list</h2></div> },
@@ -72,11 +89,20 @@
             },
             new()
             {
-                Id = "settings", Title = "Settings", Icon = "", Accelerator = "Ctrl+3",
+                Id = "settings", Title = "Settings", Icon = "", Accelerator = "CmdOrCtrl+3",
                 Pages = new MaPageContribution[] { new() { Id = "general", Title = "General", Icon = "", Component = context => @<div class="gallery-page"><h2>General</h2><PanelsCounter Name="Settings" /></div> } },
             },
         },
     });
+
+    private async Task Run(string id)
+    {
+        if (shell is null) return;
+        var result = await shell.Commands.RunAsync(id);
+        if (result.Status != MaCommandStatus.Disabled) outcome = $"{id}: {result.Status}";
+    }
+
+    private void OnRefused(MaCommandResult result) => outcome = $"Refused {result.CommandId}: {result.Reason}";
 
     private Task Go()
     {
