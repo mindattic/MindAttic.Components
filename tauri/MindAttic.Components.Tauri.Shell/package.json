@@ -1,0 +1,33 @@
+{
+  "name": "@mindattic/tauri-shell",
+  "version": "1.0.0",
+  "description": "MindAttic Tauri Shell: tauriShell() is the Electron kit's ShellApi for a page in a Tauri window, over the commands of the Tauri plugin mindattic.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "peerDependencies": {
+    "@mindattic/electron-bridge": "1.0.0",
+    "@mindattic/electron-react": "1.0.0"
+  },
+  "devDependencies": {
+    "@mindattic/electron-bridge": "file:../../electron/MindAttic.Components.Electron.Bridge",
+    "@mindattic/electron-react": "file:../../electron/MindAttic.Components.Electron.React"
+  }
+}

@@ -1,0 +1,88 @@
+import type { AppInfo } from "@mindattic/electron-bridge";
+import { browserShell, type ShellApi, type ShellCapabilities, type ShellVersions } from "@mindattic/electron-react";
+import { getName, getTauriVersion, getVersion } from "@tauri-apps/api/app";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invokeKit } from "./invoke.js";
+
+const off: ShellCapabilities = {
+  windowControls: false,
+  nativeMenus: false,
+  fileDialogs: false,
+  deepLinks: false,
+  globalShortcuts: false,
+  notifications: false,
+  zoom: false,
+  secondaryWindows: false,
+  droppedFilePaths: false,
+};
+
+/** The flags the Rust side reports, each off unless it answers true; all off when the command does not answer. */
+async function capabilities(): Promise<ShellCapabilities> {
+  try {
+    const reported = await invokeKit<Partial<Record<keyof ShellCapabilities, unknown>> | null>("shell_capabilities");
+    const flags: Record<string, boolean> = { ...off };
+    for (const name of Object.keys(off) as (keyof ShellCapabilities)[]) flags[name] = reported?.[name] === true;
+    return flags as unknown as ShellCapabilities;
+  } catch {
+    return off;
+  }
+}
+
+/** The platform as Node names it, which is what an Electron app's AppInfo carries. */
+function platformName(): string {
+  const agent = globalThis.navigator?.userAgent ?? "";
+  if (/Windows/.test(agent)) return "win32";
+  if (/Mac OS X|Macintosh/.test(agent)) return "darwin";
+  if (/Linux/.test(agent)) return "linux";
+  return "unknown";
+}
+
+async function appInfo(): Promise<AppInfo | undefined> {
+  try {
+    const [name, version] = await Promise.all([getName(), getVersion()]);
+    return { name, version, platform: platformName() };
+  } catch {
+    return undefined;
+  }
+}
+
+async function versions(): Promise<ShellVersions> {
+  const agent = globalThis.navigator?.userAgent ?? "";
+  const chrome = /Chrome\/([\d.]+)/.exec(agent)?.[1];
+  const edge = /Edg\/([\d.]+)/.exec(agent)?.[1];
+  const webkit = /AppleWebKit\/([\d.]+)/.exec(agent)?.[1];
+  let webview: string | undefined;
+  if (edge) webview = `WebView2 ${edge}`;
+  else if (!chrome && webkit) webview = `WebKit ${webkit}`;
+  let tauri: string | undefined;
+  try {
+    tauri = await getTauriVersion();
+  } catch {
+    // The page is not in a Tauri window.
+  }
+  return { tauri, chrome, webview };
+}
+
+/** Sets the title of the window the page is in, and the page's own. */
+export async function setWindowTitle(title: string): Promise<void> {
+  document.title = title;
+  await getCurrentWindow().setTitle(title);
+}
+
+/**
+ * The ShellApi of a page in a Tauri window. The capability flags are read once from the plugin's shell_capabilities
+ * command; files come through `<input type="file">` (contents, no path) and there is no second window. Each later
+ * capability is one file here, joined below when its flag is on.
+ */
+export async function tauriShell(): Promise<ShellApi> {
+  const browser = browserShell();
+  const [flags, runtime] = await Promise.all([capabilities(), versions()]);
+  return {
+    kind: "tauri",
+    capabilities: flags,
+    versions: runtime,
+    pickFiles: browser.pickFiles,
+    openExternal: browser.openExternal,
+    appInfo,
+  };
+}

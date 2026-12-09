@@ -57,16 +57,19 @@ export interface ShellVersions {
   readonly electron?: string;
   readonly chrome?: string;
   readonly node?: string;
+  readonly tauri?: string;
+  /** The system webview a Tauri window renders in: "WebView2 142.0.3595.53", "WebKit 605.1.15". */
+  readonly webview?: string;
 }
 
 /**
  * The one seam between the renderer and the shell hosting it: Electron over the preload's window.mindattic
- * (electronShell) or a browser tab over web APIs (browserShell). An optional member is present exactly when its
- * capability flag is on.
+ * (electronShell), a browser tab over web APIs (browserShell) or Tauri over its commands (@mindattic/tauri-shell's
+ * tauriShell). An optional member is present exactly when its capability flag is on.
  */
 export interface ShellApi {
   /** Which shell this is; for the Bridge transport and diagnostics, not for hiding controls (use `capabilities`). */
-  readonly kind: "electron" | "browser";
+  readonly kind: "electron" | "browser" | "tauri";
   readonly capabilities: ShellCapabilities;
   readonly window?: MindatticWindowApi;
   readonly dialog?: MindatticDialogApi;

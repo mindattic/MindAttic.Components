@@ -1,0 +1,19 @@
+{
+  "name": "@mindattic/tauri-kit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MindAttic.Components.Tauri.*: the Tauri 2 kit, which reuses the Electron kit's React components and ShellApi seam.",
+  "workspaces": [
+    "MindAttic.Components.Tauri.*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
