@@ -66,6 +66,16 @@ the box is closed). Each dialog is modal to the calling window and runs on a thr
 `IFileOpenDialog`, `IFileSaveDialog` and a task dialog, so `fileDialogs` is on on Windows only; the task dialog needs
 Common Controls 6, which the manifest `tauri-build` writes already names. `mindattic:default` grants all three.
 
+## Single instance
+
+`Options.single_instance` (on by default; `Options::default().single_instance(false)` turns it off) keeps one instance
+per user, as Electron Main's `singleInstance.ts` does. The kit's plugin, registered first by `builder`, takes a lock named
+for the app's identifier and the Tauri shell, so an app's Tauri, Electron and MAUI builds do not block each other. A
+second start hands its command line and working folder to the first and exits; the first shows, restores and focuses its
+`main` window (or its only one) and emits `SECOND_INSTANCE_EVENT` (`mindattic:second-instance`) with a `SecondInstance`
+(`argv`, `workingDirectory`), which the app's Rust side or its page can listen for. Windows only for now; elsewhere every
+start runs.
+
 ## Sample
 
 ```powershell

@@ -10,11 +10,13 @@ mod capabilities;
 mod dialogs;
 mod links;
 mod options;
+mod single_instance;
 
 pub use capabilities::ShellCapabilities;
 pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOptions};
 pub use links::NOT_A_WEB_ADDRESS;
 pub use options::{AppInfo, Options};
+pub use single_instance::{SecondInstance, SECOND_INSTANCE_EVENT};
 
 /// The plugin's name: the page invokes `plugin:mindattic|<command>`.
 pub const PLUGIN: &str = "mindattic";
@@ -32,13 +34,17 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .setup(move |app, _api| {
+            if options.single_instance {
+                single_instance::acquire(app);
+            }
             app.manage(options);
             Ok(())
         })
         .build()
 }
 
-/// A `tauri::Builder` with the kit registered; the app adds what is its own and runs it.
+/// A `tauri::Builder` with the kit registered first, so a second instance exits before another plugin starts; the app
+/// adds what is its own and runs it.
 pub fn builder(options: Options) -> tauri::Builder<Wry> {
     tauri::Builder::default().plugin(plugin(options))
 }

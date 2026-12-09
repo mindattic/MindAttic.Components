@@ -4,16 +4,29 @@ use serde::Serialize;
 use tauri::{AppHandle, State, Wry};
 
 /// What an app gives `builder`. Each kit module adds its own fields; `Options::default()` leaves every one at its default.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct Options {
     /// The name app_info reports. Default: the app's own, from tauri.conf.json.
     pub name: Option<String>,
+    /// One instance per user: a second start hands its command line to the first and exits. Default: on.
+    pub single_instance: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self { name: None, single_instance: true }
+    }
 }
 
 impl Options {
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    pub fn single_instance(mut self, on: bool) -> Self {
+        self.single_instance = on;
         self
     }
 }
