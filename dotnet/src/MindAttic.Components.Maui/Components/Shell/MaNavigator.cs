@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.JSInterop;
 
 namespace MindAttic.Components.Maui;
 
@@ -51,21 +52,28 @@ public sealed record MaRoute(
 
 /// <summary>
 /// Moves the shell between pages, as navigateTo and useNavigate in the Electron Shell: the location is the fragment of
-/// the address ("#/code/files?x=1"), so the back and forward buttons route as a click does. Blazor does not report
-/// a plain same-page "#/..." link, so links go through Navigate or NavigateTo. MaShell makes one, gives it
-/// to every page and shows it as its Navigator; a component under MaShell receives it as a cascading MaNavigator.
+/// the address ("#/code/files?x=1"), so the back and forward buttons and a plain <c>&lt;a href="#/..."&gt;</c> link
+/// route as a click does. MaShell makes one, gives it to every page and shows it as its Navigator; a component under
+/// MaShell receives it as a cascading MaNavigator.
 /// </summary>
-public sealed class MaNavigator : IDisposable
+public sealed class MaNavigator : IAsyncDisposable
 {
     private readonly NavigationManager navigation;
     private readonly MaAppDefinition app;
     private readonly Dictionary<string, MaRouteLocation> visited = new();
+    private readonly MaJsModule? module;
+    private DotNetObjectReference<MaNavigator>? self;
+    private IJSObjectReference? listener;
 
     /// <summary>Follows the address's fragment for the pages and areas of <paramref name="app"/>.</summary>
-    public MaNavigator(NavigationManager navigation, MaAppDefinition app)
+    /// <param name="navigation">The address.</param>
+    /// <param name="app">The app's pages and areas.</param>
+    /// <param name="js">Lets <see cref="ListenAsync"/> follow plain "#/..." links; without it only Navigate, NavigateTo and the back and forward buttons route.</param>
+    public MaNavigator(NavigationManager navigation, MaAppDefinition app, IJSRuntime? js = null)
     {
         this.navigation = navigation;
         this.app = app;
+        if (js is not null) module = new MaJsModule(js, "navigation");
         Route = app.Resolve(LocationOf(navigation.Uri));
         Remember();
         navigation.LocationChanged += OnLocationChanged;
@@ -108,8 +116,42 @@ public sealed class MaNavigator : IDisposable
         if (app.Areas.FirstOrDefault(area => area.Id == areaId) is { } area) NavigateTo(AreaLocation(area));
     }
 
+    /// <summary>
+    /// Starts following the address's fragment in the page, so a plain <c>&lt;a href="#/..."&gt;</c> link routes:
+    /// Blazor records a same-page fragment change without raising LocationChanged. Call once JS can run (after the
+    /// first render); a later call, or one without a JS runtime, does nothing. A link's href resolves against the
+    /// page's &lt;base href&gt;, so on a page other than the base one it names the page too ("shell#/code").
+    /// </summary>
+    public async Task ListenAsync()
+    {
+        if (module is null || self is not null) return;
+        self = DotNetObjectReference.Create(this);
+        listener = await module.InvokeAsync<IJSObjectReference>("listenFragment", self, nameof(OnHashChange));
+    }
+
+    /// <summary>Called by the navigation module when the address's fragment changes.</summary>
+    [JSInvokable]
+    public void OnHashChange(string uri) => Apply(LocationOf(uri));
+
     /// <inheritdoc/>
-    public void Dispose() => navigation.LocationChanged -= OnLocationChanged;
+    public async ValueTask DisposeAsync()
+    {
+        navigation.LocationChanged -= OnLocationChanged;
+        try
+        {
+            if (listener is not null)
+            {
+                await listener.InvokeVoidAsync("dispose");
+                await listener.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and its listener with it.
+        }
+        self?.Dispose();
+        if (module is not null) await module.DisposeAsync();
+    }
 
     private static MaRouteLocation LocationOf(string uri)
     {
@@ -125,7 +167,8 @@ public sealed class MaNavigator : IDisposable
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Apply(LocationOf(e.Location));
 
     // Blazor records a same-page fragment change in the history without raising LocationChanged, so NavigateTo
-    // applies its own; the back and forward buttons arrive through LocationChanged.
+    // applies its own and a plain link arrives through OnHashChange; the back and forward buttons arrive through
+    // LocationChanged. The same location arriving twice routes once.
     private void Apply(MaRouteLocation location)
     {
         if (location.ToString() == Route.Location.ToString()) return;

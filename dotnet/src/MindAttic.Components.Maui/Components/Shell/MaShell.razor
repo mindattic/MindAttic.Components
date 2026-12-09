@@ -1,6 +1,7 @@
 @namespace MindAttic.Components.Maui
-@implements IDisposable
+@implements IAsyncDisposable
 @inject NavigationManager Navigation
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @* Mounts MaAppFrame from a MaAppDefinition, as mountApp and AppFrame in the Electron Shell: the area tabs, the routed
    area's sidebar pages, its page with its panels around it, and the status bar with the contributed items and a toggle
@@ -82,9 +83,14 @@
 
     protected override void OnInitialized()
     {
-        navigator = new MaNavigator(Navigation, App);
+        navigator = new MaNavigator(Navigation, App, JS);
         navigator.RouteChanged += OnRouteChanged;
         Keep();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await navigator.ListenAsync();
     }
 
     private void OnRouteChanged(MaRoute route) => _ = InvokeAsync(() =>
@@ -195,9 +201,9 @@
         }
     };
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         navigator.RouteChanged -= OnRouteChanged;
-        navigator.Dispose();
+        await navigator.DisposeAsync();
     }
 }

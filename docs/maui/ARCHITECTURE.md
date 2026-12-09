@@ -57,7 +57,8 @@ The kit for MAUI + Blazor Hybrid apps (feature M.COMP-T503). It is the Blazor co
   npm package's `interop/`): `new MaJsModule(JS, "dom")` imports `./_content/MindAttic.Components.Maui/js/dom.js` on
   its first `InvokeAsync`/`InvokeVoidAsync`, keeps it, and is disposed in the component's own `DisposeAsync`. `dom`
   holds focus (with preventScroll), measure (the border box), scrollIntoView, scrollTo and the clipboard (copyText,
-  readText).
+  readText). `navigation` holds listenFragment, which MaNavigator uses so a plain `<a href="#/...">` link routes
+  (Blazor does not raise LocationChanged for a same-page fragment change).
 
 ## 5. The gallery page convention
 

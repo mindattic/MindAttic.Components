@@ -5,8 +5,8 @@
     <p>
         MaShell mounts MaAppFrame from a MaAppDefinition: three areas (Code, Tickets, Settings), each with its sidebar
         pages, and a plugin adding a page and a status item as plain objects. The route is the address's fragment, so
-        the tabs, the sidebar, a page's own button, the back button and an address typed below (through MaShell.Navigator,
-        e.g. /code/files/readme.md, /tickets/board?filter=open or /nowhere) all route. Code is a keepAlive area: switch away and back and
+        the tabs, the sidebar, a page's own button, the back button, a plain link and an address typed below (through
+        MaShell.Navigator, e.g. /code/files/readme.md, /tickets/board?filter=open or /nowhere) all route. Code is a keepAlive area: switch away and back and
         its counter has kept counting; Settings is not, so its counter starts over. The Tickets area has a Details panel
         its status bar button shows.
     </p>
@@ -17,6 +17,13 @@
         </span>
         <button type="button" class="ma-btn ma-btn--secondary ma-btn--md" @onclick="Go"><span class="ma-btn__label">Go</span></button>
     </label>
+    <p>
+        Plain links (an href resolves against the page's base, so off the base page it names the page):
+        <a href="shell#/code/files/readme.md">#/code/files/readme.md</a>,
+        <a href="shell#/tickets/board?filter=open">#/tickets/board?filter=open</a>,
+        <a href="shell#/settings/about">#/settings/about</a>,
+        <a href="shell#/nowhere">#/nowhere</a>
+    </p>
 
     <MaShell @ref="shell" App="app" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
         <SidebarFooter><span>Sidebar footer</span></SidebarFooter>
