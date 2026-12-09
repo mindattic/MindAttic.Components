@@ -1,0 +1,77 @@
+@namespace MindAttic.Components.Maui
+
+@* The standard layout, as AppFrame in the Electron Shell: the title bar, the banner slot, the area tab row, the body
+   (the sidebar with its footer beside the page area), the status bar with its start and end, then the toast slot. The
+   slots are named as mountApp's frame slots; the page is ChildContent. *@
+<div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-shell")">
+    <MaTitleBar Title="@Title" Icon="Icon" Menu="Menu" Actions="Actions">
+        @if (TitleBarCenter is not null)
+        {
+            <div class="ma-shell__titlebar-center ma-titlebar__no-drag">@TitleBarCenter</div>
+        }
+    </MaTitleBar>
+    @Banner
+    @AreaTabs
+    <div class="ma-shell__body">
+        @if (Sidebar is not null)
+        {
+            <MaSidebar Label="Navigation" Footer="SidebarFooter" Collapsed="SidebarCollapsed" CollapsedChanged="SidebarCollapsedChanged">
+                @Sidebar
+            </MaSidebar>
+        }
+        <div class="ma-shell__page-area">
+            <main class="ma-shell__page">@ChildContent</main>
+        </div>
+    </div>
+    <MaStatusBar Start="StatusBarStart" End="StatusBarEnd" />
+    @Toasts
+</div>
+
+@code {
+    /// <summary>The title in the title bar.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The app icon before the title.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>The title bar's menu slot.</summary>
+    [Parameter] public RenderFragment? Menu { get; set; }
+
+    /// <summary>The title bar's actions slot, at its end.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Content centred in the title bar, e.g. a search box.</summary>
+    [Parameter] public RenderFragment? TitleBarCenter { get; set; }
+
+    /// <summary>Under the title bar: the connection banner (MaConnectionBanner) or any strip.</summary>
+    [Parameter] public RenderFragment? Banner { get; set; }
+
+    /// <summary>The area tab row under the title bar and banner.</summary>
+    [Parameter] public RenderFragment? AreaTabs { get; set; }
+
+    /// <summary>The sidebar's content; no sidebar without it.</summary>
+    [Parameter] public RenderFragment? Sidebar { get; set; }
+
+    /// <summary>Content pinned to the bottom of the sidebar.</summary>
+    [Parameter] public RenderFragment? SidebarFooter { get; set; }
+
+    /// <summary>The sidebar collapsed, when the caller holds the state.</summary>
+    [Parameter] public bool? SidebarCollapsed { get; set; }
+
+    [Parameter] public EventCallback<bool> SidebarCollapsedChanged { get; set; }
+
+    /// <summary>Status bar content at its start.</summary>
+    [Parameter] public RenderFragment? StatusBarStart { get; set; }
+
+    /// <summary>Status bar content at its end.</summary>
+    [Parameter] public RenderFragment? StatusBarEnd { get; set; }
+
+    /// <summary>The toast host, after the frame.</summary>
+    [Parameter] public RenderFragment? Toasts { get; set; }
+
+    /// <summary>The page area's content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, passed to the frame's root element; a class is added to ma-shell.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

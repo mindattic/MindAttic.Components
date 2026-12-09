@@ -1,0 +1,62 @@
+@page "/frame"
+
+<div class="gallery-page">
+    <h1>Frame</h1>
+    <p>
+        MaAppFrame with every region filled: title bar (icon, title, menu, centre, actions), banner, area tab row,
+        sidebar with its footer, page area, status bar start and end, and the toast slot. The sidebar collapses with its
+        button or Enter on its edge, and resizes by dragging the edge or with the arrow keys there.
+    </p>
+    <label class="gallery__theme">
+        Banner state
+        <span class="ma-field">
+            <select class="ma-field__input" value="@state" @onchange="e => state = Enum.Parse<MaConnectionState>(e.Value?.ToString() ?? nameof(MaConnectionState.Connected))">
+                @foreach (var value in Enum.GetValues<MaConnectionState>())
+                {
+                    <option value="@value">@value</option>
+                }
+            </select>
+        </span>
+    </label>
+
+    <MaAppFrame Title="MindAttic Frame" style="height: 30rem; border: 1px solid var(--ma-chrome-border)"
+                SidebarCollapsed="collapsed" SidebarCollapsedChanged="value => collapsed = value">
+        <Icon>&#xE80F;</Icon>
+        <Menu><span>File</span> <span>View</span></Menu>
+        <TitleBarCenter><span>Title bar centre</span></TitleBarCenter>
+        <Actions><span>Actions</span></Actions>
+        <Banner>
+            <MaConnectionBanner State="state" Label="Gallery" Attempt="3" RetryAt="retryAt" Message="Connection refused"
+                                OnRetry="() => retries++" />
+        </Banner>
+        <AreaTabs><div class="ma-shell-areas" role="tablist" aria-label="Areas"><span role="tab" aria-selected="true">Area tab row</span></div></AreaTabs>
+        <Sidebar><p>Sidebar content</p></Sidebar>
+        <SidebarFooter><span>Sidebar footer</span></SidebarFooter>
+        <StatusBarStart><span class="ma-statusbar__item">Status start</span></StatusBarStart>
+        <StatusBarEnd><span class="ma-statusbar__item">Status end · retries @retries</span></StatusBarEnd>
+        <Toasts><span hidden>Toast slot</span></Toasts>
+        <ChildContent>
+            <div class="gallery-page">
+                <h2>Page area</h2>
+                <p>Sidebar @(collapsed ? "collapsed" : "open").</p>
+            </div>
+        </ChildContent>
+    </MaAppFrame>
+
+    <h2>MaConnectionBanner in each state</h2>
+    <p>Connected shows nothing; Connecting shows after GraceMs (0 here); Reconnecting counts down to RetryAt.</p>
+    @foreach (var value in Enum.GetValues<MaConnectionState>())
+    {
+        <div data-state="@value">
+            <MaConnectionBanner State="value" GraceMs="0" Attempt="2" RetryAt="retryAt" Message="Connection refused"
+                                OnRetry="() => retries++" />
+        </div>
+    }
+</div>
+
+@code {
+    private MaConnectionState state = MaConnectionState.Reconnecting;
+    private bool collapsed;
+    private int retries;
+    private readonly DateTimeOffset retryAt = DateTimeOffset.Now.AddMinutes(5);
+}

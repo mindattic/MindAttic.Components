@@ -1,0 +1,26 @@
+@namespace MindAttic.Components.Maui
+
+@* The window's bottom bar, as StatusBar in the React kit: Start items from the left, End items from the right,
+   ChildContent in between. *@
+<footer @attributes="AdditionalAttributes" aria-label="@Label" class="@ClassNames.Join(AdditionalAttributes, "ma-statusbar")">
+    <div class="ma-statusbar__start">@Start</div>
+    <div class="ma-statusbar__middle">@ChildContent</div>
+    <div class="ma-statusbar__end">@End</div>
+</footer>
+
+@code {
+    /// <summary>Items on the left (start) end.</summary>
+    [Parameter] public RenderFragment? Start { get; set; }
+
+    /// <summary>Items on the right (end) end.</summary>
+    [Parameter] public RenderFragment? End { get; set; }
+
+    /// <summary>Content between the two ends.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Its accessible name. Default "Status bar".</summary>
+    [Parameter] public string Label { get; set; } = "Status bar";
+
+    /// <summary>Any other attribute, passed to the footer element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

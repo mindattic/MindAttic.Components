@@ -1,0 +1,102 @@
+@namespace MindAttic.Components.Maui
+@implements IDisposable
+
+@* A strip under the title bar while the connection is not open, as ConnectionBanner in the Electron Shell: connecting
+   (only after GraceMs), reconnecting with the attempt, a countdown and Retry now, or down with Retry. Announced
+   politely; nothing shows while connected. The state comes in as parameters, so it binds to any connection. *@
+<div role="status" aria-live="polite" class="@(kind is null ? "ma-connection-banner--hidden" : $"ma-connection-banner ma-connection-banner--{kind}")">
+    @if (kind is not null)
+    {
+        @if (State != MaConnectionState.Down)
+        {
+            <span role="status" class="ma-spinner ma-spinner--sm">
+                <span class="ma-spinner__ring" aria-hidden="true"></span>
+                <span class="ma-visually-hidden">Loading</span>
+            </span>
+        }
+        <span class="ma-connection-banner__text" title="@(State == MaConnectionState.Down ? Message : null)">@Text</span>
+        @if (State != MaConnectionState.Connecting)
+        {
+            <button type="button" class="ma-btn ma-btn--default ma-btn--sm" data-variant="default" @onclick="OnRetry">
+                <span class="ma-btn__label">@(State == MaConnectionState.Down ? "Retry" : "Retry now")</span>
+            </button>
+        }
+    }
+</div>
+
+@code {
+    private string? kind;
+    private MaConnectionState? seen;
+    private DateTimeOffset since;
+    private Timer? timer;
+
+    /// <summary>The connection's state. Default Connected, which shows nothing.</summary>
+    [Parameter] public MaConnectionState State { get; set; }
+
+    /// <summary>While reconnecting: the attempt number.</summary>
+    [Parameter] public int Attempt { get; set; }
+
+    /// <summary>While reconnecting: when the next attempt starts; the banner counts down to it.</summary>
+    [Parameter] public DateTimeOffset? RetryAt { get; set; }
+
+    /// <summary>While down: why, shown as the text's tooltip.</summary>
+    [Parameter] public string? Message { get; set; }
+
+    /// <summary>The backend's name in the text. Default "the backend".</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>How long a first connect may take before the connecting banner shows, in ms. Default 1000.</summary>
+    [Parameter] public int GraceMs { get; set; } = 1000;
+
+    /// <summary>Retry now (reconnecting) or Retry (down).</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    private int Seconds => (int)Math.Max(0, Math.Ceiling(((RetryAt ?? DateTimeOffset.Now) - DateTimeOffset.Now).TotalSeconds));
+
+    private string Text => State switch
+    {
+        MaConnectionState.Connecting => $"Connecting to {Label ?? "the backend"}…",
+        MaConnectionState.Reconnecting => $"{(Label is null ? "R" : $"{Label}: r")}econnecting (attempt {Attempt}, next in {Seconds} s)",
+        MaConnectionState.Down => Label is null ? "The backend is down." : $"{Label} is down.",
+        _ => "",
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (seen != State)
+        {
+            seen = State;
+            since = DateTimeOffset.Now;
+            timer?.Dispose();
+            timer = null;
+        }
+        Evaluate();
+    }
+
+    /// <summary>What shows now, re-run each tick while the grace period or a countdown runs, as useBannerState does.</summary>
+    private void Evaluate()
+    {
+        var waiting = State == MaConnectionState.Connecting && (DateTimeOffset.Now - since).TotalMilliseconds < GraceMs;
+        kind = State switch
+        {
+            MaConnectionState.Connecting when waiting => null,
+            MaConnectionState.Connecting => "connecting",
+            MaConnectionState.Reconnecting => "reconnecting",
+            MaConnectionState.Down => "down",
+            _ => null,
+        };
+        var ticking = waiting || State == MaConnectionState.Reconnecting;
+        if (!ticking)
+        {
+            timer?.Dispose();
+            timer = null;
+        }
+        else if (timer is null)
+        {
+            var period = TimeSpan.FromMilliseconds(waiting ? 100 : 1000);
+            timer = new Timer(_ => InvokeAsync(() => { Evaluate(); StateHasChanged(); }), null, period, period);
+        }
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

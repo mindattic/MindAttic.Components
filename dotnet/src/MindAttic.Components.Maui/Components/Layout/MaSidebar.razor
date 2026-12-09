@@ -1,0 +1,175 @@
+@namespace MindAttic.Components.Maui
+
+@* The app's side panel, as Sidebar in the React kit: collapses to a rail (the header button, or Enter on its resize
+   handle) and keeps its expanded width while collapsed; resizes by dragging its inner edge or with the arrow keys,
+   Home and End there (the WAI-ARIA window splitter pattern). A collapsed sidebar carries .ma-sidebar--collapsed. *@
+<aside @attributes="AdditionalAttributes" aria-label="@Label"
+       class="@ClassNames.Join(AdditionalAttributes, "ma-sidebar", $"ma-sidebar--{Side}", collapsed ? "ma-sidebar--collapsed" : null)"
+       style="@Style">
+    <div id="@contentId" class="ma-sidebar__body" hidden="@(collapsed && CollapsedWidth == 0)">
+        @if (ShowToggle || Header is not null)
+        {
+            <div class="ma-sidebar__header">
+                @if (ShowToggle)
+                {
+                    <button type="button" class="ma-sidebar__toggle ma-icon" aria-label="@ToggleLabel" title="@ToggleLabel"
+                            aria-expanded="@(collapsed ? "false" : "true")" aria-controls="@contentId"
+                            @onclick="() => SetCollapsedAsync(!collapsed)">&#xE700;</button>
+                }
+                @if (Header is not null)
+                {
+                    <div class="ma-sidebar__header-content">@Header</div>
+                }
+            </div>
+        }
+        <div class="ma-sidebar__content">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <div class="ma-sidebar__footer">@Footer</div>
+        }
+    </div>
+    @if (Resizable)
+    {
+        <div @ref="handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="@($"Resize {Label}")"
+             aria-controls="@contentId" aria-valuenow="@Math.Round(Shown)" aria-valuemin="@Math.Round(HandleMin)"
+             aria-valuemax="@Math.Round(MaxWidth)" class="ma-resize-handle ma-resize-handle--vertical ma-sidebar__handle"
+             @onpointerdown="StartDragAsync" @onpointerdown:preventDefault @onkeydown="OnKeyDownAsync"></div>
+        @if (drag is not null)
+        {
+            <div class="ma-drag-shield ma-drag-shield--vertical" @onpointermove="OnDragAsync" @onpointerup="EndDrag"
+                 @onpointercancel="EndDrag" @onpointerleave="EndDrag"></div>
+        }
+    }
+</aside>
+
+@code {
+    private readonly string contentId = $"ma-sidebar-{Guid.NewGuid():N}";
+    private ElementReference handle;
+    private bool collapsed;
+    private double width;
+    private (double Start, double Value)? drag;
+
+    /// <summary>The window edge it sits on: "start" or "end". Default "start".</summary>
+    [Parameter] public string Side { get; set; } = "start";
+
+    /// <summary>Its accessible name. Default "Sidebar".</summary>
+    [Parameter] public string Label { get; set; } = "Sidebar";
+
+    /// <summary>Collapsed, when the caller holds the state; otherwise the sidebar keeps its own from DefaultCollapsed.</summary>
+    [Parameter] public bool? Collapsed { get; set; }
+
+    [Parameter] public bool DefaultCollapsed { get; set; }
+
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+
+    /// <summary>The expanded width in px, when the caller holds it; otherwise the sidebar keeps its own from DefaultWidth.</summary>
+    [Parameter] public double? Width { get; set; }
+
+    /// <summary>Default 240.</summary>
+    [Parameter] public double DefaultWidth { get; set; } = 240;
+
+    [Parameter] public EventCallback<double> WidthChanged { get; set; }
+
+    /// <summary>Default 160.</summary>
+    [Parameter] public double MinWidth { get; set; } = 160;
+
+    /// <summary>Default 480.</summary>
+    [Parameter] public double MaxWidth { get; set; } = 480;
+
+    /// <summary>The collapsed rail's width in px; 0 hides it entirely. Default 48.</summary>
+    [Parameter] public double CollapsedWidth { get; set; } = 48;
+
+    /// <summary>Show the resize handle on the inner edge. Default true.</summary>
+    [Parameter] public bool Resizable { get; set; } = true;
+
+    /// <summary>Show the collapse button in the header. Default true.</summary>
+    [Parameter] public bool ShowToggle { get; set; } = true;
+
+    /// <summary>Content at the top, beside the collapse button.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>Content pinned to the bottom.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, passed to the aside element; a style is kept before the width.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private double Expanded => Math.Min(MaxWidth, Math.Max(MinWidth, width));
+
+    private double Shown => collapsed ? CollapsedWidth : Expanded;
+
+    private double HandleMin => collapsed ? CollapsedWidth : MinWidth;
+
+    private string ToggleLabel => collapsed ? $"Expand {Label}" : $"Collapse {Label}";
+
+    private string Style
+    {
+        get
+        {
+            var own = AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var value) ? value?.ToString()?.TrimEnd(';', ' ') : null;
+            var size = FormattableString.Invariant($"width: {Shown}px");
+            return string.IsNullOrEmpty(own) ? size : $"{own}; {size}";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        collapsed = DefaultCollapsed;
+        width = DefaultWidth;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Collapsed is { } held) collapsed = held;
+        if (Width is { } heldWidth) width = heldWidth;
+    }
+
+    private async Task SetCollapsedAsync(bool value)
+    {
+        collapsed = value;
+        await CollapsedChanged.InvokeAsync(value);
+    }
+
+    private async Task ResizeAsync(double next)
+    {
+        if (collapsed) await SetCollapsedAsync(false);
+        width = Math.Max(MinWidth, next);
+        await WidthChanged.InvokeAsync(width);
+    }
+
+    private double Clamp(double value) => Math.Min(MaxWidth, Math.Max(HandleMin, value));
+
+    private double Sign => Side == "end" ? -1 : 1;
+
+    private async Task StartDragAsync(PointerEventArgs e)
+    {
+        if (e.Button != 0) return;
+        drag = (e.ClientX, Shown);
+        await handle.FocusAsync();
+    }
+
+    private async Task OnDragAsync(PointerEventArgs e)
+    {
+        if (drag is not { } d) return;
+        await ResizeAsync(Clamp(d.Value + Sign * (e.ClientX - d.Start)));
+    }
+
+    private void EndDrag() => drag = null;
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        const double step = 16;
+        double? next = e.Key switch
+        {
+            "ArrowLeft" => Shown - Sign * step,
+            "ArrowRight" => Shown + Sign * step,
+            "Home" => HandleMin,
+            "End" => MaxWidth,
+            _ => null,
+        };
+        if (e.Key == "Enter") await SetCollapsedAsync(!collapsed);
+        else if (next is { } value) await ResizeAsync(Clamp(value));
+    }
+}

@@ -1,6 +1,6 @@
 @* The kit's root: sets data-theme, the attribute the Tokens CSS keys every --ma-* variable on, and the .ma-kit class
    that turns on the base styles in mindattic.css, as KitProvider does in the React kit. *@
-<div class="ma-kit" data-theme="@Theme" @attributes="AdditionalAttributes">
+<div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-kit")" data-theme="@Theme">
     @ChildContent
 </div>
 
@@ -11,6 +11,6 @@
     /// <summary>The app content the theme applies to.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Any other attribute, passed to the root element.</summary>
+    /// <summary>Any other attribute, passed to the root element; a class is added to ma-kit.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 }

@@ -1,0 +1,46 @@
+@namespace MindAttic.Components.Maui
+
+@* The title bar, as TitleBar in the React kit, in the page: a MAUI window keeps its native title bar, so this has no
+   caption buttons and does not drag the window. Icon and title, then the menu, ChildContent centred, then actions. *@
+<header @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-titlebar")"
+        aria-labelledby="@(Title is null ? null : titleId)">
+    @if (Icon is not null)
+    {
+        <span class="ma-titlebar__icon ma-icon" aria-hidden="true">@Icon</span>
+    }
+    @if (Title is not null)
+    {
+        <span id="@titleId" class="ma-titlebar__title">@Title</span>
+    }
+    @if (Menu is not null)
+    {
+        <div class="ma-titlebar__menu ma-titlebar__no-drag">@Menu</div>
+    }
+    <div class="ma-titlebar__fill">@ChildContent</div>
+    @if (Actions is not null)
+    {
+        <div class="ma-titlebar__actions ma-titlebar__no-drag">@Actions</div>
+    }
+</header>
+
+@code {
+    private readonly string titleId = $"ma-titlebar-{Guid.NewGuid():N}";
+
+    /// <summary>The window title.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The app icon before the title: a glyph from the icon font or any element.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>The menu slot after the title.</summary>
+    [Parameter] public RenderFragment? Menu { get; set; }
+
+    /// <summary>Content before the bar's end, e.g. search or account.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Content in the middle of the bar.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, passed to the header element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}
