@@ -63,6 +63,14 @@ async function versions(): Promise<ShellVersions> {
   return { tauri, chrome, webview };
 }
 
+/** Opens `url` in the default browser through the plugin's open_external; a refusal is written to the console. */
+function openExternal(url: string): void {
+  void invokeKit<string | null>("open_external", { url }).then(
+    (refusal) => refusal && console.warn(refusal),
+    (error: unknown) => console.warn(error),
+  );
+}
+
 /** Sets the title of the window the page is in, and the page's own. */
 export async function setWindowTitle(title: string): Promise<void> {
   document.title = title;
@@ -71,8 +79,8 @@ export async function setWindowTitle(title: string): Promise<void> {
 
 /**
  * The ShellApi of a page in a Tauri window. The capability flags are read once from the plugin's shell_capabilities
- * command; files come through `<input type="file">` (contents, no path) and there is no second window. Each later
- * capability is one file here, joined below when its flag is on.
+ * command; files come through `<input type="file">` (contents, no path), links leave through the plugin's open_external
+ * and there is no second window. Each later capability is one file here, joined below when its flag is on.
  */
 export async function tauriShell(): Promise<ShellApi> {
   const browser = browserShell();
@@ -82,7 +90,7 @@ export async function tauriShell(): Promise<ShellApi> {
     capabilities: flags,
     versions: runtime,
     pickFiles: browser.pickFiles,
-    openExternal: browser.openExternal,
+    openExternal,
     appInfo,
   };
 }

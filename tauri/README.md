@@ -39,13 +39,23 @@ setPlatform(await tauriShell());
 `tauriShell()` reads the capability flags once from the plugin command `plugin:mindattic|shell_capabilities`; every
 flag is off when the command does not answer. `appInfo` and `versions` come from `@tauri-apps/api` and the webview's
 user agent, `pickFiles` goes through an `<input type="file">` as in a browser, and there is no `openWindow`.
-`openExternal` is the browser's `window.open` until the kit's external links land (M.COMP-T547). `setWindowTitle(title)`
+`openExternal` calls the plugin's `open_external` (below) and writes a refusal to the console. `setWindowTitle(title)`
 sets the window's title and needs the app to grant `core:window:allow-set-title`. `invokeKit(command, args)` calls a
 command of the plugin.
 
 Each later capability is one file under `src\`, joined in `tauriShell.ts` when its flag is on.
 
 The app installs `@mindattic/electron-react` and `@mindattic/electron-bridge` beside it (peer dependencies).
+
+## External links
+
+The plugin command `open_external(url)` opens only an http or https address with a host: it is parsed, written back out
+and handed to the default browser as one argument with no shell string (`ShellExecuteW` on Windows, `open` on macOS,
+`xdg-open` on Linux). It answers null once handed over, or why not: anything else gets "Only an http or https address
+can be opened." (`NOT_A_WEB_ADDRESS`). The plugin also keeps the page on the app's origin, as Electron Main's
+`security
+avigation.ts` does: a navigation of the window to anywhere but `tauri://localhost`, `http(s)://tauri.localhost`
+or, in a dev build, the dev server is stopped. `mindattic:default` grants `allow-open-external`.
 
 ## Sample
 
