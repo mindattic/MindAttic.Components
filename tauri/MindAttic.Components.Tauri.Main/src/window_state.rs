@@ -120,7 +120,7 @@ fn is_normal(window: &Window<Wry>) -> bool {
 
 /// Read from the window itself on Windows, since the runtime's flag changes after the move and resize a maximize makes.
 #[cfg(windows)]
-fn is_maximized(window: &Window<Wry>) -> bool {
+pub(crate) fn is_maximized(window: &Window<Wry>) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::IsZoomed;
 
     // SAFETY: the handle is this live window's.
@@ -128,7 +128,7 @@ fn is_maximized(window: &Window<Wry>) -> bool {
 }
 
 #[cfg(not(windows))]
-fn is_maximized(window: &Window<Wry>) -> bool {
+pub(crate) fn is_maximized(window: &Window<Wry>) -> bool {
     window.is_maximized().unwrap_or(true)
 }
 

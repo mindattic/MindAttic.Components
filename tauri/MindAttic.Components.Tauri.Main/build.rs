@@ -3,7 +3,7 @@ use std::{env, path::{Path, PathBuf}};
 use tauri_utils::acl::build;
 
 /// Every command of the plugin; each gets an allow- and a deny- permission, and permissions/default.toml grants the allow ones.
-const COMMANDS: &[&str] = &["shell_capabilities", "app_info", "open_external", "dialog_open_file", "dialog_save_file", "dialog_message", "zoom_get", "zoom_set"];
+const COMMANDS: &[&str] = &["shell_capabilities", "app_info", "open_external", "dialog_open_file", "dialog_save_file", "dialog_message", "zoom_get", "zoom_set", "window_minimize", "window_toggle_maximize", "window_close", "window_is_maximized", "window_start_drag"];
 
 /// The plugin's name: the app's build reads it from this crate's `links` key (tauri-plugin-mindattic).
 const PLUGIN: &str = "mindattic";

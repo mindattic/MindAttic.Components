@@ -12,6 +12,7 @@ mod dialogs;
 mod links;
 mod options;
 mod single_instance;
+mod window;
 mod window_state;
 mod zoom;
 
@@ -21,6 +22,7 @@ pub use dialogs::{FileFilter, MessageBoxOptions, OpenFileOptions, SaveFileOption
 pub use links::NOT_A_WEB_ADDRESS;
 pub use options::{AppInfo, Options};
 pub use single_instance::{SecondInstance, SECOND_INSTANCE_EVENT};
+pub use window::MAXIMIZED_CHANGED_EVENT;
 
 /// The plugin's name: the page invokes `plugin:mindattic|<command>`.
 pub const PLUGIN: &str = "mindattic";
@@ -37,9 +39,15 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             dialogs::dialog_message,
             zoom::zoom_get,
             zoom::zoom_set,
+            window::window_minimize,
+            window::window_toggle_maximize,
+            window::window_close,
+            window::window_is_maximized,
+            window::window_start_drag,
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .on_window_ready(|window| {
+            window::track(&window);
             if let Some(states) = window.try_state::<window_state::WindowStates>() {
                 window_state::track(&window, &states);
             }

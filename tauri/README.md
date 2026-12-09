@@ -85,6 +85,17 @@ label and the monitor layout; when a window with saved state is made, it is move
 area of the screen it is on, and maximized again if it was, and its page is zoomed back once its webview is made. Bounds that no screen shows at least 64 px of, across and
 down, are refused: the window keeps the saved size, no larger than the primary screen, centred.
 
+## Window controls
+
+The plugin commands `window_minimize`, `window_toggle_maximize` (answering whether the window is maximized afterwards),
+`window_close`, `window_is_maximized` and `window_start_drag` answer `ShellApi.window`, the Bridge's `MindatticWindowApi`,
+for a window with `decorations` off, and `MAXIMIZED_CHANGED_EVENT` (`mindattic:maximized-changed`) is emitted to a window
+with whether it is maximized each time that changes. The commands are async, so they never run on the main thread.
+`windowControls` is on everywhere; `mindattic:default` grants all five. The Electron kit's TitleBar shows its caption
+buttons from the flag, as in Electron; a Tauri page has no drag region of its own, so the page package's `window` also
+has `startDrag`, which the TitleBar calls once the pointer moves 4 px with the primary button held on the bar, and a
+double-click on the bar maximizes or restores the window as it does in Electron.
+
 ## Zoom
 
 The plugin commands `zoom_get` and `zoom_set(factor)` answer `ShellApi.zoom` as Electron Main's `windowsppWindows.ts`

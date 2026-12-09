@@ -103,7 +103,7 @@ export {
   type ButtonPresetSpec,
   type ButtonSize,
 } from "./controls/Button/presets.js";
-export { TitleBar, type TitleBarProps } from "./controls/TitleBar/TitleBar.js";
+export { TitleBar, type TitleBarProps, type TitleBarWindowApi } from "./controls/TitleBar/TitleBar.js";
 export {
   TabStrip,
   tabIds,

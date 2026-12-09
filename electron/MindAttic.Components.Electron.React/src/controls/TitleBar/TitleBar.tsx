@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from "react";
 import type { MindatticWindowApi } from "@mindattic/electron-bridge";
 import { cx } from "../../cx.js";
 import { usePlatform } from "../../platform/usePlatform.js";
@@ -11,6 +11,18 @@ const CLOSE = "";
 
 /** What a double-click on these does not count as a double-click on the bar. */
 const INTERACTIVE = "button, a, input, select, textarea, [role='menubar'], [role='menuitem'], [tabindex]";
+
+/** How far, in CSS pixels, the pointer moves with the button held before the bar drags, as a native title bar waits. */
+const DRAG_THRESHOLD = 4;
+
+/**
+ * The window API the TitleBar drives. startDrag is for a shell whose page has no drag region of its own (Tauri): the
+ * bar calls it when the pointer moves a few pixels with the primary button held down on it, so a double-click still
+ * maximizes.
+ */
+export interface TitleBarWindowApi extends MindatticWindowApi {
+  startDrag?(): Promise<void>;
+}
 
 export interface TitleBarProps extends Omit<ComponentPropsWithRef<"header">, "title"> {
   /** The window title. */
@@ -30,13 +42,14 @@ export interface TitleBarProps extends Omit<ComponentPropsWithRef<"header">, "ti
   /** Called instead of closing the window, e.g. to ask about unsaved work first. */
   readonly onCloseRequest?: () => void;
   /** The window API; default the ShellApi's window. Without one (a browser) no caption buttons show. */
-  readonly windowApi?: MindatticWindowApi;
+  readonly windowApi?: TitleBarWindowApi;
 }
 
 /**
  * The frameless window's title bar: the bar drags the window, a double-click on it maximizes or restores, and the
  * Windows-sized caption buttons minimize, maximize/restore (the glyph follows the window's state) and close through
- * the ShellApi's window, shown only with its windowControls capability. The menu and actions slots stay clickable.
+ * the ShellApi's window, shown only with its windowControls capability. A window API with startDrag (Tauri) is dragged
+ * through it once the pointer moves on the bar. The menu and actions slots stay clickable.
  */
 export function TitleBar({
   title,
@@ -50,11 +63,15 @@ export function TitleBar({
   windowApi,
   className,
   onDoubleClick,
+  onMouseDown,
+  onMouseMove,
+  onMouseUp,
   children,
   ...rest
 }: TitleBarProps) {
   const shell = usePlatform();
-  const api = windowApi ?? (shell.capabilities.windowControls ? shell.window : undefined);
+  const api: TitleBarWindowApi | undefined = windowApi ?? (shell.capabilities.windowControls ? shell.window : undefined);
+  const dragFrom = useRef<{ readonly x: number; readonly y: number }>(undefined);
   const [maximized, setMaximized] = useState(false);
   const titleId = useId();
 
@@ -82,12 +99,43 @@ export function TitleBar({
     toggleMaximize();
   };
 
+  const onBarMouseDown = (event: MouseEvent<HTMLElement>) => {
+    onMouseDown?.(event);
+    const draggable =
+      !event.defaultPrevented &&
+      event.button === 0 &&
+      !!api?.startDrag &&
+      !(event.target instanceof Element && event.target.closest(`${INTERACTIVE}, .ma-titlebar__no-drag`));
+    dragFrom.current = draggable ? { x: event.clientX, y: event.clientY } : undefined;
+  };
+
+  const onBarMouseMove = (event: MouseEvent<HTMLElement>) => {
+    onMouseMove?.(event);
+    const from = dragFrom.current;
+    if (!from) return;
+    if ((event.buttons & 1) !== 1) {
+      dragFrom.current = undefined;
+      return;
+    }
+    if (Math.abs(event.clientX - from.x) < DRAG_THRESHOLD && Math.abs(event.clientY - from.y) < DRAG_THRESHOLD) return;
+    dragFrom.current = undefined;
+    void api?.startDrag?.();
+  };
+
+  const onBarMouseUp = (event: MouseEvent<HTMLElement>) => {
+    onMouseUp?.(event);
+    dragFrom.current = undefined;
+  };
+
   return (
     <header
       {...rest}
       className={cx("ma-titlebar", maximized && "ma-titlebar--maximized", className)}
       aria-labelledby={title != null ? titleId : undefined}
       onDoubleClick={onBarDoubleClick}
+      onMouseDown={onBarMouseDown}
+      onMouseMove={onBarMouseMove}
+      onMouseUp={onBarMouseUp}
     >
       {icon != null && (
         <span className="ma-titlebar__icon ma-icon" aria-hidden="true">
