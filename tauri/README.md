@@ -7,6 +7,7 @@ behind that seam.
 ```text
 MindAttic.Components.Tauri.Shell/   @mindattic/tauri-shell: tauriShell(), the page's ShellApi of kind "tauri"
 MindAttic.Components.Tauri.Main/    mindattic-tauri-main: the Rust builder and the Tauri plugin mindattic (M.COMP-T552)
+MindAttic.Components.Tauri.Sample/  an app built only from the two above: the kit's build target and live check (M.COMP-T553)
 ```
 
 More parts join as their tickets land under M.COMP-T502.
@@ -45,3 +46,22 @@ command of the plugin.
 Each later capability is one file under `src\`, joined in `tauriShell.ts` when its flag is on.
 
 The app installs `@mindattic/electron-react` and `@mindattic/electron-bridge` beside it (peer dependencies).
+
+## Sample
+
+```powershell
+cd D:\Projects\MindAttic\MindAttic.Components\tauri\MindAttic.Components.Tauri.Sample
+npm run typecheck
+npm run app:build
+```
+
+`MindAttic.Components.Tauri.Sample` is the kit's own app. Its Rust side is `builder(Options::default())` and nothing
+else, its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
+mounts the Electron kit's Shell on `await tauriShell()` with one page: the shell's kind, app info, versions and
+capability flags, and a button per `ShellApi` member that tries it (disabled when the shell lacks the member). A kit
+task adds its capability to the crate and the page package and sees it here.
+
+`app:build` is `tauri build --debug --no-bundle`; the exe is
+`src-tauri\target\debug\MindAttic.Components.Tauri.Sample.exe`. The page is built by `page:build` (Vite, through the
+Electron kit's renderer preset), which the Tauri build runs first, so both workspaces above must be built before it.
+To read the page from outside, start the exe with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>`.

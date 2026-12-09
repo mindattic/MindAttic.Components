@@ -1,0 +1,33 @@
+{
+  "name": "@mindattic/tauri-sample",
+  "productName": "MindAttic Tauri Sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MindAttic.Components.Tauri.Sample: a Tauri app built only from the kit, the crate's builder and the page's tauriShell(), that shows what the shell reports and tries each ShellApi member.",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "vite",
+    "page:build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build --debug --no-bundle",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "@mindattic/electron-bridge": "file:../../electron/MindAttic.Components.Electron.Bridge",
+    "@mindattic/electron-build": "file:../../electron/MindAttic.Components.Electron.Build",
+    "@mindattic/electron-react": "file:../../electron/MindAttic.Components.Electron.React",
+    "@mindattic/electron-shell": "file:../../electron/MindAttic.Components.Electron.Shell",
+    "@mindattic/electron-tokens": "file:../../electron/MindAttic.Components.Electron.Tokens",
+    "@mindattic/tauri-shell": "1.0.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/cli": "2.13.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

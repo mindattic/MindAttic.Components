@@ -1,0 +1,36 @@
+.sample-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.sample-page h1,
+.sample-page h2 {
+  margin: 0 0 0.5rem;
+}
+
+.sample-page table {
+  border-collapse: collapse;
+}
+
+.sample-page th,
+.sample-page td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  text-align: left;
+  vertical-align: middle;
+  font-weight: normal;
+}
+
+.sample-page th {
+  color: var(--ma-text-muted, inherit);
+}
+
+.sample-result {
+  font-family: var(--ma-font-mono, monospace);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window: core defaults, setting the window's title and the kit's commands",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:window:allow-set-title", "mindattic:default"]
+}
