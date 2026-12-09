@@ -20,7 +20,7 @@
 .PARAMETER Package
     The package to publish, one project under dotnet/src: MindAttic.Components.Wpf (default),
     MindAttic.Components.Electron.Host, MindAttic.Components.Electron.Host.Testing, MindAttic.Components.Maui,
-    MindAttic.Components.Bridge.Client or MindAttic.Components.WebView2.Host.
+    MindAttic.Components.Bridge.Client, MindAttic.Components.WebView2.Host or MindAttic.Components.WebView2.Host.WinUI.
 
 .PARAMETER Feed
     The NuGet feed folder. Default C:\LocalNuGet. Tests pass a temp folder.
@@ -42,7 +42,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host', 'MindAttic.Components.Electron.Host.Testing', 'MindAttic.Components.Maui', 'MindAttic.Components.Bridge.Client', 'MindAttic.Components.WebView2.Host')]
+    [ValidateSet('MindAttic.Components.Wpf', 'MindAttic.Components.Electron.Host', 'MindAttic.Components.Electron.Host.Testing', 'MindAttic.Components.Maui', 'MindAttic.Components.Bridge.Client', 'MindAttic.Components.WebView2.Host', 'MindAttic.Components.WebView2.Host.WinUI')]
     [string]$Package = 'MindAttic.Components.Wpf',
     [string]$Feed = 'C:\LocalNuGet',
     [string]$Ref = 'HEAD',

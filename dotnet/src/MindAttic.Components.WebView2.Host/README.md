@@ -5,6 +5,11 @@ Electron kit runs in a WebView2 control and gets the same `ShellApi`, answered h
 shells build on it; they supply the window, this library does the rest. The message protocol is the one in the
 webview2-shell README; `WebShellProtocol` names its types, kit verbs and events.
 
+WinUI's WebView2 control, and so MAUI on Windows, hands out WebView2's WinRT projection of `CoreWebView2`, a different
+type from the one in `Microsoft.Web.WebView2.Core`. `MindAttic.Components.WebView2.Host.WinUI` is this library built
+from the same source against that projection, with the same namespace and API; an app takes one package or the other.
+The MAUI kit's `WebShellWindow` (net10.0-windows10.0.19041.0) uses it.
+
 ```csharp
 int? debugPort = null;
 #if DEBUG

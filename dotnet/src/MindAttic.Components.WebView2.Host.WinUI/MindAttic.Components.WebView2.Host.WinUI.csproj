@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    M.COMP-T646: MindAttic.Components.WebView2.Host built against WebView2's WinRT projection, the CoreWebView2 that
+    WinUI's WebView2 control (and so MAUI on Windows) hands out. Same source, same namespace and API; an app takes this
+    package or the plain one, never both.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>MindAttic.Components.WebView2.Host</RootNamespace>
+    <AssemblyName>MindAttic.Components.WebView2.Host.WinUI</AssemblyName>
+    <PackageId>MindAttic.Components.WebView2.Host.WinUI</PackageId>
+    <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
+    <Version>1.0.0</Version>
+    <DefineConstants>$(DefineConstants);WEBVIEW2_WINRT</DefineConstants>
+    <!-- Microsoft.Web.WebView2's targets reference its C#/WinRT projection instead of the Win32 Core assembly. -->
+    <WebView2EnableCsWinRTProjection>true</WebView2EnableCsWinRTProjection>
+    <WebView2UseWinRT>false</WebView2UseWinRT>
+    <PackageProjectUrl>https://github.com/mindattic/MindAttic.Components</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mindattic/MindAttic.Components</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>webview2;winui;maui;desktop;shell;mindattic</PackageTags>
+    <Description>MindAttic.Components.WebView2.Host for WinUI and MAUI on Windows: the same WebShellHost, built against
+      WebView2's WinRT projection, so Attach takes the CoreWebView2 of WinUI's WebView2 control.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MindAttic.Components.WebView2.Host\**\*.cs" Exclude="..\MindAttic.Components.WebView2.Host\obj\**;..\MindAttic.Components.WebView2.Host\bin\**" LinkBase="Host" />
+    <None Include="..\MindAttic.Components.WebView2.Host\README.md" Pack="true" PackagePath="\" Link="README.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+  </ItemGroup>
+
+</Project>

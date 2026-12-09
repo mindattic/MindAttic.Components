@@ -1,0 +1,243 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Visibility = Microsoft.UI.Xaml.Visibility;
+using MindAttic.Components.WebView2.Host;
+using WinUIWebView2 = Microsoft.UI.Xaml.Controls.WebView2;
+using WinUIWindow = Microsoft.UI.Xaml.Window;
+
+namespace MindAttic.Components.Maui.WebShell;
+
+/// <summary>
+/// A MAUI window on Windows whose whole client is a WebView2 page answered by <see cref="WebShellHost"/>, so a page built
+/// with @mindattic/webview2-shell draws its own title bar and window buttons as it does in an Electron frameless window.
+/// The AppWindow's presenter keeps its resize border and drops the title bar, and MAUI's own title bar row is collapsed,
+/// so the page fills the client; the page's startDrag moves the window
+/// through the native caption, so snap and dragging a maximized window down work as on any window. WinUI's WebView2 has
+/// no zoom factor of its own, so the page's zoom is the root element's CSS zoom, kept across navigations.
+/// </summary>
+public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
+{
+    private readonly WebShellWindowOptions _options;
+    private readonly WebShellView _view = new();
+    private WinUIWindow? _native;
+    private OverlappedPresenter? _presenter;
+    private WinUIWebView2? _webView;
+    private FrameworkElement? _mauiTitleBar;
+    private FrameworkElement? _mauiContent;
+    private double _zoom = 1;
+    private bool _maximized;
+
+    /// <summary>A window for <paramref name="options"/>' page; its WebView2 starts and the page loads once it is shown.</summary>
+    public WebShellWindow(WebShellWindowOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.DevServerUrl is null && string.IsNullOrWhiteSpace(options.BundleFolder))
+            throw new ArgumentException("BundleFolder is required unless DevServerUrl is set.", nameof(options));
+        _options = options;
+
+        Title = options.Title ?? AppName;
+        Width = options.Width;
+        Height = options.Height;
+        MinimumWidth = options.MinWidth;
+        MinimumHeight = options.MinHeight;
+        Page = new ContentPage { BackgroundColor = options.BackgroundColor, Padding = 0, Content = _view };
+
+        HandlerChanged += (_, _) => OnPlatformWindow();
+        _view.HandlerChanged += (_, _) => OnPlatformView();
+        Destroying += (_, _) =>
+        {
+            Host?.Dispose();
+            _webView?.Close();
+        };
+    }
+
+    /// <summary>The host answering the page, once the WebView2 is ready; add app verbs and streams in <see cref="HostAttached"/>.</summary>
+    public WebShellHost? Host { get; private set; }
+
+    /// <summary>Raised once the host is attached and the page is navigating, before the page can send a message.</summary>
+    public event EventHandler<WebShellHost>? HostAttached;
+
+    /// <summary>Raised when the WebView2 cannot start (no runtime, a user data folder it cannot use).</summary>
+    public event EventHandler<Exception>? HostFailed;
+
+    /// <summary>The WinUI WebView2 holding the page, once the view has its handler.</summary>
+    public WinUIWebView2? WebView => _webView;
+
+    /// <inheritdoc />
+    public bool IsMaximized => _presenter?.State == OverlappedPresenterState.Maximized;
+
+    /// <inheritdoc />
+    public event EventHandler<bool>? MaximizedChanged;
+
+    nint IWebShellWindow.Handle => _native is null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(_native);
+
+    private string AppName => _options.AppName ?? Assembly.GetEntryAssembly()?.GetName().Name ?? "MindAttic";
+
+    /// <inheritdoc />
+    public void Minimize() => _presenter?.Minimize();
+
+    /// <inheritdoc />
+    public bool ToggleMaximize()
+    {
+        if (IsMaximized) _presenter?.Restore();
+        else _presenter?.Maximize();
+        return IsMaximized;
+    }
+
+    void IWebShellWindow.Activate()
+    {
+        if (_native is null) return;
+        if (_presenter?.State == OverlappedPresenterState.Minimized) _presenter.Restore();
+        _native.Activate();
+        SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(_native));
+        _webView?.Focus(FocusState.Programmatic);
+    }
+
+    void IWebShellWindow.Close() => Microsoft.Maui.Controls.Application.Current?.CloseWindow(this);
+
+    /// <inheritdoc />
+    public void StartDrag()
+    {
+        if (_native is null || !GetCursorPos(out var cursor)) return;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(_native);
+        // The press is the WebView2's; give it up and hand the window's caption the same press, as Tauri's drag does.
+        ReleaseCapture();
+        PostMessage(handle, WmNcLButtonDown, HtCaption, (nint)(((cursor.Y & 0xFFFF) << 16) | (cursor.X & 0xFFFF)));
+    }
+
+    /// <inheritdoc />
+    public void SetTitle(string title) => Title = title;
+
+    private void OnPlatformWindow()
+    {
+        if (Handler?.PlatformView is not WinUIWindow native || ReferenceEquals(native, _native)) return;
+        _native = native;
+        // The presenter drops the system title bar; MAUI's own title bar row and the content margin it keeps for it go
+        // too, so the page fills the client as in an Electron frameless window.
+        if (native.Content is FrameworkElement root) root.LayoutUpdated += (_, _) => DropMauiTitleBar(root);
+        _presenter = native.AppWindow.Presenter as OverlappedPresenter;
+        _presenter?.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
+        native.AppWindow.Changed += OnAppWindowChanged;
+        _maximized = IsMaximized;
+        Center(native.AppWindow);
+    }
+
+    private void DropMauiTitleBar(FrameworkElement root)
+    {
+        _mauiTitleBar ??= Find(root, "AppTitleBarContainer");
+        _mauiContent ??= Find(root, "ContentGrid");
+        if (_mauiTitleBar is { Visibility: Visibility.Visible }) _mauiTitleBar.Visibility = Visibility.Collapsed;
+        if (_mauiContent is { } content && content.Margin != default) content.Margin = default;
+    }
+
+    private static FrameworkElement? Find(DependencyObject element, string name)
+    {
+        if (element is FrameworkElement named && named.Name == name) return named;
+        var count = VisualTreeHelper.GetChildrenCount(element);
+        for (var i = 0; i < count; i++)
+            if (Find(VisualTreeHelper.GetChild(element, i), name) is { } found) return found;
+        return null;
+    }
+
+    private static void Center(AppWindow window)
+    {
+        var area = DisplayArea.GetFromWindowId(window.Id, DisplayAreaFallback.Primary).WorkArea;
+        window.Move(new Windows.Graphics.PointInt32(
+            area.X + Math.Max(0, (area.Width - window.Size.Width) / 2),
+            area.Y + Math.Max(0, (area.Height - window.Size.Height) / 2)));
+    }
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!args.DidPresenterChange && !args.DidSizeChange) return;
+        if (_presenter?.State == OverlappedPresenterState.Minimized || IsMaximized == _maximized) return;
+        _maximized = IsMaximized;
+        MaximizedChanged?.Invoke(this, _maximized);
+    }
+
+    private void OnPlatformView()
+    {
+        if (_view.Handler?.PlatformView is not WinUIWebView2 webView || ReferenceEquals(webView, _webView)) return;
+        _webView = webView;
+        var background = _options.BackgroundColor;
+        webView.DefaultBackgroundColor = Windows.UI.Color.FromArgb(
+            (byte)(background.Alpha * 255), (byte)(background.Red * 255), (byte)(background.Green * 255), (byte)(background.Blue * 255));
+        webView.Loaded += async (_, _) => await AttachAsync(webView);
+    }
+
+    private async Task AttachAsync(WinUIWebView2 webView)
+    {
+        if (Host is not null) return;
+        try
+        {
+            var userData = _options.UserDataFolder ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)),
+                "WebView2");
+            var environment = await WebShellHost.CreateEnvironmentAsync(userData, _options.RemoteDebuggingPort);
+            await webView.EnsureCoreWebView2Async(environment);
+        }
+        catch (Exception ex) when (ex is COMException or ArgumentException or UnauthorizedAccessException or IOException)
+        {
+            HostFailed?.Invoke(this, ex);
+            return;
+        }
+        if (Host is not null) return;
+
+        var core = webView.CoreWebView2;
+        core.NavigationCompleted += (_, _) => { if (_zoom != 1) ApplyZoom(core); };
+        Host = WebShellHost.Attach(core, new WebShellOptions
+        {
+            BundleFolder = _options.BundleFolder,
+            HostName = _options.HostName,
+            StartPath = _options.StartPath,
+            DevServerUrl = _options.DevServerUrl,
+            Window = this,
+            GetZoomFactor = () => _zoom,
+            SetZoomFactor = factor =>
+            {
+                _zoom = factor;
+                ApplyZoom(core);
+            },
+            AppName = _options.AppName,
+            AppVersion = _options.AppVersion,
+            AppUserModelId = _options.AppUserModelId,
+            BrowserAcceleratorKeys = _options.BrowserAcceleratorKeys,
+            DevTools = _options.DevTools,
+        });
+        HostAttached?.Invoke(this, Host);
+    }
+
+    private void ApplyZoom(Microsoft.Web.WebView2.Core.CoreWebView2 core) =>
+        _ = core.ExecuteScriptAsync($"document.documentElement.style.zoom = '{_zoom.ToString(CultureInfo.InvariantCulture)}'");
+
+    private const int WmNcLButtonDown = 0x00A1;
+    private const int HtCaption = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(nint window);
+}

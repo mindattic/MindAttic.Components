@@ -87,7 +87,11 @@ public sealed class WebShellHost : IDisposable
     {
         var environmentOptions = new CoreWebView2EnvironmentOptions();
         if (remoteDebuggingPort is { } port) environmentOptions.AdditionalBrowserArguments = $"--remote-debugging-port={port}";
+#if WEBVIEW2_WINRT
+        return CoreWebView2Environment.CreateWithOptionsAsync("", userDataFolder ?? "", environmentOptions).AsTask();
+#else
         return CoreWebView2Environment.CreateAsync(null, userDataFolder, environmentOptions);
+#endif
     }
 
     /// <summary>The origin the page is served from (https://HostName, or the dev server's).</summary>
