@@ -1,0 +1,201 @@
+@namespace MindAttic.Components.Maui
+
+@* Lays the open panels around the page area, as PanelHost in the Electron Shell: a side panel to its right and a
+   bottom panel below, each behind a resize handle (the window splitter pattern: drag, arrows move it 16 px, Home and
+   End go to the limits). One panel shows per area. The splitters stay in place while their area is closed, so opening
+   a panel never remounts the page. Which panel is open is the caller's state (SideOpen, BottomOpen); each size is kept
+   while its panel is closed, and is the caller's too when it binds SideWidth or BottomHeight. *@
+@if (HasArea(MaPanelArea.Side))
+{
+    <div class="@(SidePanel is null ? "ma-splitter ma-splitter--horizontal ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--horizontal ma-shell-split")">
+        <div class="ma-splitter__pane ma-splitter__pane--rest">@Inner</div>
+        @Handle(MaPanelArea.Side)
+        <div id="@($"{idPrefix}-side")" class="ma-splitter__pane" style="@($"flex-basis: {Format(SideShown)}px")">
+            @if (SidePanel is { } side)
+            {
+                @Panel(side)
+            }
+        </div>
+    </div>
+}
+else
+{
+    @Inner
+}
+
+@code {
+    private const double Step = 16;
+    private static int nextId;
+    private readonly string idPrefix = $"ma-panels-{Interlocked.Increment(ref nextId)}";
+    private double sideWidth = double.NaN;
+    private double bottomHeight = double.NaN;
+    private (MaPanelArea Area, double Start, double Value)? drag;
+
+    /// <summary>The panels it can show.</summary>
+    [Parameter] public IReadOnlyList<MaPanel> Panels { get; set; } = [];
+
+    /// <summary>The id of the side panel shown, or null.</summary>
+    [Parameter] public string? SideOpen { get; set; }
+
+    /// <summary>Raised with null when the shown side panel is closed.</summary>
+    [Parameter] public EventCallback<string?> SideOpenChanged { get; set; }
+
+    /// <summary>The id of the bottom panel shown, or null.</summary>
+    [Parameter] public string? BottomOpen { get; set; }
+
+    /// <summary>Raised with null when the shown bottom panel is closed.</summary>
+    [Parameter] public EventCallback<string?> BottomOpenChanged { get; set; }
+
+    /// <summary>The side panel's width in px, when the caller holds it.</summary>
+    [Parameter] public double? SideWidth { get; set; }
+
+    [Parameter] public EventCallback<double> SideWidthChanged { get; set; }
+
+    /// <summary>The side panel's first width in px. Default 320.</summary>
+    [Parameter] public double DefaultSideWidth { get; set; } = 320;
+
+    /// <summary>Default 160.</summary>
+    [Parameter] public double MinSideWidth { get; set; } = 160;
+
+    /// <summary>Default 800.</summary>
+    [Parameter] public double MaxSideWidth { get; set; } = 800;
+
+    /// <summary>The bottom panel's height in px, when the caller holds it.</summary>
+    [Parameter] public double? BottomHeight { get; set; }
+
+    [Parameter] public EventCallback<double> BottomHeightChanged { get; set; }
+
+    /// <summary>The bottom panel's first height in px. Default 200.</summary>
+    [Parameter] public double DefaultBottomHeight { get; set; } = 200;
+
+    /// <summary>Default 80.</summary>
+    [Parameter] public double MinBottomHeight { get; set; } = 80;
+
+    /// <summary>Default 600.</summary>
+    [Parameter] public double MaxBottomHeight { get; set; } = 600;
+
+    /// <summary>The page the panels open beside and below.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private MaPanel? SidePanel => Find(SideOpen, MaPanelArea.Side);
+
+    private MaPanel? BottomPanel => Find(BottomOpen, MaPanelArea.Bottom);
+
+    private double SideShown => Clamp(MaPanelArea.Side, SideWidth ?? (double.IsNaN(sideWidth) ? DefaultSideWidth : sideWidth));
+
+    private double BottomShown => Clamp(MaPanelArea.Bottom, BottomHeight ?? (double.IsNaN(bottomHeight) ? DefaultBottomHeight : bottomHeight));
+
+    private bool HasArea(MaPanelArea area) => Panels.Any(panel => panel.Area == area);
+
+    private MaPanel? Find(string? id, MaPanelArea area) => id is null ? null : Panels.FirstOrDefault(panel => panel.Id == id && panel.Area == area);
+
+    private static string Format(double value) => Math.Round(value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private double Clamp(MaPanelArea area, double value) => area == MaPanelArea.Side
+        ? Math.Min(MaxSideWidth, Math.Max(MinSideWidth, value))
+        : Math.Min(MaxBottomHeight, Math.Max(MinBottomHeight, value));
+
+    private RenderFragment Inner => @<text>
+        @if (HasArea(MaPanelArea.Bottom))
+        {
+            <div class="@(BottomPanel is null ? "ma-splitter ma-splitter--vertical ma-shell-split ma-shell-split--closed" : "ma-splitter ma-splitter--vertical ma-shell-split")">
+                <div class="ma-splitter__pane ma-splitter__pane--rest"><div class="ma-shell__page-area">@ChildContent</div></div>
+                @Handle(MaPanelArea.Bottom)
+                <div id="@($"{idPrefix}-bottom")" class="ma-splitter__pane" style="@($"flex-basis: {Format(BottomShown)}px")">
+                    @if (BottomPanel is { } bottom)
+                    {
+                        @Panel(bottom)
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="ma-shell__page-area">@ChildContent</div>
+        }
+    </text>;
+
+    private RenderFragment Panel(MaPanel panel) => @<section class="@($"ma-shell-panel ma-shell-panel--{panel.Area.ToString().ToLowerInvariant()}")"
+                                                              aria-label="@panel.Title" data-panel="@panel.Id">
+        <header class="ma-shell-panel__header">
+            <span class="ma-shell-panel__title">@panel.Title</span>
+            <button type="button" class="ma-btn ma-btn--tool ma-btn--md ma-btn--icon-only" data-variant="tool"
+                    title="@($"Close {panel.Title}")" aria-label="@($"Close {panel.Title}")" @onclick="() => CloseAsync(panel)">
+                <span class="ma-btn__icon ma-icon" aria-hidden="true">&#xE8BB;</span>
+            </button>
+        </header>
+        <div class="ma-shell-panel__body">@panel.Content</div>
+    </section>;
+
+    private RenderFragment Handle(MaPanelArea area)
+    {
+        var side = area == MaPanelArea.Side;
+        var orientation = side ? "vertical" : "horizontal";
+        var value = side ? SideShown : BottomShown;
+        return @<text>
+            <div role="separator" tabindex="0" aria-orientation="@orientation" aria-label="@(side ? "Resize side panel" : "Resize bottom panel")"
+                 aria-controls="@($"{idPrefix}-{(side ? "side" : "bottom")}")" aria-valuenow="@Math.Round(value)"
+                 aria-valuemin="@Math.Round(side ? MinSideWidth : MinBottomHeight)" aria-valuemax="@Math.Round(side ? MaxSideWidth : MaxBottomHeight)"
+                 class="@($"ma-resize-handle ma-resize-handle--{orientation}")"
+                 @onpointerdown="e => StartDrag(area, e)" @onpointerdown:preventDefault @onkeydown="e => OnKeyDownAsync(area, e)"></div>
+            @if (drag?.Area == area)
+            {
+                <div class="@($"ma-drag-shield ma-drag-shield--{orientation}")" @onpointermove="OnDragAsync" @onpointerup="EndDrag"
+                     @onpointercancel="EndDrag" @onpointerleave="EndDrag"></div>
+            }
+        </text>;
+    }
+
+    private async Task CloseAsync(MaPanel panel)
+    {
+        if (panel.Area == MaPanelArea.Side) await SideOpenChanged.InvokeAsync(null);
+        else await BottomOpenChanged.InvokeAsync(null);
+    }
+
+    private void StartDrag(MaPanelArea area, PointerEventArgs e)
+    {
+        if (e.Button != 0) return;
+        drag = area == MaPanelArea.Side ? (area, e.ClientX, SideShown) : (area, e.ClientY, BottomShown);
+    }
+
+    private async Task OnDragAsync(PointerEventArgs e)
+    {
+        if (drag is not { } d) return;
+        var at = d.Area == MaPanelArea.Side ? e.ClientX : e.ClientY;
+        await ResizeAsync(d.Area, d.Value - (at - d.Start));
+    }
+
+    private void EndDrag() => drag = null;
+
+    private async Task OnKeyDownAsync(MaPanelArea area, KeyboardEventArgs e)
+    {
+        var side = area == MaPanelArea.Side;
+        var value = side ? SideShown : BottomShown;
+        double? next = e.Key switch
+        {
+            "ArrowLeft" when side => value + Step,
+            "ArrowRight" when side => value - Step,
+            "ArrowUp" when !side => value + Step,
+            "ArrowDown" when !side => value - Step,
+            "Home" => side ? MinSideWidth : MinBottomHeight,
+            "End" => side ? MaxSideWidth : MaxBottomHeight,
+            _ => null,
+        };
+        if (next is double to) await ResizeAsync(area, to);
+    }
+
+    private async Task ResizeAsync(MaPanelArea area, double value)
+    {
+        value = Clamp(area, value);
+        if (area == MaPanelArea.Side)
+        {
+            sideWidth = value;
+            await SideWidthChanged.InvokeAsync(value);
+        }
+        else
+        {
+            bottomHeight = value;
+            await BottomHeightChanged.InvokeAsync(value);
+        }
+    }
+}

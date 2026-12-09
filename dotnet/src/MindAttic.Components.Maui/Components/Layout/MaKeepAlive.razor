@@ -1,0 +1,26 @@
+@namespace MindAttic.Components.Maui
+
+@* Keeps its content mounted while hidden, as the Electron Shell's router keeps a keepAlive page: nothing until first
+   Active, then always in the render tree and the DOM, hidden and inert while not Active, so a terminal or a stream
+   stays attached and its state survives. *@
+@if (shown)
+{
+    <div @attributes="AdditionalAttributes" class="@ClassNames.Join(AdditionalAttributes, "ma-shell-keep")" hidden="@(!Active)" inert="@(!Active)">
+        @ChildContent
+    </div>
+}
+
+@code {
+    private bool shown;
+
+    /// <summary>Shown now; once true, the content stays mounted when it turns false.</summary>
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>The kept content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, passed to the wrapper; a class is added to ma-shell-keep.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    protected override void OnParametersSet() => shown |= Active;
+}

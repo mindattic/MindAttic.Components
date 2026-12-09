@@ -1,0 +1,64 @@
+@page "/panels"
+
+<div class="gallery-page">
+    <h1>Panel host and kept pages</h1>
+    <p>
+        MaPanelHost lays the open panels around the page: a side panel to the right and a bottom panel below, each behind
+        a resize handle (drag it, or focus it and use the arrows, Home and End). The status bar buttons show and hide
+        them; each panel's close button closes it, and its size is kept for next time. The Kept area sits in a
+        MaKeepAlive, so its counter keeps counting while the Plain area shows; the Plain area's counter starts over.
+    </p>
+
+    <MaAppFrame Title="Panels" style="height: 32rem; border: 1px solid var(--ma-chrome-border)">
+        <AreaTabs>
+            <MaAreaTabs Items="areas" SelectedId="@area" SelectedIdChanged="id => area = id" />
+        </AreaTabs>
+        <StatusBarEnd>
+            @foreach (var panel in panels)
+            {
+                var open = IsOpen(panel);
+                <MaStatusItem Icon="@panel.Icon" Title="@($"{(open ? "Hide" : "Show")} {panel.Title}")"
+                              aria-pressed="@(open ? "true" : "false")" OnClick="() => Toggle(panel)">@panel.Title</MaStatusItem>
+            }
+        </StatusBarEnd>
+        <ChildContent>
+            <MaPanelHost Panels="panels" @bind-SideOpen="side" @bind-BottomOpen="bottom">
+                <div class="gallery-page">
+                    <MaKeepAlive Active="@(area == "kept")">
+                        <h2>Kept</h2>
+                        <PanelsCounter Name="Kept" />
+                    </MaKeepAlive>
+                    @if (area == "plain")
+                    {
+                        <h2>Plain</h2>
+                        <PanelsCounter Name="Plain" />
+                    }
+                </div>
+            </MaPanelHost>
+        </ChildContent>
+    </MaAppFrame>
+</div>
+
+@code {
+    private static readonly MaAreaTab[] areas = [new("kept", "Kept"), new("plain", "Plain")];
+
+    private readonly MaPanel[] panels =
+    [
+        new("output", "Output", @<p class="gallery-page">Output panel.</p>, MaPanelArea.Side, ""),
+        new("details", "Details", @<p class="gallery-page">Details panel.</p>, MaPanelArea.Side, ""),
+        new("terminal", "Terminal", @<p class="gallery-page">Terminal panel.</p>, MaPanelArea.Bottom, ""),
+    ];
+
+    private string area = "kept";
+    private string? side = "output";
+    private string? bottom;
+
+    private bool IsOpen(MaPanel panel) => (panel.Area == MaPanelArea.Side ? side : bottom) == panel.Id;
+
+    private void Toggle(MaPanel panel)
+    {
+        var next = IsOpen(panel) ? null : panel.Id;
+        if (panel.Area == MaPanelArea.Side) side = next;
+        else bottom = next;
+    }
+}

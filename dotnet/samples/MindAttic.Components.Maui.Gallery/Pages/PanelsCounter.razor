@@ -1,0 +1,29 @@
+@implements IDisposable
+
+@* A counter that ticks every 200 ms from when it is first rendered until it is disposed, for PanelsPage: kept in a
+   MaKeepAlive it keeps counting while its area is hidden. *@
+<p data-counter="@Name">@Name has counted @count (mounted @mounts time@(mounts == 1 ? "" : "s"), disposed: @disposed).</p>
+
+@code {
+    private static readonly Dictionary<string, int> mountCounts = new();
+    private static readonly HashSet<string> disposedNames = new();
+    private Timer? timer;
+    private int count;
+    private int mounts;
+    private bool disposed;
+
+    [Parameter] public string Name { get; set; } = "Counter";
+
+    protected override void OnInitialized()
+    {
+        mounts = mountCounts[Name] = mountCounts.GetValueOrDefault(Name) + 1;
+        disposed = disposedNames.Contains(Name);
+        timer = new Timer(_ => InvokeAsync(() => { count++; StateHasChanged(); }), null, 200, 200);
+    }
+
+    public void Dispose()
+    {
+        disposedNames.Add(Name);
+        timer?.Dispose();
+    }
+}

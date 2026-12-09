@@ -5543,7 +5543,7 @@
 }
 
 /* styles/drag-shield.css */
-/* .ma-drag-shield: the MAUI kit's stand-in for setPointerCapture while a resize handle drags (MaSidebar), since a
+/* .ma-drag-shield: the MAUI kit's stand-in for setPointerCapture while a resize handle drags (MaSidebar, MaPanelHost), since a
    Razor component cannot capture the pointer: it covers the window so the drag keeps its moves and its release. */
 .ma-drag-shield {
   position: fixed;
@@ -5553,6 +5553,10 @@
 
 .ma-drag-shield--vertical {
   cursor: col-resize;
+}
+
+.ma-drag-shield--horizontal {
+  cursor: row-resize;
 }
 
 /* styles/shell-nav-group.css */
