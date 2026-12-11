@@ -52,6 +52,7 @@ export function parseDeepLink(scheme: string, raw: unknown): DeepLink | undefine
     } catch {
       return undefined;
     }
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what a path segment must not hold.
     if (/[\u0000-\u001f\u007f/\\]/.test(segment)) return undefined;
     if (segment === "" || segment === ".") continue;
     if (segment === "..") segments.pop();
@@ -76,8 +77,9 @@ export function findDeepLink(scheme: string, argv: readonly string[]): DeepLink 
  * app's entry as its argument, so links reach the dev build too.
  */
 export function registerDeepLinkProtocol(scheme: string): boolean {
-  if (process.defaultApp && process.argv.length >= 2) {
-    return app.setAsDefaultProtocolClient(scheme, process.execPath, [resolve(process.argv[1]!)]);
+  const entry = process.argv[1];
+  if (process.defaultApp && entry !== undefined) {
+    return app.setAsDefaultProtocolClient(scheme, process.execPath, [resolve(entry)]);
   }
   return app.setAsDefaultProtocolClient(scheme);
 }

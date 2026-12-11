@@ -16,14 +16,17 @@ function filters(value: unknown): ElectronFileFilter[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value
     .filter(
-      (entry): entry is FileFilter =>
-        !!entry && typeof entry === "object" && typeof entry.name === "string" && Array.isArray(entry.extensions),
+      (entry: unknown): entry is FileFilter =>
+        !!entry &&
+        typeof entry === "object" &&
+        typeof (entry as Record<string, unknown>).name === "string" &&
+        Array.isArray((entry as Record<string, unknown>).extensions),
     )
     .map((entry) => ({ name: entry.name, extensions: entry.extensions.filter((ext) => typeof ext === "string") }));
 }
 
 function options<T>(value: unknown): Partial<T> {
-  return value && typeof value === "object" ? (value as Partial<T>) : {};
+  return value && typeof value === "object" ? value : {};
 }
 
 /** Serves the preload's dialog channels (openFile, saveFile, message) as dialogs modal to the calling window. Call once. */

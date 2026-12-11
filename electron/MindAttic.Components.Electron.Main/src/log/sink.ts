@@ -39,9 +39,9 @@ const INSERT = `INSERT INTO MindAttic_Log
  * without one it is the `APPDATA` environment variable, and it throws when neither names a folder.
  */
 export function roamingRoot(appData?: string): string {
-  const override = process.env["MINDATTIC_VAULT_ROAMING_ROOT"]?.trim();
+  const override = process.env.MINDATTIC_VAULT_ROAMING_ROOT?.trim();
   if (override) return override;
-  const folder = appData ?? process.env["APPDATA"]?.trim();
+  const folder = appData ?? process.env.APPDATA?.trim();
   if (!folder) throw new Error("Neither MINDATTIC_VAULT_ROAMING_ROOT nor APPDATA is set.");
   return join(folder, "MindAttic");
 }
@@ -89,6 +89,7 @@ type Row = [string, number, string, string, string, string | null, string | null
 function describeError(error: unknown): string | null {
   if (error === undefined || error === null) return null;
   if (error instanceof Error) return error.stack ?? `${error.name}: ${error.message}`;
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- whatever was thrown or rejected, logged as JavaScript stringifies it.
   return String(error);
 }
 
@@ -212,12 +213,16 @@ export class MindAtticLogger {
     }
     if (!this.#insert) return;
     this.#queue.push(row);
-    this.#timer ??= setTimeout(() => this.flush(), 500);
+    this.#timer ??= setTimeout(() => {
+      this.flush();
+    }, 500);
   }
 
   /** A `(level, message)` sink for one category, e.g. the backend supervisor's. */
   forCategory(category: string): (level: LogLevel, message: string) => void {
-    return (level, message) => this.write(level, category, message);
+    return (level, message) => {
+      this.write(level, category, message);
+    };
   }
 
   /** Writes every queued line now; a batch the database is locked against stays queued and is tried again. */
@@ -266,11 +271,11 @@ export class MindAtticLogger {
 
   /** Logs the process's uncaught exceptions and unhandled rejections (worded for an Electron main process). */
   captureProcessErrors(): void {
-    process.on("uncaughtException", (error) =>
-      this.fatal("main", "Uncaught exception in the main process.", { error }),
-    );
-    process.on("unhandledRejection", (reason) =>
-      this.error("main", "Unhandled promise rejection in the main process.", { error: reason }),
-    );
+    process.on("uncaughtException", (error) => {
+      this.fatal("main", "Uncaught exception in the main process.", { error });
+    });
+    process.on("unhandledRejection", (reason) => {
+      this.error("main", "Unhandled promise rejection in the main process.", { error: reason });
+    });
   }
 }

@@ -12,6 +12,7 @@ const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 5;
 const MIN_SIZE = 200;
 const MAX_SIZE = 10000;
+// eslint-disable-next-line no-control-regex -- matching control characters is the point.
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
 export interface WindowSize {
@@ -74,6 +75,7 @@ export class AppWindows {
       const request = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
       const route = parseRoute(request.route);
       if (route === undefined) throw new Error("openWindow: route must be an app route such as /terminal.");
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- split always returns at least one element.
       const key = request.key === undefined ? route.split("?")[0]! : request.key;
       if (!isWindowKey(key) || key === MAIN_WINDOW_KEY) throw new Error("openWindow: key is not a window key the renderer may use.");
       this.open(key, { route, ...windowSize(request) });
@@ -119,7 +121,9 @@ export class AppWindows {
     const window = this.options.create(key, url, windowSize({ width: options.width, height: options.height }));
     this.#windows.set(key, window);
     this.#keys.set(window, key);
-    window.webContents.on("zoom-changed", () => setTimeout(() => this.#zoomChanged(), 0));
+    window.webContents.on("zoom-changed", () => setTimeout(() => {
+      this.#zoomChanged();
+    }, 0));
     window.on("closed", () => {
       if (this.#windows.get(key) === window) this.#windows.delete(key);
     });

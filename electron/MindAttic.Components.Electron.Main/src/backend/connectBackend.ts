@@ -46,7 +46,7 @@ export async function findLiveBackend(appName: string, options: ProbeOptions = {
     const hello = await probeBackend(result, options.helloTimeoutMs, options.role);
     return { discovery: result.discovery, token: result.token, hello };
   } catch (error) {
-    options.onStale?.(`hello to port ${result.discovery.port} failed: ${(error as Error).message}`);
+    options.onStale?.(`hello to port ${String(result.discovery.port)} failed: ${(error as Error).message}`);
     return undefined;
   }
 }

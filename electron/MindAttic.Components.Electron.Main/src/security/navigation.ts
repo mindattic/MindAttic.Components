@@ -45,5 +45,5 @@ export function lockNavigation(contents: WebContents, appOrigin: string, allowLi
     openExternalIfAllowed(url, allowList);
     return { action: "deny" };
   });
-  contents.on("will-attach-webview", (event) => event.preventDefault());
+  contents.on("will-attach-webview", (event) => { event.preventDefault(); });
 }

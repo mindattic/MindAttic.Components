@@ -13,6 +13,7 @@ function template(items: readonly MenuItemModel[], onClick: MenuClickHandler): M
       options.id = id;
       options.click = (menuItem, window) => {
         const checkable = item.type === "checkbox" || item.type === "radio";
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Electron creates the BaseWindow it passes to click natively.
         onClick(id, checkable ? menuItem.checked : undefined, window);
       };
     }
@@ -22,6 +23,7 @@ function template(items: readonly MenuItemModel[], onClick: MenuClickHandler): M
 
 /** Builds a native menu from the model; clicking an item with an id calls `onClick`. */
 export function buildMenu(items: readonly MenuItemModel[], onClick: MenuClickHandler): Menu {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Electron's Menu.buildFromTemplate returns a native Menu.
   return Menu.buildFromTemplate(template(items, onClick));
 }
 

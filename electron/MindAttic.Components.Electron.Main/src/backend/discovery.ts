@@ -16,10 +16,10 @@ export function discoveryFolder(appName: string): string {
   const home = homedir();
   const localAppData =
     process.platform === "win32"
-      ? (process.env["LOCALAPPDATA"] ?? join(home, "AppData", "Local"))
+      ? (process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"))
       : process.platform === "darwin"
         ? join(home, "Library", "Application Support")
-        : (process.env["XDG_DATA_HOME"] ?? join(home, ".local", "share"));
+        : (process.env.XDG_DATA_HOME ?? join(home, ".local", "share"));
   return join(localAppData, "MindAttic", appName);
 }
 
@@ -54,12 +54,12 @@ export function isDiscoveryFile(value: unknown): value is DiscoveryFileOnDisk {
   const file = value as Record<string, unknown>;
   const ints = ["protocolVersion", "minProtocolVersion", "pid", "port"];
   const strings = ["host", "hostVersion", "startedAt", "epoch", "tokenHash"];
-  const path = file["path"];
+  const path = file.path;
   return (
     ints.every((key) => Number.isInteger(file[key])) &&
     strings.every((key) => typeof file[key] === "string") &&
-    (file["port"] as number) > 0 &&
-    (file["port"] as number) < 65536 &&
+    (file.port as number) > 0 &&
+    (file.port as number) < 65536 &&
     (path === undefined || (typeof path === "string" && path.startsWith("/")))
   );
 }
@@ -92,10 +92,10 @@ export async function readDiscovery(
   if (!isVersionInRange(PROTOCOL_VERSION, parsed.minProtocolVersion, parsed.protocolVersion)) {
     return {
       ok: false,
-      reason: `the host speaks protocol ${parsed.minProtocolVersion}-${parsed.protocolVersion}, not ${PROTOCOL_VERSION}`,
+      reason: `the host speaks protocol ${String(parsed.minProtocolVersion)}-${String(parsed.protocolVersion)}, not ${String(PROTOCOL_VERSION)}`,
     };
   }
-  if (!isProcessAlive(parsed.pid)) return { ok: false, reason: `host pid ${parsed.pid} is not running` };
+  if (!isProcessAlive(parsed.pid)) return { ok: false, reason: `host pid ${String(parsed.pid)} is not running` };
   let token: string;
   try {
     token = await readFile(join(folder, TOKEN_FILE_NAME), "utf8");

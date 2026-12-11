@@ -42,19 +42,21 @@ export class MenuHost {
     for (const [name, items] of Object.entries(model.contextMenus ?? {})) this.#contextMenus[name] = sanitizeMenuItems(items);
     if (this.#appMenu !== undefined) applyAppMenu(this.#appMenu, this.#handler("app"));
     this.#tray = model.tray
-      ? new AppTray({ ...model.tray, menu: this.#trayMenu }, this.#handler("tray"), () => this.#showWindow())
+      ? new AppTray({ ...model.tray, menu: this.#trayMenu }, this.#handler("tray"), () => {
+          this.#showWindow();
+        })
       : undefined;
 
     ipcMain.handle(IpcChannel.menuSetModel, (event, raw: unknown) => {
       senderWindow(event, options.origin);
-      this.update(raw && typeof raw === "object" ? (raw as MenuModelUpdate) : {});
+      this.update(raw && typeof raw === "object" ? raw : {});
     });
     ipcMain.handle(IpcChannel.menuPopup, (event, raw: unknown) => {
       const window = senderWindow(event, options.origin);
       const request = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
       const name = typeof request.menu === "string" ? request.menu : undefined;
       const items = name !== undefined ? this.#contextMenus[name] : sanitizeMenuItems(request.menu);
-      if (!items) throw new Error(`No context menu named "${name}".`);
+      if (!items) throw new Error(`No context menu named "${String(name)}".`);
       const position = {
         x: typeof request.x === "number" ? request.x : undefined,
         y: typeof request.y === "number" ? request.y : undefined,

@@ -99,7 +99,7 @@ export function sanitizeMenuItems(raw: unknown): MenuItemModel[] {
       };
       if (clean.type !== "separator" && !clean.id && !clean.role && !clean.submenu) continue;
       budget--;
-      out.push(Object.fromEntries(Object.entries(clean).filter(([, value]) => value !== undefined)) as MenuItemModel);
+      out.push(Object.fromEntries(Object.entries(clean).filter(([, value]) => value !== undefined)));
     }
     return out;
   };
@@ -118,8 +118,10 @@ export function withChecked(items: readonly MenuItemModel[], id: string, checked
   const index = out.findIndex((item) => item.id === id && item.type === "radio");
   if (index < 0 || !checked) return out;
   for (const step of [-1, 1]) {
-    for (let i = index + step; i >= 0 && i < out.length && out[i]!.type === "radio"; i += step) {
-      out[i] = { ...out[i]!, checked: false };
+    for (let i = index + step; i >= 0 && i < out.length; i += step) {
+      const item = out[i];
+      if (item?.type !== "radio") break;
+      out[i] = { ...item, checked: false };
     }
   }
   return out;

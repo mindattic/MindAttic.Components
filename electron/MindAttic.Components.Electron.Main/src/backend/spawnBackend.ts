@@ -44,6 +44,7 @@ export async function spawnBackend(options: SpawnBackendOptions): Promise<Spawne
   const hash = tokenHash(token);
   const env: NodeJS.ProcessEnv = { ...process.env, [TOKEN_ENV_VAR]: token };
   if (options.port) env[PORT_ENV_VAR] = String(options.port);
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- PORT_ENV_VAR is a constant name; the child must not inherit a port from this process's environment.
   else delete env[PORT_ENV_VAR];
 
   const child = spawn(options.exe, [...(options.args ?? [])], {
@@ -62,10 +63,12 @@ export async function spawnBackend(options: SpawnBackendOptions): Promise<Spawne
   }
 
   const exited = new Promise<never>((_, reject) => {
-    child.once("error", (error) => reject(new Error(`The backend could not start: ${error.message}`)));
-    child.once("exit", (code, signal) =>
-      reject(new Error(`The backend exited before it was ready (${signal ?? `code ${code ?? "?"}`}).`)),
-    );
+    child.once("error", (error) => {
+      reject(new Error(`The backend could not start: ${error.message}`));
+    });
+    child.once("exit", (code, signal) => {
+      reject(new Error(`The backend exited before it was ready (${signal ?? `code ${String(code ?? "?")}`}).`));
+    });
   });
   exited.catch(() => undefined);
 

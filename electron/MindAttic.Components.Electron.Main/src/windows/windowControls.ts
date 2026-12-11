@@ -14,6 +14,7 @@ export function isTrustedSender(event: IpcMainInvokeEvent, origin: string): bool
 export function senderWindow(event: IpcMainInvokeEvent, origin: string): BrowserWindow {
   const window = isTrustedSender(event, origin) ? BrowserWindow.fromWebContents(event.sender) : null;
   if (!window) throw new Error("This IPC call is not allowed from this frame.");
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Electron returns the native BrowserWindow behind the sender.
   return window;
 }
 

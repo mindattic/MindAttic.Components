@@ -110,7 +110,7 @@ export class WindowStateStore {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const later = (): void => {
       clearTimeout(timer);
-      timer = setTimeout(() => this.save(key, window), 500);
+      timer = setTimeout(() => { this.save(key, window); }, 500);
     };
     window.on("resize", later);
     window.on("move", later);

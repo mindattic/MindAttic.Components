@@ -35,7 +35,7 @@ export interface LocateExeOptions {
 function devPaths(options: LocateExeOptions): string[] {
   const paths = typeof options.devPath === "string" ? [options.devPath] : [...(options.devPath ?? [])];
   const configurations =
-    options.configurations ?? (process.env["NODE_ENV"] === "development" ? ["Debug", "Release"] : ["Release", "Debug"]);
+    options.configurations ?? (process.env.NODE_ENV === "development" ? ["Debug", "Release"] : ["Release", "Debug"]);
   return paths.flatMap((path) =>
     path.includes(CONFIGURATION_PLACEHOLDER)
       ? configurations.map((configuration) => path.split(CONFIGURATION_PLACEHOLDER).join(configuration))

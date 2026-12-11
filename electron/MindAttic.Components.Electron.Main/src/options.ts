@@ -177,6 +177,7 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     rendererDir: options.rendererDir ?? join(appPath, "dist", "renderer"),
     rendererEntry: options.rendererEntry ?? "index.html",
     preload: options.preload ?? join(appPath, "dist", "preload", "index.cjs"),
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string means no dev server too.
     devServerUrl: devServerUrl ? devServerUrl : undefined,
     allBackends,
   };

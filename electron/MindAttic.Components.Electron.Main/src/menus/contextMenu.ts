@@ -20,6 +20,6 @@ export function popupContextMenu(
       return;
     }
     const at = typeof position.x === "number" && typeof position.y === "number" ? { x: Math.round(position.x), y: Math.round(position.y) } : {};
-    buildMenu(items, onClick).popup({ window, ...at, callback: () => resolve() });
+    buildMenu(items, onClick).popup({ window, ...at, callback: () => { resolve(); } });
   });
 }

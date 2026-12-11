@@ -84,7 +84,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   });
   logger.captureProcessErrors();
   logChildProcessCrashes(logger);
-  app.on("will-quit", () => logger.close());
+  app.on("will-quit", () => { logger.close(); });
   logger.info("main", `${app.getName()} ${app.getVersion()} started.`);
 
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
@@ -102,7 +102,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   });
 
   const supervisors: Record<string, BackendSupervisor> = {};
-  const relays: Array<{ readonly name: string; readonly endpoint: TransportFactory; readonly token?: () => string | undefined }> = [];
+  const relays: { readonly name: string; readonly endpoint: TransportFactory; readonly token?: () => string | undefined }[] = [];
   for (const [name, spec] of Object.entries(resolved.allBackends)) {
     if (isEndpointBackend(spec)) {
       relays.push({ name, endpoint: spec.endpoint });
@@ -127,11 +127,14 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   const backend = supervisors[DEFAULT_BACKEND];
   const streams: Record<string, StreamTarget> = {};
   for (const [name, stream] of Object.entries(resolved.streams ?? {})) {
-    const supervisor = supervisors[stream.backend ?? DEFAULT_BACKEND]!;
+    const supervisor = supervisors[stream.backend ?? DEFAULT_BACKEND];
+    if (!supervisor) throw new Error(`createApp: stream "${name}" has no supervised backend.`);
+    const firstFrame = stream.firstFrame;
     streams[name] = {
-      url: () => (supervisor.state === "running" ? `ws://127.0.0.1:${supervisor.target().port}${stream.path}` : undefined),
+      url: () => (supervisor.state === "running" ? `ws://127.0.0.1:${String(supervisor.target().port)}${stream.path}` : undefined),
       token: supervisor.token,
-      ...(stream.firstFrame ? { firstFrame: (token, params) => stream.firstFrame!(token!, params) } : {}),
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- the relay passes the supervisor's token as it is; firstFrame's public type promises a string.
+      ...(firstFrame ? { firstFrame: (token, params) => firstFrame(token!, params) } : {}),
     };
   }
   if (Object.keys(supervisors).length > 0) {
@@ -140,14 +143,16 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       if (stopped) return;
       event.preventDefault();
       stopped = true;
-      void Promise.allSettled(Object.values(supervisors).map((supervisor) => supervisor.stop())).finally(() => app.quit());
+      void Promise.allSettled(Object.values(supervisors).map((supervisor) => supervisor.stop())).finally(() => {
+        app.quit();
+      });
     });
   }
 
   registerWindowControls(origin);
   registerDialogs(origin);
   const menus = resolved.menus ? new MenuHost({ model: resolved.menus, origin, getWindow: () => mainWindow }) : undefined;
-  if (menus) app.on("will-quit", () => menus.dispose());
+  if (menus) app.on("will-quit", () => { menus.dispose(); });
   const shortcuts = resolved.shortcuts
     ? new ShortcutHost(
         { origin, getWindow: () => mainWindow, log: logger.forCategory("shortcuts") },
@@ -203,7 +208,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   mainWindow = open();
   app.on("activate", () => {
-    if (!mainWindow) mainWindow = open();
+    mainWindow ??= open();
   });
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

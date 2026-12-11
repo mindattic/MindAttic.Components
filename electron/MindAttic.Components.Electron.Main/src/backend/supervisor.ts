@@ -112,13 +112,14 @@ export class BackendSupervisor {
     try {
       hello = await probeBackend(found, undefined, this.#options.role);
     } catch (error) {
-      this.#log("info", `Not switching to pid ${found.discovery.pid}: hello failed: ${(error as Error).message}.`);
+      this.#log("info", `Not switching to pid ${String(found.discovery.pid)}: hello failed: ${(error as Error).message}.`);
       return;
     }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stop() or a launch can start while the hello above is awaited.
     if (this.#stopping || this.#launching || this.#holds(found)) return;
     this.#log(
       "info",
-      `Switching to ${hello.host} ${hello.hostVersion} (pid ${found.discovery.pid}), which the discovery file names.`,
+      `Switching to ${hello.host} ${hello.hostVersion} (pid ${String(found.discovery.pid)}), which the discovery file names.`,
     );
     clearTimeout(this.#restartTimer);
     this.#adopt(found);
@@ -171,9 +172,9 @@ export class BackendSupervisor {
     const deadline = Date.now() + grace;
     while (isProcessAlive(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
     if (isProcessAlive(pid)) {
-      this.#log("warn", `The backend (pid ${pid}) did not exit within ${grace} ms; killing it.`);
+      this.#log("warn", `The backend (pid ${String(pid)}) did not exit within ${String(grace)} ms; killing it.`);
       try {
-        if (child && child.pid === pid) child.kill();
+        if (child?.pid === pid) child.kill();
         else process.kill(pid);
       } catch {
         // It exited between the check and the kill.
@@ -197,10 +198,10 @@ export class BackendSupervisor {
     const live = await findLiveBackend(this.#options.appName, {
       folder: this.#options.discoveryFolder,
       role: this.#options.role,
-      onStale: (reason) => this.#log("info", `Not reusing a backend: ${reason}.`),
+      onStale: (reason) => { this.#log("info", `Not reusing a backend: ${reason}.`); },
     });
     if (live) {
-      this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${live.discovery.pid}).`);
+      this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${String(live.discovery.pid)}).`);
       this.#adopt(live);
     } else {
       const exe = locateBackendExe(this.#options);
@@ -214,20 +215,20 @@ export class BackendSupervisor {
         outlivesUi: this.#options.outlivesUi,
         discoveryTimeoutMs: this.#options.discoveryTimeoutMs,
         folder: this.#options.discoveryFolder,
-        onOutput: (stream: OutputStream, line: string) => this.#log(stream === "stderr" ? "warn" : "info", line),
+        onOutput: (stream: OutputStream, line: string) => { this.#log(stream === "stderr" ? "warn" : "info", line); },
       });
       addSecret(spawned.token);
       this.#current = { discovery: spawned.discovery, token: spawned.token };
       this.#child = spawned.child;
       this.#log(
         "info",
-        `${spawned.discovery.host} is listening on 127.0.0.1:${spawned.discovery.port} (pid ${spawned.discovery.pid}).`,
+        `${spawned.discovery.host} is listening on 127.0.0.1:${String(spawned.discovery.port)} (pid ${String(spawned.discovery.pid)}).`,
       );
       const pid = spawned.discovery.pid;
       if (this.#options.outlivesUi) this.#watchPid(pid);
       else
         spawned.child.once("exit", (code, signal) => {
-          if (this.#current?.discovery.pid === pid) this.#exited(`${signal ?? `code ${code ?? "?"}`}`);
+          if (this.#current?.discovery.pid === pid) this.#exited(signal ?? `code ${String(code ?? "?")}`);
         });
     }
   }
@@ -254,16 +255,16 @@ export class BackendSupervisor {
     if (this.#crashes.length > loop.maxRestarts) {
       this.#log(
         "error",
-        `The backend exited (${how}) ${this.#crashes.length} times in ${loop.windowMs / 1000} s; not restarting it.`,
+        `The backend exited (${how}) ${String(this.#crashes.length)} times in ${String(loop.windowMs / 1000)} s; not restarting it.`,
       );
       this.#setState("down");
       return;
     }
     const delay = backoffDelay(this.#crashes.length, this.#options.backoff ?? DEFAULT_BACKOFF);
-    this.#log("warn", `The backend exited (${how}); restarting in ${delay} ms.`);
+    this.#log("warn", `The backend exited (${how}); restarting in ${String(delay)} ms.`);
     this.#setState("restarting");
     this.#restartTimer = setTimeout(() => {
-      this.#launch().catch((error: unknown) => this.#exited(`restart failed: ${(error as Error).message}`));
+      this.#launch().catch((error: unknown) => { this.#exited(`restart failed: ${(error as Error).message}`); });
     }, delay);
   }
 

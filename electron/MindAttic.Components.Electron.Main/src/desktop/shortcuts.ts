@@ -68,11 +68,11 @@ function chordText(chord: Chord): string {
 /** The key an input event names, in accelerator form: letters and digits by position, the rest by value. */
 function inputKey(input: Input): string {
   const letter = /^Key([A-Z])$/.exec(input.code);
-  if (letter) return letter[1]!;
+  if (letter?.[1] !== undefined) return letter[1];
   const digit = /^Digit(\d)$/.exec(input.code);
-  if (digit) return digit[1]!;
+  if (digit?.[1] !== undefined) return digit[1];
   const numpad = /^Numpad(\d)$/.exec(input.code);
-  if (numpad) return `NUM${numpad[1]}`;
+  if (numpad?.[1] !== undefined) return `NUM${numpad[1]}`;
   return canonicalKey(input.key);
 }
 
@@ -120,7 +120,7 @@ export class ShortcutHost {
       senderWindow(event, options.origin);
       return this.status;
     });
-    app.on("will-quit", () => this.#unregister());
+    app.on("will-quit", () => { this.#unregister(); });
     this.set(shortcuts);
   }
 
@@ -157,7 +157,7 @@ export class ShortcutHost {
       }
       let registered = false;
       try {
-        registered = globalShortcut.register(accelerator, () => this.#fire(shortcut, this.options.getWindow()));
+        registered = globalShortcut.register(accelerator, () => { this.#fire(shortcut, this.options.getWindow()); });
       } catch {
         fail("invalid");
         continue;
@@ -192,7 +192,7 @@ export class ShortcutHost {
       event.preventDefault();
       this.#fire(match.shortcut, window);
     });
-    window.webContents.on("did-finish-load", () => this.#sendFailures(window));
+    window.webContents.on("did-finish-load", () => { this.#sendFailures(window); });
   }
 
   #fire(shortcut: ShortcutModel, window: BrowserWindow | undefined): void {

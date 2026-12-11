@@ -27,7 +27,7 @@ export function logChildProcessCrashes(logger: MindAtticLogger): void {
     if (details.reason === "clean-exit") return;
     logger.error(
       "main",
-      `The ${details.type} process${details.name ? ` ${details.name}` : ""} is gone: ${details.reason} (exit code ${details.exitCode}). Dumps: ${app.getPath("crashDumps")}`,
+      `The ${details.type} process${details.name ? ` ${details.name}` : ""} is gone: ${details.reason} (exit code ${String(details.exitCode)}). Dumps: ${app.getPath("crashDumps")}`,
     );
   });
 }
