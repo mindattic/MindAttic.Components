@@ -13,7 +13,7 @@ export interface FakeHostOptions {
   /** When set, `session.hello` must carry it or the socket closes with 4401. */
   readonly token?: string;
   /** Scripted handlers by method name; throw a BridgeError to answer a typed error. */
-  readonly methods?: Readonly<Record<string, MethodHandler<any, unknown>>>;
+  readonly methods?: Readonly<Record<string, MethodHandler<any>>>;
   /** Initial state by path; each starts at seq 1. */
   readonly state?: Readonly<Record<string, unknown>>;
   /** The flags the host offers; default every flag. */
@@ -99,7 +99,7 @@ export class FakeHost {
       port: 0,
       path: this.#options.path ?? BRIDGE_PATH,
       maxPayload: this.#options.maxFrameBytes ?? DEFAULT_MAX_FRAME_BYTES,
-      verifyClient: ({ origin, req }, callback) => callback(!origin || origin === `http://${req.headers.host ?? ''}`, 403),
+      verifyClient: ({ origin, req }, callback) => { callback(!origin || origin === `http://${req.headers.host ?? ''}`, 403); },
     });
     await new Promise<void>((resolve, reject) => {
       server.once('listening', resolve);
@@ -161,7 +161,7 @@ export class FakeHost {
     for (const close of [...this.#connections.values()]) close(CloseCode.goingAway, 'shutdown');
     const server = this.#server;
     this.#server = undefined;
-    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (server) await new Promise<void>((resolve) => { server.close(() => { resolve(); }); });
   }
 
   async [Symbol.asyncDispose](): Promise<void> {
@@ -192,9 +192,9 @@ export class FakeHost {
     };
     transport.onMessage((text) => {
       const message = this.#fromClient(connection, text);
-      const method = isObject(message) && typeof message['method'] === 'string' ? message['method'] : undefined;
-      const id = isObject(message) && typeof message['id'] === 'number' ? message['id'] : undefined;
-      this.faults.route(method, id, { connection, forward: () => session.send(text), answer: toClient, close: closeFromHost });
+      const method = isObject(message) && typeof message.method === 'string' ? message.method : undefined;
+      const id = isObject(message) && typeof message.id === 'number' ? message.id : undefined;
+      this.faults.route(method, id, { connection, forward: () => { session.send(text); }, answer: toClient, close: closeFromHost });
     });
     session.onMessage((text) => {
       const message = parse(text);
@@ -220,9 +220,9 @@ export class FakeHost {
       return undefined;
     }
     this.frames.push({ connection, from: 'client', message });
-    if (isObject(message) && typeof message['method'] === 'string') {
-      const id = typeof message['id'] === 'number' ? message['id'] : undefined;
-      this.calls.record(connection, id, message['method'], isObject(message['params']) ? message['params'] : {});
+    if (isObject(message) && typeof message.method === 'string') {
+      const id = typeof message.id === 'number' ? message.id : undefined;
+      this.calls.record(connection, id, message.method, isObject(message.params) ? message.params : {});
     }
     return message;
   }
@@ -230,8 +230,8 @@ export class FakeHost {
   #fromServer(connection: number, text: string): void {
     const message = parse(text);
     this.frames.push({ connection, from: 'server', message });
-    if (isObject(message) && typeof message['id'] === 'number' && !('method' in message)) {
-      this.calls.answer(connection, message['id'], message as { result?: unknown; error?: never });
+    if (isObject(message) && typeof message.id === 'number' && !('method' in message)) {
+      this.calls.answer(connection, message.id, message);
     }
   }
 }

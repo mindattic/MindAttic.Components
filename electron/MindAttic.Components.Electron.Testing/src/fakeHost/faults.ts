@@ -57,7 +57,7 @@ export class Faults {
 
   /** Holds `method` for `ms` before the host sees it. */
   delay(method: string, ms: number, options?: FaultOptions): ArmedFault {
-    return this.#arm(method, options, (_id, route) => void setTimeout(() => route.forward(), ms));
+    return this.#arm(method, options, (_id, route) => void setTimeout(() => { route.forward(); }, ms));
   }
 
   /** Answers `method` with this error; the host never sees it. */
@@ -76,7 +76,7 @@ export class Faults {
 
   /** Drops the socket when `method` arrives, with no close frame (1006), so the client reconnects. */
   dropOn(method: string, options?: FaultOptions): ArmedFault {
-    return this.#arm(method, options, (_id, route) => route.close(DROPPED, ''));
+    return this.#arm(method, options, (_id, route) => { route.close(DROPPED, ''); });
   }
 
   /** Answers `state.resume` with an error (default 1004 refused), so the client falls back to fresh snapshots. */
@@ -116,9 +116,9 @@ export class Faults {
   /** @internal FakeHost passes each host message through here before the client gets it. */
   rewrite(connection: number, message: Record<string, unknown>): Record<string, unknown> {
     const pending = this.#versionRewrites.get(connection);
-    if (!pending || message['id'] !== pending.id) return message;
+    if (!pending || message.id !== pending.id) return message;
     this.#versionRewrites.delete(connection);
-    const result = message['result'];
+    const result = message.result;
     if (typeof result !== 'object' || result === null) return message;
     return { ...message, result: { ...result, protocolVersion: pending.protocolVersion } };
   }

@@ -31,8 +31,8 @@ type RelayResult =
  * serializes it into the page.
  */
 async function relayInPage(request: RelayOp & { readonly protocolVersion: number }): Promise<RelayResult> {
-  type Message = { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown; error?: unknown };
-  type Session = {
+  interface Message { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown; error?: unknown }
+  interface Session {
     readonly id: number;
     readonly messages: Message[];
     readonly wake: Set<() => void>;
@@ -40,7 +40,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
     closed: { code: number; reason: string } | undefined;
     call(method: string, params: unknown): Promise<unknown>;
     close(): void;
-  };
+  }
   const failure = (local: 'timeout' | 'connectionClosed' | 'notConnected', message: string) => ({ local, message });
   const bridge = (window as unknown as { mindattic?: { bridge?: any } }).mindattic?.bridge;
   if (!bridge) {
@@ -50,7 +50,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
   const deadline = Date.now() + request.timeoutMs;
   const withDeadline = <T>(promise: Promise<T>, what: string): Promise<T> =>
     new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => reject(failure('timeout', `${what} timed out after ${request.timeoutMs} ms`)), Math.max(0, deadline - Date.now()));
+      const timer = setTimeout(() => { reject(failure('timeout', `${what} timed out after ${request.timeoutMs} ms`)); }, Math.max(0, deadline - Date.now()));
       promise.then(
         (value) => (clearTimeout(timer), resolve(value)),
         (error) => (clearTimeout(timer), reject(error)),
@@ -87,7 +87,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
       call: (method, params) =>
         withDeadline(
           new Promise((resolve, reject) => {
-            if (session.closed) return reject(failure('connectionClosed', `the connection closed (${session.closed.code})`));
+            if (session.closed) { reject(failure('connectionClosed', `the connection closed (${session.closed.code})`)); return; }
             const requestId = nextId++;
             pending.set(requestId, { resolve, reject });
             bridge.send(id, JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params }));
@@ -111,7 +111,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
         else waiting.resolve(message.result);
       } else if (message.method !== undefined) {
         session.messages.push(message);
-        session.wake.forEach((check) => check());
+        session.wake.forEach((check) => { check(); });
       }
     });
     const offClose = bridge.onClose((from: number, code: number, reason: string) => {
@@ -119,7 +119,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
       session.closed = { code, reason };
       for (const waiting of pending.values()) waiting.reject(failure('connectionClosed', `the connection closed (${code} ${reason})`));
       pending.clear();
-      session.wake.forEach((check) => check());
+      session.wake.forEach((check) => { check(); });
     });
     try {
       session.hello = await session.call('session.hello', {
@@ -149,10 +149,10 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
         await s.call('state.subscribe', { paths: [request.path] });
         const snapshot = await waitFor(
           s,
-          () => s.messages.find((message) => message.method === 'state.snapshot' && message.params?.['path'] === request.path),
+          () => s.messages.find((message) => message.method === 'state.snapshot' && message.params?.path === request.path),
           `the ${request.path} snapshot`,
         );
-        return { ok: true, value: snapshot.params?.['value'] };
+        return { ok: true, value: snapshot.params?.value };
       }
       case 'call': {
         session = await connect([]);
