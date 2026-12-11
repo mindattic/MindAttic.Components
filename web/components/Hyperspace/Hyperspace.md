@@ -133,7 +133,7 @@ var h = HyperspaceReader.show({
   shape: 'tesseract',     // id, index or record; omitted -> random
   host: someElement,      // default document.body (then the window is position: fixed)
   ttl: 8000,              // optional: close automatically after this many ms
-  opacity: 0.9,           // optional: sets --hsr-opacity
+  opacity: 0.76,          // optional: sets --hsr-opacity (default 0.76, matching the other Cyberspace windows)
   reducedMotion: false    // optional: default follows prefers-reduced-motion
 });
 h.el;        // the window element (data-state: acquiring | live | closing | off; data-threshold)
