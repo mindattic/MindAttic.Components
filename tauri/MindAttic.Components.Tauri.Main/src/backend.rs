@@ -64,6 +64,9 @@ pub struct Backend {
     pub token_file: String,
     /// The socket path of a host whose discovery file names none.
     pub path: String,
+    /// How long a started host has to write its discovery file, as Electron's `discoveryTimeoutMs`; unset, 15 s for
+    /// `Backends` and 60 s for an `Endpoint`.
+    pub start_timeout: Option<Duration>,
 }
 
 impl Backend {
@@ -80,6 +83,7 @@ impl Backend {
             discovery_file: "uihost.json".into(),
             token_file: "uihost.token".into(),
             path: "/bridge".into(),
+            start_timeout: None,
         }
     }
 
@@ -120,6 +124,11 @@ impl Backend {
 
     pub fn path(mut self, path: impl Into<String>) -> Self {
         self.path = path.into();
+        self
+    }
+
+    pub fn start_timeout(mut self, timeout: Duration) -> Self {
+        self.start_timeout = Some(timeout);
         self
     }
 }
@@ -369,7 +378,7 @@ async fn launch(backend: &Backend, folder: &Path) -> Result<Live, Failure> {
     let token = new_token().map_err(Failure::Other)?;
     let hash = token_hash(&token);
     let mut child = detached(backend, exe, &token).spawn().map_err(|error| Failure::Other(format!("The host could not start: {error}")))?;
-    let deadline = Instant::now() + START_TIMEOUT;
+    let deadline = Instant::now() + backend.start_timeout.unwrap_or(START_TIMEOUT);
     loop {
         if let Ok(found) = read_discovery(backend, folder, is_process_alive) {
             if found.pid == child.id() && token_hash(&found.token) == hash {

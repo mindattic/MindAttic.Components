@@ -1,8 +1,8 @@
 //! A host the app reaches per connect rather than keeps, as Electron Main's endpoint backends are (the Orchestrator's
 //! `main/chatHost.ts`): `find_or_start` reads the backend's discovery and token files with the same checks as
 //! `Backends`, and when none is live starts the host detached, one start shared by every connect waiting on it, reading
-//! them every 250 ms for up to 60 s. The host makes its own token, so none is handed to it; it outlives the app and is
-//! never supervised or stopped here. A relay puts the token on `session.hello`; it is not logged and never reaches the page.
+//! them every 250 ms for up to 60 s (the backend's `start_timeout` when set). The host makes its own token, so none is
+//! handed to it; it outlives the app and is never supervised or stopped here. A relay puts the token on `session.hello`; it is not logged and never reaches the page.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -103,13 +103,14 @@ impl Inner {
             None => detached_command(file.as_os_str(), file.parent()),
         };
         command.spawn().map_err(|_| format!("{name} could not be started."))?;
-        let deadline = Instant::now() + START_TIMEOUT;
+        let timeout = self.backend.start_timeout.unwrap_or(START_TIMEOUT);
+        let deadline = Instant::now() + timeout;
         loop {
             if let Some(live) = self.find() {
                 return Ok(live);
             }
             if Instant::now() >= deadline {
-                return Err(format!("{name} did not write a live {} within {} s.", self.backend.discovery_file, START_TIMEOUT.as_secs()));
+                return Err(format!("{name} did not write a live {} within {} s.", self.backend.discovery_file, timeout.as_secs()));
             }
             tokio::time::sleep(POLL).await;
         }

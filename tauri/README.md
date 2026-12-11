@@ -157,7 +157,8 @@ whose pid runs, whose token hashes to `tokenHash`, whose protocol range holds 1 
 reused. Otherwise its exe is searched for (the `exe_env` variable's path alone when set; else beside the app, the
 `install_folder` beside the app's folder, `resources\backend`, then, for an exe run from cargo's `target` folder,
 `dev_path` from the Tauri project folder with `{configuration}` as Debug and Release) and started detached with a fresh
-token in `token_env` and `port_env` removed, and is ready once its discovery file names that pid and token. A host that
+token in `token_env` and `port_env` removed, and is ready once its discovery file names that pid and token, within
+`start_timeout` (15 seconds unless set, as Electron's `discoveryTimeoutMs`; a slow first start wants more). A host that
 exits is started again with backoff (doubling to 10 seconds) for as long as the app runs; a host of another protocol
 version is not started over, only read again. While a host is held, and while the next try is waited for, the discovery
 files are read again every 5 seconds: when they name a live host other than the one held (another pid, epoch or token),
@@ -171,9 +172,9 @@ to the page.
 Orchestrator's ChatHost, which writes `chathost.json` and `chathost.token` beside `uihost.json`). The app manages it and
 its relay calls `find_or_start()` before each connect: the discovery and token files are read with the same checks (no
 hello is sent), and when none is live the host is started detached from the first of the same exe search (then, for an
-exe run from cargo's `target` folder, `dev_script(runner, path)`'s script) and read every 250 ms for up to 60 seconds,
-one start shared by every connect waiting. The host makes its own token, so none is handed to it; it is never
-supervised or stopped. The relay puts the token on `session.hello`.
+exe run from cargo's `target` folder, `dev_script(runner, path)`'s script) and read every 250 ms for up to 60 seconds (the
+backend's `start_timeout` when set), one start shared by every connect waiting. The host makes its own token, so none is
+handed to it; it is never supervised or stopped. The relay puts the token on `session.hello`.
 
 ## Sample
 
