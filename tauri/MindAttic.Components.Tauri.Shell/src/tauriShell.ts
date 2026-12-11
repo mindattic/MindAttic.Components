@@ -75,6 +75,11 @@ function openExternal(url: string): void {
   );
 }
 
+/** Opens the page on `route` (an app route such as /terminal) in another window through the plugin's window_open. */
+async function openWindow(route: string): Promise<void> {
+  await invokeKit<void>("window_open", { route });
+}
+
 /** Sets the title of the window the page is in, and the page's own. */
 export async function setWindowTitle(title: string): Promise<void> {
   document.title = title;
@@ -84,7 +89,7 @@ export async function setWindowTitle(title: string): Promise<void> {
 /**
  * The ShellApi of a page in a Tauri window. The capability flags are read once from the plugin's shell_capabilities
  * command; files come through the native dialogs with fileDialogs on (local paths) and `<input type="file">` without it
- * (contents, no path), the frameless window is minimized, maximized, closed and dragged through the plugin's window commands, zoom goes through the plugin's zoom_get and zoom_set, notifications through its notify, links leave through the plugin's open_external and there is no second window. Each later capability is one file here, joined below when its flag is on.
+ * (contents, no path), the frameless window is minimized, maximized, closed and dragged through the plugin's window commands, zoom goes through the plugin's zoom_get and zoom_set, notifications through its notify, links leave through the plugin's open_external and, with secondaryWindows on, a route opens in a window of its own through its window_open. Each later capability is one file here, joined below when its flag is on.
  */
 export async function tauriShell(): Promise<ShellApi> {
   const browser = browserShell();
@@ -100,5 +105,6 @@ export async function tauriShell(): Promise<ShellApi> {
     openExternal,
     appInfo,
     ...(flags.notifications ? { notify } : {}),
+    ...(flags.secondaryWindows ? { openWindow } : {}),
   };
 }

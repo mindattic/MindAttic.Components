@@ -26,7 +26,7 @@ pub use links::NOT_A_WEB_ADDRESS;
 pub use notifications::{NotificationClosed, NOTIFICATION_CLOSED_EVENT};
 pub use options::{AppInfo, Options};
 pub use single_instance::{SecondInstance, SECOND_INSTANCE_EVENT};
-pub use window::MAXIMIZED_CHANGED_EVENT;
+pub use window::{MAXIMIZED_CHANGED_EVENT, SECONDARY_WINDOW_PREFIX};
 
 /// The plugin's name: the page invokes `plugin:mindattic|<command>`.
 pub const PLUGIN: &str = "mindattic";
@@ -49,6 +49,7 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             window::window_close,
             window::window_is_maximized,
             window::window_start_drag,
+            window::window_open,
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .on_window_ready(|window| {

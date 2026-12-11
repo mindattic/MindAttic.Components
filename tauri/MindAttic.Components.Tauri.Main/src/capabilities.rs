@@ -19,6 +19,13 @@ pub struct ShellCapabilities {
 
 /// Which ShellApi members this build answers.
 #[tauri::command]
-pub fn shell_capabilities() -> ShellCapabilities {
-    ShellCapabilities { window_controls: true, file_dialogs: crate::dialogs::AVAILABLE, notifications: crate::notifications::AVAILABLE, zoom: true, ..ShellCapabilities::default() }
+pub fn shell_capabilities(options: tauri::State<'_, crate::Options>) -> ShellCapabilities {
+    ShellCapabilities {
+        window_controls: true,
+        file_dialogs: crate::dialogs::AVAILABLE,
+        notifications: crate::notifications::AVAILABLE,
+        zoom: true,
+        secondary_windows: options.secondary_windows,
+        ..ShellCapabilities::default()
+    }
 }

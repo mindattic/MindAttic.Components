@@ -17,11 +17,13 @@ pub struct Options {
     pub window_state: bool,
     /// The .NET hosts found or started for the app; the first is the default. Default: none.
     pub backends: Vec<Backend>,
+    /// The page may open an app route in a window of its own (window_open, ShellApi.openWindow). Default: off.
+    pub secondary_windows: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { name: None, single_instance: true, window_state: true, backends: Vec::new() }
+        Self { name: None, single_instance: true, window_state: true, backends: Vec::new(), secondary_windows: false }
     }
 }
 
@@ -38,6 +40,11 @@ impl Options {
 
     pub fn window_state(mut self, on: bool) -> Self {
         self.window_state = on;
+        self
+    }
+
+    pub fn secondary_windows(mut self, on: bool) -> Self {
+        self.secondary_windows = on;
         self
     }
 

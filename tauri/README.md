@@ -40,7 +40,7 @@ setPlatform(await tauriShell());
 flag is off when the command does not answer. `appInfo` and `versions` come from `@tauri-apps/api` and the webview's
 user agent, `dialog` and `pickFiles` are the native dialogs below while `fileDialogs` is on (else `pickFiles` goes through
 an `<input type="file">` as in a browser), `zoom` is the plugin's zoom commands below, `notify` is the plugin's `notify` below while `notifications` is on, and
-there is no `openWindow`.
+`openWindow` is the plugin's `window_open` below while `secondaryWindows` is on.
 `openExternal` calls the plugin's `open_external` (below) and writes a refusal to the console. `setWindowTitle(title)`
 sets the window's title and needs the app to grant `core:window:allow-set-title`. `invokeKit(command, args)` calls a
 command of the plugin.
@@ -124,6 +124,20 @@ with whether it is maximized each time that changes. The commands are async, so 
 buttons from the flag, as in Electron; a Tauri page has no drag region of its own, so the page package's `window` also
 has `startDrag`, which the TitleBar calls once the pointer moves 4 px with the primary button held on the bar, and a
 double-click on the bar maximizes or restores the window as it does in Electron.
+
+## Secondary windows
+
+`Options.secondary_windows` (off by default; `.secondary_windows(true)` turns it on) lets the page open an app route in a
+window of its own, as Electron Main's `openWindow` and the WebView2 host's `window_open` do: `secondaryWindows` is then
+on and the page package's `openWindow(route)` calls the plugin command `window_open`, which `mindattic:default` grants
+and which is refused while the option is off. The route must be an app route, starting with `/` (`/terminal`,
+`/projects/42?tab=log`), at most 2048 characters and with no control characters. The window is made from the app's first
+window in `tauri.conf.json` (so it is frameless when that one is) on the app's own page with the route as its hash, and
+labelled `SECONDARY_WINDOW_PREFIX` (`route-`) followed by the route's path with each character but a letter or digit made
+a dash; opening a route whose window is open restores and focuses it, moving it to the route. An app grants its
+capabilities to these windows too (`"windows": ["main", "route-*"]`). They are not the main window, so closing the main
+window leaves them open and the app runs until the last one closes; whatever an app keeps per webview (relays, streams)
+it keeps per label for them as for the main one.
 
 ## Zoom
 
