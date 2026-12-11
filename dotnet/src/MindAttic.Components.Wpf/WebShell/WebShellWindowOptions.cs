@@ -30,16 +30,19 @@ public sealed class WebShellWindowOptions
     /// <summary>The window's title until the page sets one. Default: <see cref="AppName"/>.</summary>
     public string? Title { get; init; }
 
-    /// <summary>The window's width before it is first shown. Default 1280, as the Electron kit's window.</summary>
+    /// <summary>
+    /// The page's width before the window is first shown, as an Electron frameless window's width: the window adds its
+    /// invisible resize frame. Default 1280, as the Electron kit's window.
+    /// </summary>
     public double Width { get; init; } = 1280;
 
-    /// <summary>The window's height before it is first shown. Default 800.</summary>
+    /// <summary>The page's height before the window is first shown; the window adds its invisible bottom frame. Default 800.</summary>
     public double Height { get; init; } = 800;
 
-    /// <summary>The narrowest the window can be made. Default 640.</summary>
+    /// <summary>The narrowest the page can be made. Default 640.</summary>
     public double MinWidth { get; init; } = 640;
 
-    /// <summary>The shortest the window can be made. Default 400.</summary>
+    /// <summary>The shortest the page can be made. Default 400.</summary>
     public double MinHeight { get; init; } = 400;
 
     /// <summary>The colour shown before the page paints, behind the window and the WebView2. Default: the kit's MaBg, #1E1E1E.</summary>

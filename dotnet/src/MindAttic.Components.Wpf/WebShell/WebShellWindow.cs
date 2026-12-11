@@ -44,10 +44,13 @@ public class WebShellWindow : Window, IWebShellWindow
         _options = options;
 
         Title = options.Title ?? AppName;
-        Width = options.Width;
-        Height = options.Height;
-        MinWidth = options.MinWidth;
-        MinHeight = options.MinHeight;
+        // An Electron frameless window's bounds are all page; this window keeps the native left, right and bottom
+        // frames, invisible but counted in Width and Height, so they are added and the page gets the size asked for.
+        var (side, bottom) = FrameDips();
+        Width = options.Width + 2 * side;
+        Height = options.Height + bottom;
+        MinWidth = options.MinWidth + 2 * side;
+        MinHeight = options.MinHeight + bottom;
         _state = options.SaveWindowState ? new WebShellWindowState(AppFolder, windowKey) : null;
         WindowStartupLocation = _state?.HasSaved == true ? WindowStartupLocation.Manual : WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.CanResize;
@@ -266,6 +269,14 @@ public class WebShellWindow : Window, IWebShellWindow
         return 0;
     }
 
+    private static (double Side, double Bottom) FrameDips()
+    {
+        var dpi = GetDpiForSystem();
+        var padding = GetSystemMetricsForDpi(SmCxPaddedBorder, dpi);
+        return ((GetSystemMetricsForDpi(SmCxSizeFrame, dpi) + padding) * 96.0 / dpi,
+            (GetSystemMetricsForDpi(SmCySizeFrame, dpi) + padding) * 96.0 / dpi);
+    }
+
     private void RestoreState()
     {
         if (_state is null) return;
@@ -285,6 +296,7 @@ public class WebShellWindow : Window, IWebShellWindow
     private const int HtCaption = 2;
     private const int WmNcCalcSize = 0x0083;
     private const int WmWindowPosChanged = 0x0047;
+    private const int SmCxSizeFrame = 32;
     private const int SmCySizeFrame = 33;
     private const int SmCxPaddedBorder = 92;
     private const uint SwpNoSize = 0x0001;
@@ -330,6 +342,9 @@ public class WebShellWindow : Window, IWebShellWindow
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForSystem();
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetricsForDpi(int index, uint dpi);
