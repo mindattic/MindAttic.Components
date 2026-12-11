@@ -25,7 +25,7 @@
     <!-- M.COMP-T646: 13.0.0, the Windows target with WebShellWindow, WebShellView and WebShellSingleInstance. -->
     <!-- M.COMP-T650: 13.0.1, WebShellWindow zooms through DevTools' device metrics, so the viewport shrinks as in Electron. -->
     <!-- M.COMP-T654: 13.2.1, a window opened on a route keeps the deep-link scheme, so an app can route links to it. -->
-    <Version>13.2.2</Version>
+    <Version>13.2.3</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
@@ -48,6 +48,8 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <ProjectReference Include="..\MindAttic.Components.WebView2.Host.WinUI\MindAttic.Components.WebView2.Host.WinUI.csproj" />
+    <!-- M.COMP-T668: the WPF kit's window state, saved and put back the same way for both kits' WebShellWindow. -->
+    <Compile Include="..\MindAttic.Components.Wpf\WebShell\WebShellWindowState.cs" Link="WebShell\WebShellWindowState.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows10.0.19041.0'">

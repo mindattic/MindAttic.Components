@@ -5,6 +5,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Visibility = Microsoft.UI.Xaml.Visibility;
+using MindAttic.Components.WebShell;
 using MindAttic.Components.WebView2.Host;
 using WinUIWebView2 = Microsoft.UI.Xaml.Controls.WebView2;
 using WinUIWindow = Microsoft.UI.Xaml.Window;
@@ -31,17 +32,18 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     private FrameworkElement? _mauiContent;
     private double _zoom = 1;
     private readonly WebShellWindow? _first;
+    private readonly WebShellWindowState? _state;
     private readonly Dictionary<string, WebShellWindow> _opened = new(StringComparer.Ordinal);
     private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment>? _environment;
     private bool _maximized;
     private string? _pendingLink;
 
     /// <summary>A window for <paramref name="options"/>' page; its WebView2 starts and the page loads once it is shown.</summary>
-    public WebShellWindow(WebShellWindowOptions options) : this(options, null)
+    public WebShellWindow(WebShellWindowOptions options) : this(options, null, "main")
     {
     }
 
-    private WebShellWindow(WebShellWindowOptions options, WebShellWindow? first)
+    private WebShellWindow(WebShellWindowOptions options, WebShellWindow? first, string windowKey)
     {
         _first = first;
         ArgumentNullException.ThrowIfNull(options);
@@ -54,12 +56,14 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         Height = options.Height;
         MinimumWidth = options.MinWidth;
         MinimumHeight = options.MinHeight;
+        _state = options.SaveWindowState ? new WebShellWindowState(AppFolder, windowKey) : null;
         Page = new ContentPage { BackgroundColor = options.BackgroundColor, Padding = 0, Content = _view };
 
         HandlerChanged += (_, _) => OnPlatformWindow();
         _view.HandlerChanged += (_, _) => OnPlatformView();
         Destroying += (_, _) =>
         {
+            _state?.Save(_zoom);
             Host?.Dispose();
             _webView?.Close();
         };
@@ -92,6 +96,10 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     nint IWebShellWindow.Handle => _native is null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(_native);
 
     private string AppName => _options.AppName ?? Assembly.GetEntryAssembly()?.GetName().Name ?? "MindAttic";
+
+    private string AppFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)));
 
     /// <inheritdoc />
     public void Minimize() => _presenter?.Minimize();
@@ -154,8 +162,15 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         _presenter = native.AppWindow.Presenter as OverlappedPresenter;
         _presenter?.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
         native.AppWindow.Changed += OnAppWindowChanged;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        if (_state?.HasSaved == true)
+        {
+            _state.Restore(handle);
+            if (_state.Maximized) _presenter?.Maximize();
+        }
+        else Center(native.AppWindow);
+        _state?.Update(handle);
         _maximized = IsMaximized;
-        Center(native.AppWindow);
     }
 
     private void DropMauiTitleBar(FrameworkElement root)
@@ -185,6 +200,7 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
+        if (_native is not null) _state?.Update(WinRT.Interop.WindowNative.GetWindowHandle(_native));
         if (!args.DidPresenterChange && !args.DidSizeChange) return;
         if (_presenter?.State == OverlappedPresenterState.Minimized || IsMaximized == _maximized) return;
         _maximized = IsMaximized;
@@ -222,7 +238,7 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
             ((IWebShellWindow)open).Activate();
             return;
         }
-        var window = new WebShellWindow(_options.ForRoute(route), this);
+        var window = new WebShellWindow(_options.ForRoute(route), this, key);
         _opened[key] = window;
         window.Destroying += (_, _) =>
         {
@@ -235,10 +251,7 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment> EnvironmentAsync()
     {
         if (_first is not null) return _first.EnvironmentAsync();
-        var userData = _options.UserDataFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)),
-            "WebView2");
+        var userData = _options.UserDataFolder ?? Path.Combine(AppFolder, "WebView2");
         return _environment ??= WebShellHost.CreateEnvironmentAsync(userData, _options.RemoteDebuggingPort);
     }
 
@@ -257,6 +270,11 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         if (Host is not null) return;
 
         var core = webView.CoreWebView2;
+        if (_state?.Zoom is { } zoom)
+        {
+            _zoom = zoom;
+            ApplyZoom(core);
+        }
         core.NavigationCompleted += (_, _) => { if (_zoom != 1) ApplyZoom(core); };
         if (webView.XamlRoot is { } root)
         {
