@@ -77,7 +77,11 @@ export class BackendSupervisor {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Reuses a live backend or starts one. Rejects when it cannot start; restarts on later exits are automatic. */
+  /**
+   * Reuses a live backend or starts one. Rejects when this first try fails, but keeps trying with backoff as it does
+   * after a later exit (M.COMP-T657): a slow first start after an install is not the end, and only a crash loop puts
+   * it down for good.
+   */
   async start(): Promise<void> {
     this.#stopping = false;
     this.#setState("starting");
@@ -85,7 +89,7 @@ export class BackendSupervisor {
       await this.#launch();
     } catch (error) {
       this.#log("error", `The backend did not start: ${(error as Error).message}`);
-      this.#setState("down");
+      this.#exited(`start failed: ${(error as Error).message}`);
       throw error;
     }
   }
