@@ -29,6 +29,7 @@ export function dropPositionAt(clientY: number, rect: DOMRect, inside = false): 
 }
 
 /** Puts `keys` on a drag as ITEMS_DRAG_TYPE (and as plain text, one per line). */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public generic: callers name the key type.
 export function setDragKeys<K>(dataTransfer: DataTransfer, keys: readonly K[]): void {
   dataTransfer.effectAllowed = "copyMove";
   dataTransfer.setData(ITEMS_DRAG_TYPE, JSON.stringify(keys));
@@ -36,6 +37,7 @@ export function setDragKeys<K>(dataTransfer: DataTransfer, keys: readonly K[]): 
 }
 
 /** The keys a drop carries as ITEMS_DRAG_TYPE, or undefined when it carries none (only readable on drop). */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public generic: callers name the key type.
 export function getDragKeys<K>(dataTransfer: DataTransfer): K[] | undefined {
   const raw = dataTransfer.getData(ITEMS_DRAG_TYPE);
   if (!raw) return undefined;

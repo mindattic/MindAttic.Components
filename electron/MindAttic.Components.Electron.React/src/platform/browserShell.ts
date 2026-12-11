@@ -24,8 +24,8 @@ function pickWithInput(options: OpenFileOptions = {}): Promise<PickedFile[]> {
       input.remove();
       resolve(files);
     };
-    input.addEventListener("change", () => finish(Array.from(input.files ?? [], (file) => ({ name: file.name, file }))), { once: true });
-    input.addEventListener("cancel", () => finish([]), { once: true });
+    input.addEventListener("change", () => { finish(Array.from(input.files ?? [], (file) => ({ name: file.name, file }))); }, { once: true });
+    input.addEventListener("cancel", () => { finish([]); }, { once: true });
     document.body.append(input);
     input.click();
   });
@@ -37,6 +37,7 @@ async function notify({ title, body, onClick }: ShellNotification): Promise<bool
   if (permission !== "granted") return false;
   const shown = new Notification(title, body === undefined ? undefined : { body });
   shown.onclick = () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no focus).
     globalThis.focus?.();
     onClick?.();
   };
@@ -64,12 +65,15 @@ export function browserShell(): ShellApi {
     },
     pickFiles: pickWithInput,
     openExternal(url) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no open).
       globalThis.open?.(url, "_blank", "noopener,noreferrer");
     },
     appInfo: () => Promise.resolve(undefined),
     ...(hasNotifications() ? { notify } : {}),
+    // eslint-disable-next-line @typescript-eslint/require-await -- async so a throw from location or open rejects the promise instead of throwing.
     async openWindow(route) {
       const { origin, pathname, search } = globalThis.location;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no open).
       globalThis.open?.(`${origin}${pathname}${search}#${route}`, "_blank");
     },
   };

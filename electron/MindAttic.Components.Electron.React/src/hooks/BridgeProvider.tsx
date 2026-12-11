@@ -115,7 +115,7 @@ export function BridgeProvider({ bridge, name = bridge.backend, label, contract 
   useEffect(() => {
     if (!autoStart) return;
     void bridge.connection.start();
-    return () => bridge.connection.stop();
+    return () => { bridge.connection.stop(); };
   }, [bridge, autoStart]);
 
   return (

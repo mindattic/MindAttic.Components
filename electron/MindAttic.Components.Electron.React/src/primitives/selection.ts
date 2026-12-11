@@ -71,7 +71,7 @@ export function nextSelection<K>(
 
 /** Single, multi and range selection over ordered keys, controlled or owned, with a Shift anchor. */
 export function useSelection<K>({ keys, mode = "single", selectedKeys, defaultSelectedKeys, onSelectionChange }: SelectionOptions<K>): Selection<K> {
-  const [selected, setSelected] = useControllableState<ReadonlySet<K>>(selectedKeys, defaultSelectedKeys ?? (EMPTY as ReadonlySet<K>), onSelectionChange);
+  const [selected, setSelected] = useControllableState<ReadonlySet<K>>(selectedKeys, defaultSelectedKeys ?? EMPTY, onSelectionChange);
   const anchor = useRef<K | undefined>(undefined);
   const latest = useRef({ selected, keys, mode });
   latest.current = { selected, keys, mode };
@@ -99,8 +99,12 @@ export function useSelection<K>({ keys, mode = "single", selectedKeys, defaultSe
     selectedKeys: selected,
     isSelected: (key) => selected.has(key),
     select,
-    selectAll: () => mode === "multiple" && setSelected(new Set(keys)),
-    clear: () => setSelected(EMPTY as ReadonlySet<K>),
+    selectAll: () => {
+      if (mode === "multiple") setSelected(new Set(keys));
+    },
+    clear: () => {
+      setSelected(EMPTY);
+    },
     setSelectedKeys,
   };
 }

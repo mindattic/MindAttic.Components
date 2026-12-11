@@ -77,6 +77,7 @@ export function Popover({
 
   useLayoutEffect(() => {
     if (!open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a closed popover drops its measured placement so the next open measures afresh.
       setPlacement(undefined);
       return;
     }

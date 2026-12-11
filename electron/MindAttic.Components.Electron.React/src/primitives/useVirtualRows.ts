@@ -40,6 +40,7 @@ function lowerBound(offsets: Float64Array, value: number): number {
   let hi = offsets.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- mid is inside the array.
     if (offsets[mid]! <= value) lo = mid;
     else hi = mid - 1;
   }
@@ -60,6 +61,7 @@ export function useVirtualRows({ count, scrollRef, rowHeight = 28, measure = fal
 
   const offsets = useMemo(() => {
     const out = new Float64Array(count + 1);
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- i is inside the count + 1 entries.
     for (let i = 0; i < count; i++) out[i + 1] = out[i]! + (measure ? (measured.current.get(i) ?? estimate(i)) : estimate(i));
     return out;
   }, [count, estimate, measure, version]);
@@ -67,7 +69,7 @@ export function useVirtualRows({ count, scrollRef, rowHeight = 28, measure = fal
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
-    const update = () => setViewport((old) => (old.top === element.scrollTop && old.height === element.clientHeight ? old : { top: element.scrollTop, height: element.clientHeight }));
+    const update = () => { setViewport((old) => (old.top === element.scrollTop && old.height === element.clientHeight ? old : { top: element.scrollTop, height: element.clientHeight })); };
     update();
     element.addEventListener("scroll", update, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
@@ -92,6 +94,7 @@ export function useVirtualRows({ count, scrollRef, rowHeight = 28, measure = fal
     const first = Math.max(0, lowerBound(offsets, viewport.top) - overscan);
     const lastVisible = lowerBound(offsets, viewport.top + Math.max(viewport.height, 1));
     const last = Math.min(count - 1, lastVisible + overscan);
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- first..last + 1 are inside the count + 1 offsets.
     for (let i = first; i <= last; i++) rows.push({ index: i, start: offsets[i]!, size: offsets[i + 1]! - offsets[i]! });
   }
 
@@ -124,7 +127,9 @@ export function useVirtualRows({ count, scrollRef, rowHeight = 28, measure = fal
       const element = scrollRef.current;
       const all = offsetsRef.current;
       if (!element || index < 0 || index >= all.length - 1) return;
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- index and index + 1 were bounds-checked above.
       const top = all[index]!;
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- index and index + 1 were bounds-checked above.
       const bottom = all[index + 1]!;
       const view = element.clientHeight;
       let target = element.scrollTop;

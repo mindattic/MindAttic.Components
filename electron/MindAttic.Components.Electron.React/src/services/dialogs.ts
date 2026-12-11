@@ -35,6 +35,7 @@ export interface PromptOptions {
 }
 
 export type DialogRequest =
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- the resolve of a Promise<void>, as the host component calls it.
   | { readonly id: number; readonly kind: "alert"; readonly options: AlertOptions; readonly resolve: (value: void) => void }
   | { readonly id: number; readonly kind: "confirm"; readonly options: ConfirmOptions; readonly resolve: (value: boolean) => void }
   | { readonly id: number; readonly kind: "prompt"; readonly options: PromptOptions; readonly resolve: (value: string | null) => void };
@@ -97,6 +98,7 @@ const asOptions = <T extends { message?: ReactNode }>(options: T | string): T =>
 export function alert(options: AlertOptions | string): Promise<void> {
   const o = asOptions<AlertOptions>(options);
   if (hosts === 0) {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no alert).
     globalThis.alert?.(text(o.message));
     return Promise.resolve();
   }
@@ -106,6 +108,7 @@ export function alert(options: AlertOptions | string): Promise<void> {
 /** Asks a yes/no question; resolves true for the confirm button, false for cancel, Esc or the backdrop. */
 export function confirm(options: ConfirmOptions | string): Promise<boolean> {
   const o = asOptions<ConfirmOptions>(options);
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no confirm).
   if (hosts === 0) return Promise.resolve(globalThis.confirm?.(text(o.message)) ?? false);
   return enqueue("confirm", o);
 }
@@ -113,6 +116,7 @@ export function confirm(options: ConfirmOptions | string): Promise<boolean> {
 /** Asks for a line of text; resolves the text, or null when cancelled. */
 export function prompt(options: PromptOptions | string): Promise<string | null> {
   const o = asOptions<PromptOptions>(options);
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- globalThis is not always a window (a worker has no prompt).
   if (hosts === 0) return Promise.resolve(globalThis.prompt?.(text(o.message ?? o.label), o.defaultValue) ?? null);
   return enqueue("prompt", o);
 }
@@ -138,6 +142,7 @@ export function openFile(options?: OpenFileOptions): Promise<string[]> {
   try {
     return desktopDialog().openFile(options);
   } catch (error) {
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- rejects with what desktopDialog threw, unchanged.
     return Promise.reject(error);
   }
 }
@@ -147,6 +152,7 @@ export function saveFile(options?: SaveFileOptions): Promise<string | null> {
   try {
     return desktopDialog().saveFile(options);
   } catch (error) {
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- rejects with what desktopDialog threw, unchanged.
     return Promise.reject(error);
   }
 }

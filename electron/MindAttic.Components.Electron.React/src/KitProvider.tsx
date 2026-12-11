@@ -46,6 +46,7 @@ function isChoice(value: string | null | undefined): value is ThemeChoice {
 
 function readSaved(): ThemeChoice | undefined {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- localStorage is missing outside a browser window (a worker, a test or server render).
     const saved = globalThis.localStorage?.getItem(themeStorageKey);
     return isChoice(saved) ? saved : undefined;
   } catch {
@@ -55,6 +56,7 @@ function readSaved(): ThemeChoice | undefined {
 
 function save(choice: ThemeChoice): void {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- localStorage is missing outside a browser window (a worker, a test or server render).
     globalThis.localStorage?.setItem(themeStorageKey, choice);
   } catch {
     // Storage can be unavailable (a sandboxed or private page); the choice still applies for this session.
@@ -81,15 +83,16 @@ export function KitProvider({
   useLayoutEffect(() => {
     if (!element) return;
     element.classList.add("ma-kit");
-    return () => element.classList.remove("ma-kit");
+    return () => { element.classList.remove("ma-kit"); };
   }, [element]);
 
   useLayoutEffect(() => {
     if (!element) return;
-    const stop = onThemeChange(() => setShown(currentTheme(element)));
+    const stop = onThemeChange(() => { setShown(currentTheme(element)); });
     let stopFollowing: (() => void) | undefined;
     if (choice === "system") stopFollowing = followSystem(element);
     else applyTheme(choice, element);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads back the theme the DOM now carries after applying the choice.
     setShown(currentTheme(element));
     return () => {
       stop();

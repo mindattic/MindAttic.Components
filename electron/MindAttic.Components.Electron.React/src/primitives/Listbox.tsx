@@ -51,7 +51,7 @@ export function listNavigation<V>(options: readonly ListOption<V>[], active: num
 export function useTypeahead<V>(options: readonly ListOption<V>[]): (key: string, from: number) => number | undefined {
   const buffer = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => { clearTimeout(timer.current); }, []);
 
   return (key, from) => {
     if (key.length !== 1) return undefined;
@@ -59,8 +59,9 @@ export function useTypeahead<V>(options: readonly ListOption<V>[]): (key: string
     timer.current = setTimeout(() => (buffer.current = ""), 500);
     const typed = (buffer.current + key).toLowerCase();
     buffer.current = typed;
+    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- typed comes from single-character keys; comparing them one by one is the intent.
     const cycling = typed.length > 1 && [...typed].every((c) => c === typed[0]);
-    const prefix = cycling ? typed[0]! : typed;
+    const prefix = cycling ? typed.charAt(0) : typed;
     const count = options.length;
     const start = cycling || typed.length === 1 ? from + 1 : Math.max(from, 0);
     for (let i = 0; i < count; i++) {
@@ -86,7 +87,7 @@ export interface ListboxProps<V> extends Omit<ComponentPropsWithRef<"ul">, "onSe
 
 /** The DOM id of option `index` of the listbox `listboxId`. */
 export function optionId(listboxId: string, index: number): string {
-  return `${listboxId}-option-${index}`;
+  return `${listboxId}-option-${String(index)}`;
 }
 
 /**
@@ -120,6 +121,7 @@ export function Listbox<V>({
         id={optionId(id, index)}
         role="option"
         aria-selected={selected}
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must leave aria-disabled off, not render "false".
         aria-disabled={option.disabled || undefined}
         className={cx(
           "ma-listbox__option",
@@ -127,18 +129,20 @@ export function Listbox<V>({
           selected && "ma-listbox__option--selected",
           option.disabled && "ma-listbox__option--disabled",
         )}
-        onPointerDown={(event) => event.preventDefault()}
+        onPointerDown={(event) => { event.preventDefault(); }}
         onPointerMove={() => !option.disabled && index !== activeIndex && onActiveIndexChange?.(index)}
-        onClick={() => !option.disabled && onSelect(option, index)}
+        onClick={() => {
+          if (!option.disabled) onSelect(option, index);
+        }}
       >
-        {option.icon != null && (
+        {option.icon !== undefined && option.icon !== null && (
           <span className="ma-listbox__icon ma-icon" aria-hidden="true">
             {option.icon}
           </span>
         )}
         <span className="ma-listbox__text">
           <span className="ma-listbox__label">{option.label}</span>
-          {option.description != null && <span className="ma-listbox__description">{option.description}</span>}
+          {option.description !== undefined && option.description !== null && <span className="ma-listbox__description">{option.description}</span>}
         </span>
       </li>
     );
@@ -146,13 +150,13 @@ export function Listbox<V>({
 
   const blocks: ReactNode[] = [];
   for (let i = 0; i < options.length; ) {
-    const group = options[i]!.group;
+    const group = options[i]?.group;
     const start = i;
-    while (i < options.length && options[i]!.group === group) i++;
+    while (i < options.length && options[i]?.group === group) i++;
     const items = options.slice(start, i).map((option, offset) => renderOption(option, start + offset));
     if (group === undefined) blocks.push(...items);
     else {
-      const headingId = `${id}-group-${start}`;
+      const headingId = `${id}-group-${String(start)}`;
       blocks.push(
         <li key={headingId} role="presentation" className="ma-listbox__group">
           <div id={headingId} className="ma-listbox__group-label" aria-hidden="true">

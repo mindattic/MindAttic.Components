@@ -35,6 +35,7 @@ const KEY_ALIASES: Record<string, string> = {
 /** Parses "Ctrl+Shift+K", "Mod+S" (Ctrl, or Cmd on macOS), "Alt+F4", "Escape" or "F2". */
 export function parseShortcut(text: string): Combo {
   const parts = text.split("+").map((part) => part.trim().toLowerCase());
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty last part ("Ctrl++") is the plus key too.
   const raw = parts.pop() || "+";
   const has = (name: string) => parts.includes(name);
   const mod = has("mod");
@@ -99,6 +100,6 @@ export function useShortcut(
       handlerRef.current(key);
     };
     target.addEventListener("keydown", onKeyDown);
-    return () => target.removeEventListener("keydown", onKeyDown);
+    return () => { target.removeEventListener("keydown", onKeyDown); };
   }, [list, scope, enabled, allowInInputs, preventDefault]);
 }

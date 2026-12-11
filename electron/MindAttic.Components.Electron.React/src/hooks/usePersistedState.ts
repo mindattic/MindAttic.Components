@@ -30,13 +30,12 @@ export function usePersistedState<T>(
   const read = useCallback((): T => {
     try {
       const text = store?.getItem(key);
-      if (text != null) return deserialize(text);
+      if (text !== undefined && text !== null) return deserialize(text);
     } catch {
       // Unreadable or unparsable: fall back to the initial value.
     }
     return typeof initial === "function" ? (initial as () => T)() : initial;
     // Like useState, the initial value is read once per key, not tracked.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, key, deserialize]);
 
   const [state, setState] = useState(() => ({ key, value: read() }));
@@ -67,7 +66,7 @@ export function usePersistedState<T>(
       if (event.storageArea === store && event.key === key) setState({ key, value: read() });
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return () => { window.removeEventListener("storage", onStorage); };
   }, [store, key, read]);
 
   return [value, setValue];

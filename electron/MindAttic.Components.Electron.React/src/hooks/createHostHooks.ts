@@ -39,8 +39,10 @@ export interface HostHooksOptions {
 export function createHostHooks<const C extends ContractSpec>(_contract: C, { backend }: HostHooksOptions = {}): HostHooks<C> {
   return {
     useHostState: ((path: string, fallback?: unknown) => useBackendState(backend, path, fallback)) as HostHooks<C>["useHostState"],
-    useHostCall: ((method: string, defaults?: ConnectionCallOptions) => useBackendCall(backend, method, defaults)) as HostHooks<C>["useHostCall"],
-    useHostEvent: ((name: string, handler: (payload: never) => void) => useBackendEvent(backend, name, handler)) as HostHooks<C>["useHostEvent"],
+    useHostCall: (method: string, defaults?: ConnectionCallOptions) => useBackendCall(backend, method, defaults),
+    useHostEvent: (name: string, handler: (payload: never) => void) => {
+      useBackendEvent(backend, name, handler);
+    },
     useConnectionState: () => useConnectionState(backend),
   };
 }
