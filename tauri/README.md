@@ -156,7 +156,7 @@ files (`uihost.json` and `uihost.token` unless set) are read from `%LOCALAPPDATA
 whose pid runs, whose token hashes to `tokenHash`, whose protocol range holds 1 and whose `session.hello` answers is
 reused. Otherwise its exe is searched for (the `exe_env` variable's path alone when set; else beside the app, the
 `install_folder` beside the app's folder, `resources\backend`, then, for an exe run from cargo's `target` folder,
-`dev_path` from the Tauri project folder with `{configuration}` as Debug and Release) and started detached with a fresh
+`dev_path` from the Tauri project folder with `{configuration}` as Debug and Release, and a `*` segment matching each folder there at run time, newest first, so a target framework is never written down) and started detached with a fresh
 token in `token_env` and `port_env` removed, and is ready once its discovery file names that pid and token, within
 `start_timeout` (15 seconds unless set, as Electron's `discoveryTimeoutMs`; a slow first start wants more). A host that
 exits is started again with backoff (doubling to 10 seconds) for as long as the app runs; a host of another protocol

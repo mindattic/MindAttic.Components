@@ -54,7 +54,8 @@ pub struct Backend {
     /// An installed host's folder beside the app's: `<app folder>/../<install folder>/<exe>` is searched.
     pub install_folder: Option<String>,
     /// Where the exe is built in a dev checkout, from the Tauri project folder (the one holding src-tauri), searched
-    /// only by an exe run from cargo's target folder. `{configuration}` is replaced by Debug and Release in turn.
+    /// only by an exe run from cargo's target folder. `{configuration}` is replaced by Debug and Release in turn, and a
+    /// `*` segment matches each folder found there at run time, newest first, so no target framework is written down.
     pub dev_path: Option<String>,
     /// The environment variable the token is handed to the host in.
     pub token_env: String,
@@ -505,9 +506,38 @@ pub(crate) fn exe_candidates(backend: &Backend, given: Option<&str>, app_folder:
     let profile = app_folder.file_name().and_then(|name| name.to_str()).unwrap_or_default();
     if let (Some(project), Some(dev_path)) = (dev_project(app_folder), &backend.dev_path) {
         let configurations = if profile == "debug" { ["Debug", "Release"] } else { ["Release", "Debug"] };
-        candidates.extend(configurations.iter().map(|configuration| project.join(dev_path.replace(CONFIGURATION, configuration)).join(&file_name)));
+        for configuration in configurations {
+            candidates.extend(expand_wildcards(&project, &dev_path.replace(CONFIGURATION, configuration)).into_iter().map(|folder| folder.join(&file_name)));
+        }
     }
     candidates
+}
+
+/// `relative` under `base`, each `*` segment matched against the folders there now, newest first; a path without one is
+/// returned as is, and a `*` that matches nothing gives nothing.
+fn expand_wildcards(base: &Path, relative: &str) -> Vec<PathBuf> {
+    let mut paths = vec![base.to_path_buf()];
+    for segment in relative.split(['/', '\\']).filter(|segment| !segment.is_empty()) {
+        if segment != "*" {
+            paths.iter_mut().for_each(|path| path.push(segment));
+            continue;
+        }
+        paths = paths
+            .iter()
+            .flat_map(|path| {
+                let mut folders: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(path)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+                    .map(|entry| (entry.metadata().and_then(|meta| meta.modified()).unwrap_or(std::time::UNIX_EPOCH), entry.path()))
+                    .collect();
+                folders.sort_by_key(|folder| std::cmp::Reverse(folder.0));
+                folders.into_iter().map(|(_, folder)| folder)
+            })
+            .collect();
+    }
+    paths
 }
 
 /// The Tauri project folder (the one holding src-tauri) of an exe run from cargo's `target` folder; none otherwise.
