@@ -53,10 +53,21 @@ const SAFE_LINK = /^(?:https?:|mailto:)/i;
 const SAFE_IMAGE = /^(?:https?:|data:image\/(?:png|gif|jpeg|webp);)/i;
 const TASK = /^\[([ xX])\]\s/;
 
-/** The link target when it is http(s) or mailto, else undefined: such links render as their text alone. */
-export function safeHref(url: string | null | undefined): string | undefined {
+/** Schemes no app may allow: they run code or reach the local disk (M.COMP-T659). */
+const NEVER_LINK = new Set(["javascript", "vbscript", "data", "file", "blob"]);
+const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
+
+/**
+ * The link target when it is http(s) or mailto, or uses one of the app's own `schemes` (such as "orchestrator",
+ * M.COMP-T659), else undefined: such links render as their text alone. javascript, vbscript, data, file and blob are
+ * never allowed, whatever `schemes` says.
+ */
+export function safeHref(url: string | null | undefined, schemes: readonly string[] = []): string | undefined {
   const href = url?.trim();
-  return href && SAFE_LINK.test(href) ? href : undefined;
+  if (!href) return undefined;
+  if (SAFE_LINK.test(href)) return href;
+  const scheme = SCHEME.exec(href)?.[1]?.toLowerCase();
+  return scheme && !NEVER_LINK.has(scheme) && schemes.some((s) => s.toLowerCase() === scheme) ? href : undefined;
 }
 
 let parser: MarkdownIt | undefined;
@@ -66,9 +77,12 @@ function markdownIt(): MarkdownIt {
   return parser;
 }
 
-/** Parses markdown into the tree; `env` carries link reference definitions across separately parsed blocks. */
-export function parseMarkdown(source: string, env: object = {}): MdNode[] {
-  return toTree(markdownIt().parse(source, env));
+/**
+ * Parses markdown into the tree; `env` carries link reference definitions across separately parsed blocks, and
+ * `linkSchemes` are the app's own link schemes kept beside http(s) and mailto (see safeHref).
+ */
+export function parseMarkdown(source: string, env: object = {}, linkSchemes: readonly string[] = []): MdNode[] {
+  return toTree(markdownIt().parse(source, env), linkSchemes);
 }
 
 /** The raw block tokens, for splitting a document into its top-level blocks. */
@@ -76,7 +90,7 @@ export function blockTokens(source: string, env: object = {}): Token[] {
   return markdownIt().parse(source, env);
 }
 
-function toTree(tokens: readonly Token[]): MdNode[] {
+function toTree(tokens: readonly Token[], linkSchemes: readonly string[]): MdNode[] {
   const root: MdNode[] = [];
   const stack: MdNode[][] = [root];
   const add = (node: MdNode) => stack[stack.length - 1]!.push(node);
@@ -84,7 +98,7 @@ function toTree(tokens: readonly Token[]): MdNode[] {
     for (const token of list) {
       if (token.nesting === 1) {
         const tag = token.hidden && token.tag === "p" ? "tight" : token.tag;
-        const attrs = attributes(token);
+        const attrs = attributes(token, linkSchemes);
         if (!(TAGS.has(tag) || tag === "tight") || (tag === "a" && attrs.href === undefined)) {
           stack.push(stack[stack.length - 1]!);
           continue;
@@ -140,10 +154,10 @@ function toTree(tokens: readonly Token[]): MdNode[] {
   return root;
 }
 
-function attributes(token: Token): MdAttrs {
+function attributes(token: Token, linkSchemes: readonly string[]): MdAttrs {
   switch (token.tag) {
     case "a": {
-      const href = safeHref(token.attrGet("href"));
+      const href = safeHref(token.attrGet("href"), linkSchemes);
       const title = token.attrGet("title");
       return { ...(href ? { href } : {}), ...(title ? { title } : {}) };
     }

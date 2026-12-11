@@ -14,10 +14,16 @@ export interface MarkdownViewProps extends Omit<ComponentPropsWithRef<"div">, "c
    */
   readonly source?: string;
   /**
-   * Called with a link's URL (http, https or mailto only; other links render as plain text) instead of navigating.
+   * Called with a link's URL (http, https, mailto or one of linkSchemes; other links render as plain text) instead of
+   * navigating.
    * Default opens it outside the app: window.open, which Main's navigation lock hands to the default browser.
    */
   readonly onLink?: (url: string) => void;
+  /**
+   * The app's own link schemes to keep, such as ["orchestrator"] (M.COMP-T659): their links reach onLink instead of
+   * rendering as text. javascript, vbscript, data, file and blob are never kept.
+   */
+  readonly linkSchemes?: readonly string[];
   /** Receives append(), clear() and scrollToBottom() for streaming text in without a growing source prop. */
   readonly handle?: Ref<MarkdownViewHandle>;
   /**
@@ -46,7 +52,7 @@ export function openLinkExternally(url: string): void {
  * The document is kept as top-level blocks: closed ones render once, streamed text re-renders only the last, and
  * fenced code is highlighted with a Copy button.
  */
-export function MarkdownView({ source = "", onLink = openLinkExternally, handle, stickToBottom = false, className, ref, ...rest }: MarkdownViewProps) {
+export function MarkdownView({ source = "", onLink = openLinkExternally, linkSchemes, handle, stickToBottom = false, className, ref, ...rest }: MarkdownViewProps) {
   const [stream] = useState(() => new MarkdownStream());
   const [blocks, setBlocks] = useState(() => {
     stream.reset(source);
@@ -66,6 +72,8 @@ export function MarkdownView({ source = "", onLink = openLinkExternally, handle,
   }
 
   const scrollToBottom = useStickToBottom(root, blocks, stickToBottom);
+  // A string, so a new array with the same schemes each render doesn't re-parse every block.
+  const schemes = linkSchemes?.join(",") ?? "";
   useImperativeHandle(
     handle,
     () => ({
@@ -87,14 +95,14 @@ export function MarkdownView({ source = "", onLink = openLinkExternally, handle,
   return (
     <div {...rest} ref={mergeRefs(root, ref)} className={cx("ma-md", stickToBottom && "ma-md--scroll", className)}>
       {blocks.map((block) => (
-        <Block key={block.id} text={block.text} env={stream.env} onLink={follow} />
+        <Block key={block.id} text={block.text} env={stream.env} schemes={schemes} onLink={follow} />
       ))}
     </div>
   );
 }
 
-const Block = memo(function Block({ text, env, onLink }: { text: string; env: object; onLink: (url: string) => void }) {
-  const nodes = useMemo(() => parseMarkdown(text, env), [text, env]);
+const Block = memo(function Block({ text, env, schemes, onLink }: { text: string; env: object; schemes: string; onLink: (url: string) => void }) {
+  const nodes = useMemo(() => parseMarkdown(text, env, schemes ? schemes.split(",") : []), [text, env, schemes]);
   return <>{renderNodes(nodes, onLink, codeFence)}</>;
 });
 
