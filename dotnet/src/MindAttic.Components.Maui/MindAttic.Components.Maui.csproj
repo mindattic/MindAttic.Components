@@ -26,7 +26,8 @@
     <!-- M.COMP-T650: 13.0.1, WebShellWindow zooms through DevTools' device metrics, so the viewport shrinks as in Electron. -->
     <!-- M.COMP-T654: 13.2.1, a window opened on a route keeps the deep-link scheme, so an app can route links to it. -->
     <!-- M.COMP-T670: 13.2.4, Microsoft.Extensions.Validation 10.0.16, so packs pass the NuGet audit. -->
-    <Version>13.2.4</Version>
+    <!-- M.COMP-T651: 13.2.5, no .pri listing the static web assets under lib\, where the package does not have them. -->
+    <Version>13.2.5</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
@@ -44,6 +45,9 @@
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <!-- M.COMP-T651: wwwroot's files are Blazor static web assets (staticwebassets\, served at _content/), not WinUI resources;
+         keeping content out of the .pri stops it naming files under lib\ that an app's build then fails to copy (MSB3030). -->
+    <IncludeContentFilesProjectOutputGroup>false</IncludeContentFilesProjectOutputGroup>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
