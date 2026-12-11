@@ -20,7 +20,8 @@ export function ProgressBar({ value, max = 100, label, showLabel = false, tone =
   const percent = determinate ? Math.round((Math.min(max, Math.max(0, value)) / max) * 100) : undefined;
   return (
     <div className={cx("ma-progress", `ma-progress--${tone}`, !determinate && "ma-progress--indeterminate", className)}>
-      {showLabel && (label != null || percent !== undefined) && (
+      {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label comes from app props; a null from untyped callers must still count as no label. */}
+      {showLabel && ((label !== undefined && label !== null) || percent !== undefined) && (
         <div className="ma-progress__caption" aria-hidden="true">
           <span>{label}</span>
           {percent !== undefined && <span>{percent}%</span>}
@@ -35,7 +36,7 @@ export function ProgressBar({ value, max = 100, label, showLabel = false, tone =
         aria-valuenow={determinate ? Math.min(max, Math.max(0, value)) : undefined}
         className="ma-progress__track"
       >
-        <div className="ma-progress__fill" style={percent !== undefined ? { width: `${percent}%` } : undefined} />
+        <div className="ma-progress__fill" style={percent !== undefined ? { width: `${String(percent)}%` } : undefined} />
       </div>
     </div>
   );

@@ -58,7 +58,7 @@ export function Range({
         field.disabled && "ma-range--disabled",
         className,
       )}
-      style={{ ...style, "--ma-range-fill": `${fill}%` } as CSSProperties}
+      style={{ ...style, "--ma-range-fill": `${String(fill)}%` } as CSSProperties}
     >
       <input
         {...rest}

@@ -20,33 +20,33 @@ export interface CardProps extends Omit<ComponentPropsWithRef<"section">, "title
 /** A titled panel of related content on MaSurface: header with icon, title, subtitle and actions, body and footer. */
 export function Card({ title, subtitle, icon, actions, footer, selected = false, appearance = "outlined", className, children, ...rest }: CardProps) {
   const titleId = useId();
-  const hasHeader = title != null || subtitle != null || icon != null || actions != null;
+  const hasHeader = (title !== undefined && title !== null) || (subtitle !== undefined && subtitle !== null) || (icon !== undefined && icon !== null) || (actions !== undefined && actions !== null);
   return (
     <section
-      aria-labelledby={title != null ? titleId : undefined}
+      aria-labelledby={title !== undefined && title !== null ? titleId : undefined}
       {...rest}
       className={cx("ma-card", `ma-card--${appearance}`, selected && "ma-card--selected", className)}
     >
       {hasHeader && (
         <div className="ma-card__header">
-          {icon != null && (
+          {icon !== undefined && icon !== null && (
             <span className="ma-card__icon ma-icon" aria-hidden="true">
               {icon}
             </span>
           )}
           <div className="ma-card__heading">
-            {title != null && (
+            {title !== undefined && title !== null && (
               <h3 id={titleId} className="ma-card__title">
                 {title}
               </h3>
             )}
-            {subtitle != null && <div className="ma-card__subtitle">{subtitle}</div>}
+            {subtitle !== undefined && subtitle !== null && <div className="ma-card__subtitle">{subtitle}</div>}
           </div>
-          {actions != null && <div className="ma-card__actions">{actions}</div>}
+          {actions !== undefined && actions !== null && <div className="ma-card__actions">{actions}</div>}
         </div>
       )}
-      {children != null && <div className="ma-card__body">{children}</div>}
-      {footer != null && <div className="ma-card__footer">{footer}</div>}
+      {children !== undefined && children !== null && <div className="ma-card__body">{children}</div>}
+      {footer !== undefined && footer !== null && <div className="ma-card__footer">{footer}</div>}
     </section>
   );
 }

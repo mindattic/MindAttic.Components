@@ -85,7 +85,8 @@ export function Select<V = string>({
         const match = typeahead(key, selectedIndex);
         if (match !== undefined) {
           event.preventDefault();
-          if (!Object.is(options[match]!.value, chosen)) setChosen(options[match]!.value);
+          const option = options[match];
+          if (option && !Object.is(option.value, chosen)) setChosen(option.value);
         }
       }
       return;
@@ -146,7 +147,7 @@ export function Select<V = string>({
         }}
       >
         <span className={cx("ma-select__value", !selected && "ma-select__value--placeholder")}>
-          {selected?.icon != null && (
+          {selected?.icon !== undefined && selected.icon !== null && (
             <span className="ma-listbox__icon ma-icon" aria-hidden="true">
               {selected.icon}
             </span>
@@ -157,13 +158,13 @@ export function Select<V = string>({
           {CHEVRON}
         </span>
       </button>
-      <Popover anchor={trigger} open={open} onClose={() => setOpen(false)} className="ma-select__popover">
+      <Popover anchor={trigger} open={open} onClose={() => { setOpen(false); }} className="ma-select__popover">
         <Listbox
           id={listboxId}
           options={options}
           activeIndex={active}
           isSelected={(option) => Object.is(option.value, chosen)}
-          onSelect={(_option, index) => choose(index)}
+          onSelect={(_option, index) => { choose(index); }}
           onActiveIndexChange={setActive}
           emptyText={emptyText}
           aria-labelledby={field.labelId}

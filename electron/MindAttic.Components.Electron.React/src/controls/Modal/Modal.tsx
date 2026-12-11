@@ -84,13 +84,13 @@ export function Modal({
           ref={mergeRefs(own, ref)}
           role={role}
           aria-modal="true"
-          aria-labelledby={title != null ? titleId : undefined}
+          aria-labelledby={title !== undefined && title !== null ? titleId : undefined}
           className={cx("ma-modal", `ma-modal--${size}`, className)}
           onKeyDown={onDialogKeyDown}
         >
-          {(title != null || (showClose ?? onClose !== undefined)) && (
+          {((title !== undefined && title !== null) || (showClose ?? onClose !== undefined)) && (
             <div className="ma-modal__header">
-              {title != null && (
+              {title !== undefined && title !== null && (
                 <h2 id={titleId} className="ma-modal__title">
                   {title}
                 </h2>
@@ -103,7 +103,7 @@ export function Modal({
             </div>
           )}
           <div className="ma-modal__body">{children}</div>
-          {footer != null && <div className="ma-modal__footer">{footer}</div>}
+          {footer !== undefined && footer !== null && <div className="ma-modal__footer">{footer}</div>}
         </div>
       </div>
     </Portal>

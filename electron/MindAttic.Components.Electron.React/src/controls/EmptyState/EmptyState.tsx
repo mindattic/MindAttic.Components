@@ -16,15 +16,15 @@ export interface EmptyStateProps extends Omit<ComponentPropsWithRef<"div">, "tit
 export function EmptyState({ icon, title, description, actions, compact = false, className, children, ...rest }: EmptyStateProps) {
   return (
     <div {...rest} className={cx("ma-empty", compact && "ma-empty--compact", className)}>
-      {icon != null && (
+      {icon !== undefined && icon !== null && (
         <span className="ma-empty__icon ma-icon" aria-hidden="true">
           {icon}
         </span>
       )}
       <p className="ma-empty__title">{title}</p>
-      {description != null && <p className="ma-empty__description">{description}</p>}
+      {description !== undefined && description !== null && <p className="ma-empty__description">{description}</p>}
       {children}
-      {actions != null && <div className="ma-empty__actions">{actions}</div>}
+      {actions !== undefined && actions !== null && <div className="ma-empty__actions">{actions}</div>}
     </div>
   );
 }

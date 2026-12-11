@@ -20,15 +20,19 @@ const TONES = ["--ma-accent", "--ma-good", "--ma-other", "--ma-rec", "--ma-link"
 function initials(name: string): string {
   const words = name.trim().split(/[\s._@-]+/).filter(Boolean);
   if (words.length === 0) return "?";
-  const first = [...words[0]!][0] ?? "";
-  const last = words.length > 1 ? ([...words[words.length - 1]!][0] ?? "") : "";
+  const firstWord = words[0] ?? "";
+  const lastWord = words[words.length - 1] ?? "";
+  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- an initial is the first code point; whole graphemes are not needed.
+  const first = [...firstWord][0] ?? "";
+  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- an initial is the first code point; whole graphemes are not needed.
+  const last = words.length > 1 ? ([...lastWord][0] ?? "") : "";
   return (first + last).toUpperCase();
 }
 
 function tone(name: string): string {
   let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)!) | 0;
-  return `var(${TONES[Math.abs(hash) % TONES.length]})`;
+  for (const ch of name) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) | 0;
+  return `var(${String(TONES[Math.abs(hash) % TONES.length])})`;
 }
 
 /** A picture or the initials of a name in a token-coloured circle, with an optional presence dot. */
@@ -46,7 +50,7 @@ export function Avatar({ name, src, size = "md", status, square = false, classNa
       style={picture ? style : { ...style, ["--ma-avatar-tone" as string]: tone(name) }}
     >
       {picture ? (
-        <img className="ma-avatar__image" src={src} alt="" onError={() => setFailed(src)} />
+        <img className="ma-avatar__image" src={src} alt="" onError={() => { setFailed(src); }} />
       ) : (
         <span className="ma-avatar__initials" aria-hidden="true">
           {initials(name)}

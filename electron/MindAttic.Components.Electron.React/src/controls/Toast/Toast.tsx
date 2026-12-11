@@ -18,7 +18,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
   useEffect(() => {
     if (entry.duration <= 0 || paused) return;
     const started = Date.now();
-    const timer = setTimeout(() => dismissToast(entry.id), remaining.current);
+    const timer = setTimeout(() => { dismissToast(entry.id); }, remaining.current);
     return () => {
       clearTimeout(timer);
       remaining.current -= Date.now() - started;
@@ -37,11 +37,11 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
       className={cx("ma-toast", `ma-toast--${entry.kind}`)}
       role={urgent ? "alert" : "status"}
       aria-atomic="true"
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onPointerEnter={() => { setPaused(true); }}
+      onPointerLeave={() => { setPaused(false); }}
+      onFocus={() => { setPaused(true); }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
       }}
       onKeyDown={onKeyDown}
     >
@@ -49,7 +49,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
         {ICONS[entry.kind]}
       </span>
       <div className="ma-toast__text">
-        {entry.title != null && <div className="ma-toast__title">{entry.title}</div>}
+        {entry.title !== undefined && entry.title !== null && <div className="ma-toast__title">{entry.title}</div>}
         <div className="ma-toast__message">{entry.message}</div>
         {entry.actions && entry.actions.length > 0 && (
           <div className="ma-toast__actions">
@@ -69,7 +69,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
           </div>
         )}
       </div>
-      <button type="button" className="ma-toast__close ma-icon" aria-label="Dismiss" title="Dismiss" onClick={() => dismissToast(entry.id)}>
+      <button type="button" className="ma-toast__close ma-icon" aria-label="Dismiss" title="Dismiss" onClick={() => { dismissToast(entry.id); }}>
         {CLOSE}
       </button>
     </div>

@@ -69,7 +69,7 @@ export function Checkbox({
           {indeterminate ? GLYPH.dash : isChecked ? GLYPH.check : null}
         </span>
       </span>
-      {children != null && <span className="ma-check__label">{children}</span>}
+      {children !== undefined && children !== null && <span className="ma-check__label">{children}</span>}
     </label>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { Button } from "../Button/Button.js";
 import { Modal, type ModalProps } from "../Modal/Modal.js";
 import { Textbox } from "../Textbox/Textbox.js";
@@ -29,13 +29,13 @@ export function Dialog({ actions = OK, onResult, role = "alertdialog", children,
       {...rest}
       role={role}
       initialFocus={rest.initialFocus ?? primary}
-      onClose={() => onResult(null)}
+      onClose={() => { onResult(null); }}
       footer={actions.map((action) => (
         <Button
           key={action.value}
           ref={action.primary ? primary : undefined}
           variant={action.primary ? "primary" : "default"}
-          onClick={() => onResult(action.value)}
+          onClick={() => { onResult(action.value); }}
         >
           {action.label}
         </Button>
@@ -58,7 +58,7 @@ function PromptBody({ request, onDone }: { request: Extract<DialogRequest, { kin
     input.current?.select();
   }, []);
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const problem = o.validate?.(value);
     setError(problem);
@@ -71,10 +71,10 @@ function PromptBody({ request, onDone }: { request: Extract<DialogRequest, { kin
       size="sm"
       title={o.title}
       initialFocus={input}
-      onClose={() => onDone(null)}
+      onClose={() => { onDone(null); }}
       footer={
         <>
-          <Button onClick={() => onDone(null)}>{o.cancelLabel ?? "Cancel"}</Button>
+          <Button onClick={() => { onDone(null); }}>{o.cancelLabel ?? "Cancel"}</Button>
           <Button type="submit" form={formId} variant="primary">
             {o.confirmLabel ?? "OK"}
           </Button>
@@ -82,7 +82,7 @@ function PromptBody({ request, onDone }: { request: Extract<DialogRequest, { kin
       }
     >
       <form id={formId} className="ma-dialog__prompt" onSubmit={submit}>
-        {o.message != null && <p className="ma-dialog__message">{o.message}</p>}
+        {o.message !== undefined && o.message !== null && <p className="ma-dialog__message">{o.message}</p>}
         <Textbox
           ref={input}
           aria-label={o.label ?? "Value"}
@@ -109,7 +109,7 @@ function RequestDialog({ request }: { request: DialogRequest }): ReactNode {
   switch (request.kind) {
     case "alert":
       return (
-        <Dialog open size="sm" title={request.options.title} actions={[{ label: request.options.okLabel ?? "OK", value: "ok", primary: true }]} onResult={() => request.resolve()}>
+        <Dialog open size="sm" title={request.options.title} actions={[{ label: request.options.okLabel ?? "OK", value: "ok", primary: true }]} onResult={() => { request.resolve(); }}>
           <p className="ma-dialog__message">{request.options.message}</p>
         </Dialog>
       );
@@ -123,13 +123,13 @@ function RequestDialog({ request }: { request: DialogRequest }): ReactNode {
             { label: request.options.cancelLabel ?? "Cancel", value: "cancel" },
             { label: request.options.confirmLabel ?? "OK", value: "confirm", primary: true },
           ]}
-          onResult={(value) => request.resolve(value === "confirm")}
+          onResult={(value) => { request.resolve(value === "confirm"); }}
         >
           <p className="ma-dialog__message">{request.options.message}</p>
         </Dialog>
       );
     case "prompt":
-      return <PromptBody request={request} onDone={(value) => request.resolve(value)} />;
+      return <PromptBody request={request} onDone={(value) => { request.resolve(value); }} />;
   }
 }
 

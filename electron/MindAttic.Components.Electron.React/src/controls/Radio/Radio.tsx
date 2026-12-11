@@ -115,7 +115,7 @@ export function Radio({ value, children, className, disabled, onChange, checked,
           if (event.target.checked) group?.setValue(value);
         }}
       />
-      {children != null && <span className="ma-radio__label">{children}</span>}
+      {children !== undefined && children !== null && <span className="ma-radio__label">{children}</span>}
     </label>
   );
 }

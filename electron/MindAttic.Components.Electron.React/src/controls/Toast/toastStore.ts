@@ -50,6 +50,7 @@ export function subscribeToasts(listener: () => void): () => void {
 }
 
 /** Sees every toast() before it shows; returning false holds that toast back (it is not shown). */
+// eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- public type: listeners that return nothing are allowed.
 export type ToastListener = (entry: ToastEntry) => boolean | void;
 
 const toastListeners = new Set<ToastListener>();
@@ -66,7 +67,7 @@ export function onToast(listener: ToastListener): () => void {
 export function toast(options: ToastOptions | string): string {
   const o = typeof options === "string" ? { message: options } : options;
   const kind = o.kind ?? "info";
-  const entry: ToastEntry = { ...o, id: o.id ?? `ma-toast-${nextId++}`, kind, duration: o.duration ?? (kind === "error" ? 0 : 5000) };
+  const entry: ToastEntry = { ...o, id: o.id ?? `ma-toast-${String(nextId++)}`, kind, duration: o.duration ?? (kind === "error" ? 0 : 5000) };
   let show = true;
   for (const listener of toastListeners) if (listener(entry) === false) show = false;
   if (!show) return entry.id;

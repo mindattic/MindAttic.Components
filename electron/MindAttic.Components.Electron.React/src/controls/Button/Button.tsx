@@ -66,7 +66,7 @@ export function Button({
   const fromPreset = preset ? buttonPreset(preset) : undefined;
   const look = variant ?? fromPreset?.variant ?? "default";
   const isToggle = toggle ?? fromPreset?.toggle ?? false;
-  const onlyIcon = (iconOnly ?? fromPreset?.iconOnly ?? false) && icon != null;
+  const onlyIcon = (iconOnly ?? fromPreset?.iconOnly ?? false) && icon !== undefined && icon !== null;
   const [isPressed, setPressed] = useControllableState(pressed, defaultPressed, onPressedChange);
   const name = label ?? (typeof children === "string" ? children : undefined);
 
@@ -79,7 +79,7 @@ export function Button({
     if (isToggle && !event.defaultPrevented) setPressed(!isPressed);
   };
 
-  const iconNode = icon == null ? null : (
+  const iconNode = icon === undefined || icon === null ? null : (
     <span className="ma-btn__icon ma-icon" aria-hidden="true">
       {icon}
     </span>
@@ -113,7 +113,7 @@ export function Button({
       {onlyIcon ? (
         typeof children === "string" && <VisuallyHidden>{children}</VisuallyHidden>
       ) : (
-        children != null && <span className="ma-btn__label">{children}</span>
+        children !== undefined && children !== null && <span className="ma-btn__label">{children}</span>
       )}
       {iconPosition === "end" && iconNode}
       {busy && <span className="ma-btn__spinner" aria-hidden="true" />}

@@ -35,7 +35,7 @@ export function StatusBarItem({ icon, onClick, tone = "default", className, chil
   const classes = cx("ma-statusbar__item", tone !== "default" && `ma-statusbar__item--${tone}`, className);
   const content = (
     <>
-      {icon != null && (
+      {icon !== undefined && icon !== null && (
         <span className="ma-statusbar__icon ma-icon" aria-hidden="true">
           {icon}
         </span>

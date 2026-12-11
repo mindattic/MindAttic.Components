@@ -51,7 +51,7 @@ export function Chip({
 
   const content = (
     <>
-      {icon != null && (
+      {icon !== undefined && icon !== null && (
         <span className="ma-chip__icon ma-icon" aria-hidden="true">
           {icon}
         </span>

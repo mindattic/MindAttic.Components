@@ -21,10 +21,10 @@ export interface BadgeProps extends ComponentPropsWithRef<"span"> {
  */
 export function Badge({ kind = "neutral", dot, label, className, children, ...rest }: BadgeProps) {
   const spec = badgeVariant(kind);
-  const bare = children == null || children === "";
+  const bare = children === undefined || children === null || children === "";
   const lead = spec?.spinner ? (
     <Spinner size="xs" className="ma-badge__spinner" aria-hidden="true" />
-  ) : spec?.icon != null ? (
+  ) : spec?.icon !== undefined && spec.icon !== null ? (
     <span className="ma-badge__icon ma-icon" aria-hidden="true">
       {spec.icon}
     </span>

@@ -97,14 +97,18 @@ export function NumberBox({
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
     const moves: Record<string, () => void> = {
-      ArrowUp: () => stepBy(1),
-      ArrowDown: () => stepBy(-1),
-      PageUp: () => stepBy(10),
-      PageDown: () => stepBy(-10),
-      Home: () => min !== undefined && commit(min),
-      End: () => max !== undefined && commit(max),
+      ArrowUp: () => { stepBy(1); },
+      ArrowDown: () => { stepBy(-1); },
+      PageUp: () => { stepBy(10); },
+      PageDown: () => { stepBy(-10); },
+      Home: () => {
+        if (min !== undefined) commit(min);
+      },
+      End: () => {
+        if (max !== undefined) commit(max);
+      },
       Enter: commitDraft,
-      Escape: () => setDraft(undefined),
+      Escape: () => { setDraft(undefined); },
     };
     const move = moves[event.key];
     if (!move) return;
@@ -136,14 +140,14 @@ export function NumberBox({
         readOnly={readOnly}
         value={draft ?? format(number)}
         className={cx("ma-field__input", "ma-numberbox__input", className)}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => { setDraft(event.target.value); }}
         onKeyDown={handleKeyDown}
         onBlur={(event) => {
           commitDraft();
           onBlur?.(event);
         }}
       />
-      {suffix != null && <span className="ma-field__affix">{suffix}</span>}
+      {suffix !== undefined && suffix !== null && <span className="ma-field__affix">{suffix}</span>}
       {stepper && (
         <span className="ma-numberbox__stepper">
           <button
@@ -151,9 +155,10 @@ export function NumberBox({
             tabIndex={-1}
             className="ma-numberbox__step ma-icon"
             aria-label="Increase"
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must fall through to the next condition.
             disabled={field.disabled || readOnly || (max !== undefined && number !== null && number >= max)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => stepBy(1)}
+            onMouseDown={(event) => { event.preventDefault(); }}
+            onClick={() => { stepBy(1); }}
           >
             {GLYPH.up}
           </button>
@@ -162,9 +167,10 @@ export function NumberBox({
             tabIndex={-1}
             className="ma-numberbox__step ma-icon"
             aria-label="Decrease"
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must fall through to the next condition.
             disabled={field.disabled || readOnly || (min !== undefined && number !== null && number <= min)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => stepBy(-1)}
+            onMouseDown={(event) => { event.preventDefault(); }}
+            onClick={() => { stepBy(-1); }}
           >
             {GLYPH.down}
           </button>

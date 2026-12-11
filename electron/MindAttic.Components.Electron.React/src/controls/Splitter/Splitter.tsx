@@ -64,7 +64,7 @@ export function Splitter({
 
   return (
     <div {...rest} ref={mergeRefs(own, ref)} className={cx("ma-splitter", `ma-splitter--${orientation}`, className)}>
-      <div id={firstId} className="ma-splitter__pane" style={{ flexBasis: `${shown}%` }} hidden={shown === 0 || undefined}>
+      <div id={firstId} className="ma-splitter__pane" style={{ flexBasis: `${String(shown)}%` }} hidden={shown === 0 || undefined}>
         {children[0]}
       </div>
       <ResizeHandle
@@ -78,7 +78,7 @@ export function Splitter({
           if (isCollapsed) setCollapsed(false);
           setSize(Math.max(min, next));
         }}
-        onToggle={collapsible ? () => setCollapsed(!isCollapsed) : undefined}
+        onToggle={collapsible ? () => { setCollapsed(!isCollapsed); } : undefined}
         label={handleLabel}
         controls={firstId}
       />

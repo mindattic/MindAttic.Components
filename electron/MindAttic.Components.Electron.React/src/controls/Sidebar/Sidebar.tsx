@@ -79,7 +79,7 @@ export function Sidebar({
       style={{ ...style, width: shown }}
     >
       <div id={contentId} className="ma-sidebar__body" hidden={(isCollapsed && collapsedWidth === 0) || undefined}>
-        {(showToggle || header != null) && (
+        {(showToggle || (header !== undefined && header !== null)) && (
           <div className="ma-sidebar__header">
             {showToggle && (
               <button
@@ -89,16 +89,16 @@ export function Sidebar({
                 title={toggleLabel}
                 aria-expanded={!isCollapsed}
                 aria-controls={contentId}
-                onClick={() => setCollapsed(!isCollapsed)}
+                onClick={() => { setCollapsed(!isCollapsed); }}
               >
                 {TOGGLE}
               </button>
             )}
-            {header != null && <div className="ma-sidebar__header-content">{header}</div>}
+            {header !== undefined && header !== null && <div className="ma-sidebar__header-content">{header}</div>}
           </div>
         )}
         <div className="ma-sidebar__content">{children}</div>
-        {footer != null && <div className="ma-sidebar__footer">{footer}</div>}
+        {footer !== undefined && footer !== null && <div className="ma-sidebar__footer">{footer}</div>}
       </div>
       {resizable && (
         <ResizeHandle
@@ -114,7 +114,7 @@ export function Sidebar({
             if (isCollapsed) setCollapsed(false);
             setWidth(Math.max(minWidth, next));
           }}
-          onToggle={() => setCollapsed(!isCollapsed)}
+          onToggle={() => { setCollapsed(!isCollapsed); }}
           label={`Resize ${label}`}
           controls={contentId}
         />

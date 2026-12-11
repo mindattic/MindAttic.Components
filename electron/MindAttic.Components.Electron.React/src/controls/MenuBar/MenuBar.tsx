@@ -71,14 +71,16 @@ export function MenuBar({ items, onCommand, label, className, ...rest }: MenuBar
               title={item.toolTip}
               className={cx("ma-menubar__item", expanded && "ma-menubar__item--open", item.enabled === false && "ma-menubar__item--disabled")}
               onFocus={itemProps.onFocus}
-              onKeyDown={(event) => onKeyDown(event, item, index)}
+              onKeyDown={(event) => { onKeyDown(event, item, index); }}
               onClick={() => {
                 if (item.enabled === false) return;
                 if (!item.submenu) runMenuItem(item, onCommand);
                 else if (expanded) setOpen(undefined);
                 else openMenu(index, "none");
               }}
-              onPointerEnter={() => open && !expanded && item.submenu && openMenu(index, "none")}
+              onPointerEnter={() => {
+                if (open && !expanded && item.submenu) openMenu(index, "none");
+              }}
             >
               {item.label}
             </div>
@@ -91,7 +93,7 @@ export function MenuBar({ items, onCommand, label, className, ...rest }: MenuBar
           items={openItem.submenu}
           anchor={anchor}
           open
-          onClose={() => setOpen(undefined)}
+          onClose={() => { setOpen(undefined); }}
           onCommand={onCommand}
           autoFocus={open.focus}
           onNavigateBar={navigate}

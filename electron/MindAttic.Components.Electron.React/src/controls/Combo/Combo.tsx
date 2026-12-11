@@ -159,7 +159,7 @@ export function Combo<V = string>({
         aria-expanded={open}
         aria-controls={listboxId}
         disabled={field.disabled || readOnly}
-        onPointerDown={(event) => event.preventDefault()}
+        onPointerDown={(event) => { event.preventDefault(); }}
         onClick={() => {
           if (open) close();
           else {
@@ -176,7 +176,7 @@ export function Combo<V = string>({
           options={shown}
           activeIndex={active}
           isSelected={(option) => option.label === text}
-          onSelect={(_option, index) => choose(index)}
+          onSelect={(_option, index) => { choose(index); }}
           onActiveIndexChange={setActive}
           emptyText={emptyText}
           aria-labelledby={field.labelId}

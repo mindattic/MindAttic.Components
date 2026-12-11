@@ -96,8 +96,8 @@ export function FormRow({
   const base = useId();
   const id = controlId ?? `${base}-control`;
   const labelId = `${base}-label`;
-  const hintId = hint != null ? `${base}-hint` : undefined;
-  const errorId = error != null && error !== false ? `${base}-error` : undefined;
+  const hintId = hint !== undefined && hint !== null ? `${base}-hint` : undefined;
+  const errorId = error !== undefined && error !== null && error !== false ? `${base}-error` : undefined;
   const value: FormFieldContextValue = {
     id,
     labelId,

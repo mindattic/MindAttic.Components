@@ -131,25 +131,25 @@ export function TitleBar({
     <header
       {...rest}
       className={cx("ma-titlebar", maximized && "ma-titlebar--maximized", className)}
-      aria-labelledby={title != null ? titleId : undefined}
+      aria-labelledby={title !== undefined && title !== null ? titleId : undefined}
       onDoubleClick={onBarDoubleClick}
       onMouseDown={onBarMouseDown}
       onMouseMove={onBarMouseMove}
       onMouseUp={onBarMouseUp}
     >
-      {icon != null && (
+      {icon !== undefined && icon !== null && (
         <span className="ma-titlebar__icon ma-icon" aria-hidden="true">
           {icon}
         </span>
       )}
-      {title != null && (
+      {title !== undefined && title !== null && (
         <span id={titleId} className="ma-titlebar__title">
           {title}
         </span>
       )}
-      {menu != null && <div className="ma-titlebar__menu ma-titlebar__no-drag">{menu}</div>}
+      {menu !== undefined && menu !== null && <div className="ma-titlebar__menu ma-titlebar__no-drag">{menu}</div>}
       <div className="ma-titlebar__fill">{children}</div>
-      {actions != null && <div className="ma-titlebar__actions ma-titlebar__no-drag">{actions}</div>}
+      {actions !== undefined && actions !== null && <div className="ma-titlebar__actions ma-titlebar__no-drag">{actions}</div>}
       {api && (minimizable || maximizable || closable) && (
         <div className="ma-titlebar__captions ma-titlebar__no-drag" role="group" aria-label="Window">
           {minimizable && (
@@ -174,7 +174,10 @@ export function TitleBar({
               className="ma-titlebar__caption ma-titlebar__caption--close ma-icon"
               aria-label="Close"
               title="Close"
-              onClick={() => (onCloseRequest ? onCloseRequest() : void api.close())}
+              onClick={() => {
+                if (onCloseRequest) onCloseRequest();
+                else void api.close();
+              }}
             >
               {CLOSE}
             </button>

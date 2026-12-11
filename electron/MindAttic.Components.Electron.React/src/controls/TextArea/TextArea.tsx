@@ -44,7 +44,7 @@ export function TextArea({
     const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
     element.style.height = "auto";
     const max = maxRows ? maxRows * line + chrome : Infinity;
-    element.style.height = `${Math.min(element.scrollHeight, max)}px`;
+    element.style.height = `${String(Math.min(element.scrollHeight, max))}px`;
     element.style.overflowY = element.scrollHeight > max ? "auto" : "hidden";
   }, [autoGrow, maxRows, text]);
 

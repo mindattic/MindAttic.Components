@@ -29,7 +29,7 @@ export function Toggle({
 }: ToggleProps) {
   const field = useFormField({ ...rest, invalid });
   const [on, setOn] = useControllableState(checked, defaultChecked, onCheckedChange);
-  const label = children != null && <span className="ma-toggle__label">{children}</span>;
+  const label = children !== undefined && children !== null && <span className="ma-toggle__label">{children}</span>;
 
   return (
     <label

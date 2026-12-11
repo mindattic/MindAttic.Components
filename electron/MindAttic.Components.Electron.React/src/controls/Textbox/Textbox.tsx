@@ -56,8 +56,8 @@ export function Textbox({
 
   useEffect(() => {
     if (!revealed) return;
-    const timer = setTimeout(() => setRevealed(false), revealMs);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => { setRevealed(false); }, revealMs);
+    return () => { clearTimeout(timer); };
   }, [revealed, revealMs]);
 
   const clear = () => {
@@ -77,10 +77,10 @@ export function Textbox({
         fieldClassName,
       )}
       onBlur={(event: FocusEvent<HTMLDivElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRevealed(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setRevealed(false);
       }}
     >
-      {prefix != null && <span className="ma-field__affix">{prefix}</span>}
+      {prefix !== undefined && prefix !== null && <span className="ma-field__affix">{prefix}</span>}
       <input
         {...rest}
         {...field.inputProps}
@@ -117,12 +117,12 @@ export function Textbox({
           aria-controls={field.id}
           title={revealed ? "Hide" : "Show"}
           disabled={field.disabled}
-          onClick={() => setRevealed((shown) => !shown)}
+          onClick={() => { setRevealed((shown) => !shown); }}
         >
           {revealed ? GLYPH.hide : GLYPH.reveal}
         </button>
       )}
-      {suffix != null && <span className="ma-field__affix">{suffix}</span>}
+      {suffix !== undefined && suffix !== null && <span className="ma-field__affix">{suffix}</span>}
     </div>
   );
 }
