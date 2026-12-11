@@ -14,7 +14,7 @@ namespace MindAttic.Components.Wpf.WebShell;
 /// A frameless window whose whole client is a WebView2 page answered by <see cref="WebShellHost"/>, so a page built with
 /// @mindattic/webview2-shell draws its own title bar and window buttons as it does in an Electron frameless window. The
 /// native frame stays on the left, right and bottom edges (their resize borders, Aero Snap and the shadow; the top edge,
-/// which the page covers, does not resize); the page's
+/// which the page covers, resizes through a <see cref="TopResizeEdge"/> strip over it); the page's
 /// startDrag moves the window through the native caption, so snap, shake and dragging a maximized window down work as
 /// on any window, and a maximized window fills its monitor's work area.
 /// </summary>
@@ -26,6 +26,7 @@ public class WebShellWindow : Window, IWebShellWindow
     private readonly WebShellWindowState? _state;
     private readonly Dictionary<string, WebShellWindow> _opened = new(StringComparer.Ordinal);
     private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment>? _environment;
+    private TopResizeEdge? _topEdge;
     private bool _maximized;
     private string? _pendingLink;
 
@@ -76,6 +77,7 @@ public class WebShellWindow : Window, IWebShellWindow
         {
             Host?.Dispose();
             _view.Dispose();
+            _topEdge?.Dispose();
         };
     }
 
@@ -239,6 +241,7 @@ public class WebShellWindow : Window, IWebShellWindow
     private void DropCaption()
     {
         var handle = new WindowInteropHelper(this).Handle;
+        _topEdge = new TopResizeEdge(handle);
         HwndSource.FromHwnd(handle)?.AddHook(WindowProc);
         SetWindowPos(handle, 0, 0, 0, 0, 0, SwpFrameChanged | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate);
     }
@@ -247,6 +250,7 @@ public class WebShellWindow : Window, IWebShellWindow
     // frames stay native. A maximized window's top would hang above the work area by the frame, so it is kept back.
     private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
+        if (message == WmWindowPosChanged) _topEdge?.Follow();
         if (message != WmNcCalcSize || wParam == 0) return 0;
         var top = Marshal.PtrToStructure<Rect>(lParam).Top;
         DefWindowProc(hwnd, message, wParam, lParam);
@@ -280,6 +284,7 @@ public class WebShellWindow : Window, IWebShellWindow
     private const int WmNcLButtonDown = 0x00A1;
     private const int HtCaption = 2;
     private const int WmNcCalcSize = 0x0083;
+    private const int WmWindowPosChanged = 0x0047;
     private const int SmCySizeFrame = 33;
     private const int SmCxPaddedBorder = 92;
     private const uint SwpNoSize = 0x0001;
