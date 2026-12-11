@@ -6,7 +6,9 @@ export interface FuzzyMatch {
 
 function isWordStart(text: string, index: number): boolean {
   if (index === 0) return true;
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- index is a match position inside text and above 0.
   const before = text[index - 1]!;
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- index is a match position inside text.
   const here = text[index]!;
   return /[\s\-_./:\\]/.test(before) || (before === before.toLowerCase() && here !== here.toLowerCase());
 }
@@ -22,7 +24,7 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | undefined 
   const haystack = text.toLowerCase();
   const fits = (from: number, start: number): boolean => {
     for (let i = start; i < needle.length; i++) {
-      from = haystack.indexOf(needle[i]!, from);
+      from = haystack.indexOf(needle.charAt(i), from);
       if (from < 0) return false;
       from++;
     }
@@ -32,9 +34,10 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | undefined 
   const positions: number[] = [];
   let from = 0;
   for (let n = 0; n < needle.length; n++) {
-    const char = needle[n]!;
+    const char = needle.charAt(n);
     const first = haystack.indexOf(char, from);
     let found = first;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- n > 0, so positions already holds entry n - 1.
     if (!(n > 0 && first === positions[n - 1]! + 1)) {
       for (let i = first; i >= 0; i = haystack.indexOf(char, i + 1)) {
         if (isWordStart(text, i) && fits(i + 1, n + 1)) {
@@ -53,9 +56,10 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | undefined 
     const consecutive = index > 0 && positions[index - 1] === position - 1;
     score += 1 + (consecutive ? 5 : 0) + (isWordStart(text, position) ? 8 : 0);
     const last = ranges[ranges.length - 1];
-    if (last && last[1] === position) last[1] = position + 1;
+    if (last?.[1] === position) last[1] = position + 1;
     else ranges.push([position, position + 1]);
   });
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- the needle is not empty, so there is a first position.
   score -= positions[0]! * 0.5 + (text.length - needle.length) * 0.05;
   if (haystack.startsWith(needle)) score += 10;
   return { score, ranges };

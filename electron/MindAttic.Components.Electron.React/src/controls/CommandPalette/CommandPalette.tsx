@@ -3,7 +3,7 @@ import { cx } from "../../cx.js";
 import { listNavigation, optionId, type ListOption } from "../../primitives/Listbox.js";
 import { formatAccelerator } from "../Menu/Menu.js";
 import { Modal } from "../Modal/Modal.js";
-import { fuzzyMatch } from "./fuzzyMatch.js";
+import { fuzzyMatch, type FuzzyMatch } from "./fuzzyMatch.js";
 
 /** One entry of the palette. */
 export interface CommandPaletteItem {
@@ -83,9 +83,9 @@ export function paletteEntries(items: readonly CommandPaletteItem[], query: stri
   }
   return items
     .map((item, index) => ({ item, index, match: fuzzyMatch(query, item.title) }))
-    .filter((entry) => entry.match !== undefined)
-    .sort((a, b) => b.match!.score - a.match!.score || rank(a.item) - rank(b.item) || a.index - b.index)
-    .map(({ item, match }) => ({ item, ranges: match!.ranges }));
+    .filter((entry): entry is typeof entry & { match: FuzzyMatch } => entry.match !== undefined)
+    .sort((a, b) => b.match.score - a.match.score || rank(a.item) - rank(b.item) || a.index - b.index)
+    .map(({ item, match }) => ({ item, ranges: match.ranges }));
 }
 
 /**
@@ -111,6 +111,7 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each opening starts from an empty query and the first row; open is a prop, so this follows its change.
     setQuery("");
     setActive(0);
   }, [open]);
@@ -157,6 +158,7 @@ export function CommandPalette({
       id={optionId(listboxId, index)}
       role="option"
       aria-selected={index === current}
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must drop the attribute, not render aria-disabled="false".
       aria-disabled={item.disabled || undefined}
       className={cx(
         "ma-listbox__option",
@@ -165,7 +167,9 @@ export function CommandPalette({
         item.disabled && "ma-listbox__option--disabled",
       )}
       onPointerDown={(event) => { event.preventDefault(); }}
-      onPointerMove={() => !item.disabled && index !== current && setActive(index)}
+      onPointerMove={() => {
+        if (!item.disabled && index !== current) setActive(index);
+      }}
       onClick={() => { choose(index); }}
     >
       <span className="ma-listbox__icon ma-icon" aria-hidden="true">
@@ -185,13 +189,13 @@ export function CommandPalette({
 
   const blocks: ReactNode[] = [];
   for (let i = 0; i < entries.length; ) {
-    const heading = entries[i]!.heading;
+    const heading = entries[i]?.heading;
     const start = i;
-    while (i < entries.length && entries[i]!.heading === heading) i++;
+    while (i < entries.length && entries[i]?.heading === heading) i++;
     const rows = entries.slice(start, i).map((entry, offset) => renderOption(entry, start + offset));
     if (heading === undefined) blocks.push(...rows);
     else {
-      const headingId = `${listboxId}-group-${start}`;
+      const headingId = `${listboxId}-group-${String(start)}`;
       blocks.push(
         <li key={headingId} role="presentation" className="ma-listbox__group">
           <div id={headingId} className="ma-listbox__group-label" aria-hidden="true">

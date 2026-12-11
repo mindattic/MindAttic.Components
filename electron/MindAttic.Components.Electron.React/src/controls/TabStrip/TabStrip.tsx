@@ -84,6 +84,7 @@ export function reorderKeys(items: readonly TabItem[], movedKey: string, to: num
   free.splice(from, 1);
   free.splice(freeTo, 0, movedKey);
   let next = 0;
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- free holds one key per unlocked item, so it never runs out.
   return items.map((item) => (item.locked ? item.key : free[next++]!));
 }
 
@@ -205,6 +206,7 @@ export function TabStrip({
               role="tab"
               aria-selected={isSelected}
               aria-controls={controlsPanels ? ids.panel : undefined}
+              // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must drop the attribute, not render aria-disabled="false".
               aria-disabled={item.disabled || undefined}
               title={item.title}
               draggable={canReorder(item)}
@@ -219,8 +221,12 @@ export function TabStrip({
               )}
               style={item.accent ? { ["--ma-tab-accent" as string]: item.accent } : undefined}
               onKeyDown={(event) => { onTabKeyDown(event, item, index); }}
-              onClick={() => !item.disabled && setSelected(item.key)}
-              onMouseDown={(event) => event.button === 1 && item.closable && event.preventDefault()}
+              onClick={() => {
+                if (!item.disabled) setSelected(item.key);
+              }}
+              onMouseDown={(event) => {
+                if (event.button === 1 && item.closable) event.preventDefault();
+              }}
               onAuxClick={(event) => {
                 if (event.button !== 1) return;
                 event.preventDefault();
@@ -232,7 +238,9 @@ export function TabStrip({
                 setDragged(item.key);
               }}
               onDragOver={(event) => { onDragOver(event, item); }}
-              onDragLeave={() => drop?.key === item.key && setDrop(undefined)}
+              onDragLeave={() => {
+                if (drop?.key === item.key) setDrop(undefined);
+              }}
               onDrop={(event) => { onDrop(event, item, index); }}
               onDragEnd={() => {
                 setDragged(undefined);

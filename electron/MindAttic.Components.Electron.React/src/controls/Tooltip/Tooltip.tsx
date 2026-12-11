@@ -101,6 +101,7 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
 
   useLayoutEffect(() => {
     if (!shown) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a hidden tip forgets its place so the next showing measures again before it is seen.
       setPosition(undefined);
       return;
     }
@@ -123,6 +124,7 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
     };
     document.addEventListener("keydown", onKeyDown);
     return () => { document.removeEventListener("keydown", onKeyDown); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hide uses only a ref and a state setter, so any render's copy does the same.
   }, [shown]);
 
   const child = children.props;
@@ -131,8 +133,11 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
 
   return (
     <>
+      {/* eslint-disable-next-line react-hooks/refs -- mergeRefs only builds a ref callback; the refs are written when React attaches it, not read here. */}
       {cloneElement(children, {
+        // eslint-disable-next-line react-hooks/refs -- mergeRefs only builds a ref callback; the refs are written when React attaches it, not read here.
         ref: mergeRefs(anchor, child.ref),
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string must drop the attribute too.
         "aria-describedby": describedBy || undefined,
         onPointerEnter: (event) => {
           child.onPointerEnter?.(event);

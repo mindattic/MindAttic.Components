@@ -117,6 +117,7 @@ export function MenuPanel({ items, onCommand, onDismiss, onCloseLevel, onNavigat
       }
     }
     roving.focusItem(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the first focus is placed once, when the menu mounts; later prop changes must not move it.
   }, []);
 
   const activate = (item: MenuItem, index: number) => {
@@ -177,6 +178,7 @@ export function MenuPanel({ items, onCommand, onDismiss, onCloseLevel, onNavigat
 
   return (
     <div role="menu" aria-label={label} aria-orientation="vertical" className={cx("ma-menu", hasChecks && "ma-menu--checks")}>
+      {/* eslint-disable-next-line react-hooks/refs -- a submenu renders only once its item is open, after that item has mounted and stored its element. */}
       {shown.map((item, index) => {
         const type = menuItemType(item);
         if (type === "separator") return <div key={index} role="separator" className="ma-menu__separator" />;

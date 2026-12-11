@@ -74,6 +74,7 @@ export function ListView<T>({
   const scroller = useRef<HTMLDivElement | null>(null);
   const keys = useMemo(() => items.map(getKey), [items, getKey]);
   const options = useMemo<ListOption[]>(
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- keys is items mapped, so it has an entry for every i.
     () => items.map((item, i) => ({ value: keys[i]!, label: getLabel(item), disabled: isItemDisabled?.(item) === true })),
     [items, keys, getLabel, isItemDisabled],
   );
@@ -126,6 +127,7 @@ export function ListView<T>({
     }
     if (event.key === "Enter" && from >= 0 && !options[from]?.disabled) {
       event.preventDefault();
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- from is a row index at or above 0; T itself may include undefined, so no guard.
       onActivate?.(items[from]!);
       return;
     }
@@ -139,8 +141,8 @@ export function ListView<T>({
   };
 
   const onRowClick = (event: MouseEvent<HTMLElement>, index: number) => {
-    if (options[index]?.disabled) return;
-    const key = keys[index]!;
+    const key = keys[index];
+    if (key === undefined || options[index]?.disabled) return;
     setActiveKey(key);
     const multiple = selectionMode === "multiple";
     selection.select(key, { toggle: multiple && (event.ctrlKey || event.metaKey), range: multiple && event.shiftKey });
@@ -168,12 +170,15 @@ export function ListView<T>({
       ) : (
         <div className="ma-listview__content" style={{ height: virtual.totalHeight }}>
           {virtual.rows.map(({ index, start, size }) => {
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- virtual rows are inside items; T itself may include undefined, so no guard.
             const item = items[index]!;
-            const key = keys[index]!;
+            const key = keys[index];
+            const option = options[index];
+            if (key === undefined || option === undefined) return null;
             const state: ListRowState = {
               selected: selection.isSelected(key),
               active: index === activeIndex,
-              disabled: options[index]!.disabled === true,
+              disabled: option.disabled === true,
             };
             const target = drag.dropTarget?.key === key ? drag.dropTarget.position : undefined;
             return (
@@ -195,12 +200,14 @@ export function ListView<T>({
                   drag.dragging?.includes(key) && "ma-listview__row--dragging",
                   target && `ma-drop-${target}`,
                 )}
-                style={{ transform: `translateY(${start}px)`, height: measureRows ? undefined : size }}
-                onPointerDown={(event) => event.shiftKey && event.preventDefault()}
+                style={{ transform: `translateY(${String(start)}px)`, height: measureRows ? undefined : size }}
+                onPointerDown={(event) => {
+                  if (event.shiftKey) event.preventDefault();
+                }}
                 onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !state.disabled && onActivate?.(item)}
               >
-                {renderItem ? renderItem(item, state) : <span className="ma-listview__label">{options[index]!.label}</span>}
+                {renderItem ? renderItem(item, state) : <span className="ma-listview__label">{option.label}</span>}
               </div>
             );
           })}

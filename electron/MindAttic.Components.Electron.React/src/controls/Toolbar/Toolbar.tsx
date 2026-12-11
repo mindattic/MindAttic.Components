@@ -90,7 +90,11 @@ export function Toolbar({ items, orientation = "horizontal", overflow = true, ov
       }
       const available = room - (more.current ? size(more.current) : 32);
       let count = 0;
-      while (count < items.length && elements.current[count] && end(elements.current[count]!) <= available) count++;
+      while (count < items.length) {
+        const element = elements.current[count];
+        if (!element || end(element) > available) break;
+        count++;
+      }
       while (count > 0 && items[count - 1]?.type === "separator") count--;
       setFit(count);
     };
@@ -108,7 +112,10 @@ export function Toolbar({ items, orientation = "horizontal", overflow = true, ov
   const roving = useRovingFocus({
     count,
     orientation,
-    isDisabled: (index) => index < shown.length && (shown[index]!.type === "separator" || shown[index]!.disabled === true),
+    isDisabled: (index) => {
+      const item = shown[index];
+      return item !== undefined && (item.type === "separator" || item.disabled === true);
+    },
   });
 
   return (

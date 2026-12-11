@@ -122,6 +122,7 @@ export function treeFromPaths<T = string>(items: readonly T[], pathOf: (item: T)
       if (!next) draft.groups.set(part, (next = { groups: new Map(), leaves: [] }));
       draft = next;
     }
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- split always returns at least one part.
     draft.leaves.push({ key: path, label: parts.at(-1)!, data: item });
   }
   const build = (draft: Draft, prefix: string): TreeNode<T>[] => [
@@ -204,6 +205,7 @@ export function TreeView<T>({
   const activeIndex = activeKey === undefined ? -1 : rows.findIndex(({ node }) => node.key === activeKey);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- an active key whose row is gone (collapsed or removed) is dropped once, after the rows change.
     if (activeKey !== undefined && activeIndex < 0) setActiveKey(undefined);
   }, [activeKey, activeIndex]);
 
@@ -334,8 +336,8 @@ export function TreeView<T>({
   };
 
   const onRowClick = (event: MouseEvent<HTMLElement>, index: number) => {
-    const node = rows[index]!.node;
-    if (node.divider || node.disabled) return;
+    const node = rows[index]?.node;
+    if (!node || node.divider || node.disabled) return;
     setActiveKey(node.key);
     if (isGroup(node) && !selectable(node)) setGroupExpanded(node.key, !expanded.has(node.key));
     else {
@@ -366,9 +368,10 @@ export function TreeView<T>({
       ) : (
         <div className="ma-treeview__content" style={{ height: virtual.totalHeight }}>
           {virtual.rows.map(({ index, start, size }) => {
-            const row = rows[index]!;
+            const row = rows[index];
+            if (!row) return null;
             const { node } = row;
-            const position = { transform: `translateY(${start}px)`, height: size };
+            const position = { transform: `translateY(${String(start)}px)`, height: size };
             if (node.divider) {
               return <div key={node.key} role="none" className="ma-treeview__divider" style={position} />;
             }
@@ -394,6 +397,7 @@ export function TreeView<T>({
                 aria-expanded={group ? state.expanded : undefined}
                 aria-selected={selectable(node) ? state.selected : undefined}
                 aria-checked={checkboxes ? state.checked : undefined}
+                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must drop the attribute, not render aria-disabled="false".
                 aria-disabled={node.disabled || undefined}
                 className={cx(
                   "ma-treeview__row",
@@ -404,8 +408,10 @@ export function TreeView<T>({
                   drag.dragging?.includes(node.key) && "ma-treeview__row--dragging",
                   target && `ma-drop-${target}`,
                 )}
-                style={{ ...position, paddingLeft: `calc(var(--ma-space-2) + ${(row.level - 1) * indent}px)` }}
-                onPointerDown={(event) => event.shiftKey && event.preventDefault()}
+                style={{ ...position, paddingLeft: `calc(var(--ma-space-2) + ${String((row.level - 1) * indent)}px)` }}
+                onPointerDown={(event) => {
+                  if (event.shiftKey) event.preventDefault();
+                }}
                 onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !group && !node.disabled && onActivate?.(node)}
               >
