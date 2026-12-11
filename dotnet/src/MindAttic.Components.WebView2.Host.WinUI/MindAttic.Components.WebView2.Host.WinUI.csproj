@@ -12,7 +12,7 @@
     <AssemblyName>MindAttic.Components.WebView2.Host.WinUI</AssemblyName>
     <PackageId>MindAttic.Components.WebView2.Host.WinUI</PackageId>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <DefineConstants>$(DefineConstants);WEBVIEW2_WINRT</DefineConstants>
     <!-- Microsoft.Web.WebView2's targets reference its C#/WinRT projection instead of the Win32 Core assembly. -->
     <WebView2EnableCsWinRTProjection>true</WebView2EnableCsWinRTProjection>
