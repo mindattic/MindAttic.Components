@@ -193,6 +193,25 @@ webview has one connection per host name, opening again replaces it, and a webvi
 page loads again or its window is destroyed. `tauriBridgeFor(backend)` is the same relay as the `MindatticBridgeApi`
 that Electron's `window.mindattic.bridgeFor` answers, for ipcTransport. `mindattic:default` grants the four commands.
 
+## Named streams
+
+`Options::stream(Stream::new(name, path))` names a socket the page opens with `window.mindattic.openStream(name, params)`,
+as Electron Main's `createApp({ streams })`: `.backend(name)` picks a backend or endpoint (the first backend unless set),
+`.max_message_bytes(n)` the largest message the page may send (4 MiB unless set; a larger one closes the stream with
+1009), and `.first_frame(|token, params| ...)` makes the first frame, a `StreamFrame::Text` or `Binary`, from the host's
+token and the page's params (an `Err` refuses the open with its text; none is sent unless set). A name is lower-case
+letters, digits and dashes and a path starts with `/`; `Stream::new` panics otherwise, as createApp throws. The plugin
+commands are `stream_open({ name, params, onEvent })`, `stream_send({ id, text })`, `stream_input` (the request's raw
+body, with the stream's id in its `stream-id` header), `stream_close({ id })` and `stream_ack({ id, count })`. A name the
+app does not have is refused. Rust opens the socket within 5 seconds, sends the first frame, then relays messages both
+ways unchanged: output reaches the page as raw bytes, binary messages already waiting joined up to 256 KiB, a text
+message as `{ text }` and the end as `{ closed: [code, reason] }`. The page acknowledges every 256 KiB, and past 4 MiB
+unacknowledged the relay stops reading the socket. The token, port and URL never reach the page, and neither the token
+nor a message is logged. A webview's streams end when its page loads again or its window is destroyed.
+`@mindattic/tauri-shell`'s `tauriOpenStream(name, params?)` is the page's side; `installMindattic()` sets
+`window.mindattic.openStream` to it and `bridgeFor` to `tauriBridgeFor`, keeping any other member. `mindattic:default`
+grants the five commands.
+
 ## Sample
 
 ```powershell
@@ -203,7 +222,7 @@ npm run app:build
 
 `MindAttic.Components.Tauri.Sample` is the kit's own app. Its Rust side is `builder(Options::default())` with the Electron Host sample
 (`dotnet\samples\MindAttic.Components.Electron.Host.Sample`, built in Debug or Release) as its backend and nothing
-else, its page's Bridge is `createBridge({ transport: tauriTransport() })` to that backend, its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
+else, its page's Bridge is `createBridge({ transport: tauriTransport() })` to that backend, it names no stream (`installMindattic()` is called, so `openStream` refuses every name), its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
 mounts the Electron kit's Shell on `await tauriShell()` with one page: the shell's kind, app info, versions and
 capability flags, and a button per `ShellApi` member that tries it (disabled when the shell lacks the member). A kit
 task adds its capability to the crate and the page package and sees it here.

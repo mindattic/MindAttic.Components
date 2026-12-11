@@ -5,6 +5,7 @@ use tauri::{AppHandle, State, Wry};
 
 use crate::backend::Backend;
 use crate::endpoint::Endpoint;
+use crate::streams::Stream;
 
 /// What an app gives `builder`. Each kit module adds its own fields; `Options::default()` leaves every one at its default.
 #[derive(Debug, Clone)]
@@ -20,13 +21,15 @@ pub struct Options {
     pub backends: Vec<Backend>,
     /// Hosts found or started per connect rather than kept, which a relay opens by name as it does a backend. Default: none.
     pub endpoints: Vec<Endpoint>,
+    /// Sockets the page opens by name with `window.mindattic.openStream(name, params)`, as Electron Main's `streams`. Default: none.
+    pub streams: Vec<Stream>,
     /// The page may open an app route in a window of its own (window_open, ShellApi.openWindow). Default: off.
     pub secondary_windows: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { name: None, single_instance: true, window_state: true, backends: Vec::new(), endpoints: Vec::new(), secondary_windows: false }
+        Self { name: None, single_instance: true, window_state: true, backends: Vec::new(), endpoints: Vec::new(), streams: Vec::new(), secondary_windows: false }
     }
 }
 
@@ -60,6 +63,12 @@ impl Options {
     /// Adds a host found or started per connect, opened by its backend's name.
     pub fn endpoint(mut self, endpoint: Endpoint) -> Self {
         self.endpoints.push(endpoint);
+        self
+    }
+
+    /// Adds a stream the page may open by its name.
+    pub fn stream(mut self, stream: Stream) -> Self {
+        self.streams.push(stream);
         self
     }
 }

@@ -15,6 +15,7 @@ mod notifications;
 mod options;
 mod relay;
 mod single_instance;
+mod streams;
 mod window;
 mod window_state;
 mod zoom;
@@ -28,6 +29,7 @@ pub use notifications::{NotificationClosed, NOTIFICATION_CLOSED_EVENT};
 pub use options::{AppInfo, Options};
 pub use relay::Relays;
 pub use single_instance::{SecondInstance, SECOND_INSTANCE_EVENT};
+pub use streams::{FirstFrame, Stream, StreamFrame, Streams};
 pub use window::{MAXIMIZED_CHANGED_EVENT, SECONDARY_WINDOW_PREFIX};
 
 /// The plugin's name: the page invokes `plugin:mindattic|<command>`.
@@ -56,6 +58,11 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             relay::bridge_send,
             relay::bridge_close,
             relay::bridge_ack,
+            streams::stream_open,
+            streams::stream_send,
+            streams::stream_input,
+            streams::stream_close,
+            streams::stream_ack,
         ])
         .on_navigation(|webview, url| links::is_app_url(url, webview.config().build.dev_url.as_ref()))
         .on_window_ready(|window| {
@@ -92,6 +99,7 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
             }
             app.manage(zoom::Zooms::default());
             app.manage(relay::Relays::default());
+            app.manage(streams::Streams::default());
             app.manage(options);
             Ok(())
         })
@@ -102,6 +110,9 @@ pub fn plugin(options: Options) -> TauriPlugin<Wry> {
 fn drop_for(app: &AppHandle<Wry>, label: &str) {
     if let Some(relays) = app.try_state::<relay::Relays>() {
         relays.drop_for(label);
+    }
+    if let Some(streams) = app.try_state::<streams::Streams>() {
+        streams.drop_for(label);
     }
 }
 
