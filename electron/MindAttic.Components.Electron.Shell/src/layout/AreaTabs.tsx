@@ -22,6 +22,7 @@ export function AreaTabs({ label = "Areas" }: AreaTabsProps) {
         key: area.id,
         label: area.title,
         icon: area.icon,
+        badge: area.badge,
         title: area.accelerator ? `${area.title} (${formatAccelerator(area.accelerator)})` : area.title,
       }))}
       selectedKey={current?.id}

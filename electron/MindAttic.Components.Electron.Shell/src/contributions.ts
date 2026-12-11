@@ -93,6 +93,11 @@ export interface PanelContribution extends Contribution {
 export interface AreaContribution extends Contribution {
   readonly title: string;
   readonly icon?: ReactNode;
+  /**
+   * Content in the area's tab (TabStrip's badge), e.g. a count or a health dot; unlike the icon it is read by screen
+   * readers, so give it an accessible name (a Badge label). Shown in the tab only, not where the icon also shows.
+   */
+  readonly badge?: ReactNode;
   /** Switches to the area, e.g. "CmdOrCtrl+1"; the "Go to <title>" command carries it. */
   readonly accelerator?: string;
   /** The route prefix of its pages, e.g. "/code". Default "/" + id. */
