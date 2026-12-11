@@ -11,9 +11,9 @@ export function diff(before: unknown, after: unknown, pointer = ''): JsonPatchOp
   if (Array.isArray(before) && Array.isArray(after)) {
     const ops: JsonPatchOp[] = [];
     const common = Math.min(before.length, after.length);
-    for (let i = 0; i < common; i++) ops.push(...diff(before[i], after[i], `${pointer}/${i}`));
-    for (let i = before.length - 1; i >= after.length; i--) ops.push({ op: 'remove', path: `${pointer}/${i}` });
-    for (let i = before.length; i < after.length; i++) ops.push({ op: 'add', path: `${pointer}/${i}`, value: after[i] });
+    for (let i = 0; i < common; i++) ops.push(...diff(before[i], after[i], `${pointer}/${String(i)}`));
+    for (let i = before.length - 1; i >= after.length; i--) ops.push({ op: 'remove', path: `${pointer}/${String(i)}` });
+    for (let i = before.length; i < after.length; i++) ops.push({ op: 'add', path: `${pointer}/${String(i)}`, value: after[i] });
     return ops;
   }
   if (isPlainObject(before) && isPlainObject(after)) {

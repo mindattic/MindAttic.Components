@@ -49,14 +49,14 @@ export function createTypedClient<const C extends ContractSpec>(contract: C, opt
   return {
     contract,
     methods,
-    call: (method, params, callOptions) => call(method, params as object, callOptions) as Promise<never>,
+    call: (method, params, callOptions) => call(method, params, callOptions) as Promise<never>,
     state: (path, listener) => {
       if (!options.mirror) throw new Error('createTypedClient needs a mirror to subscribe to state.');
       return options.mirror.subscribe(path, listener);
     },
     on: (name, listener) => {
       if (!options.events) throw new Error('createTypedClient needs BridgeEvents to listen to events.');
-      return options.events.on(name, (payload) => listener(payload as never));
+      return options.events.on(name, (payload) => { listener(payload as never); });
     },
   };
 }

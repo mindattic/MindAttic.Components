@@ -47,7 +47,7 @@ export class BridgeConnection {
     this.client = client;
     this.#options = options;
     this.#backoff = { ...DEFAULT_BACKOFF, ...options.backoff };
-    client.onClose((code, reason) => this.#onClose(code, reason));
+    client.onClose((code, reason) => { this.#onClose(code, reason); });
   }
 
   /** Connects; a failure that is not fatal enters the reconnect loop. Resolves once the first attempt settles. */
@@ -97,8 +97,8 @@ export class BridgeConnection {
         if (status.state === 'open') finish();
         else if (status.state === 'down') finish(new BridgeError('notConnected', `${method} cannot run: the connection is down.`, { method, cause: status.error }));
       };
-      const onAbort = () => finish(new BridgeError('cancelled', `${method} was cancelled.`, { method, cause: signal?.reason }));
-      const timer = setTimeout(() => finish(new BridgeError('timeout', `${method} got no connection within ${timeoutMs} ms.`, { method, data: { timeoutMs } })), timeoutMs);
+      const onAbort = () => { finish(new BridgeError('cancelled', `${method} was cancelled.`, { method, cause: signal?.reason })); };
+      const timer = setTimeout(() => { finish(new BridgeError('timeout', `${method} got no connection within ${String(timeoutMs)} ms.`, { method, data: { timeoutMs } })); }, timeoutMs);
       const stop = this.status.subscribe(check);
       if (signal?.aborted) onAbort();
       else {
@@ -141,7 +141,7 @@ export class BridgeConnection {
       return;
     }
     const missing = mirror.paths.filter((path) => !(path in params.paths));
-    this.client.call('state.resume', params).catch(() => mirror.resubscribeAll());
+    this.client.call('state.resume', params).catch(() => { mirror.resubscribeAll(); });
     if (missing.length > 0) this.client.call('state.subscribe', { paths: missing }).catch(() => undefined);
   }
 

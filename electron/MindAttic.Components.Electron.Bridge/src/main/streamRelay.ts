@@ -19,7 +19,7 @@ export interface StreamClosed {
 
 /** Whether `value` is the closed message Main sends last on a stream's port. */
 export function isStreamClosed(value: unknown): value is StreamClosed {
-  return typeof value === 'object' && value !== null && (value as Record<string, unknown>)['type'] === 'closed';
+  return typeof value === 'object' && value !== null && (value as Record<string, unknown>).type === 'closed';
 }
 
 /** A socket message: text, or binary bytes. */
@@ -66,7 +66,7 @@ export interface StreamRelay {
  */
 export function attachStreamRelay(options: StreamRelayOptions): StreamRelay {
   const router = routerFor(options.ipcMain);
-  const relay = new Relay(options, () => router.remove(relay));
+  const relay = new Relay(options, () => { router.remove(relay); });
   router.add(relay);
   return relay;
 }
@@ -83,8 +83,8 @@ class Relay implements StreamRelay {
     this.webContents = options.webContents;
     this.#options = options;
     this.#onDispose = onDispose;
-    const onDestroyed = () => this.dispose();
-    const onNavigate = () => this.#closeAll('renderer navigated');
+    const onDestroyed = () => { this.dispose(); };
+    const onNavigate = () => { this.#closeAll('renderer navigated'); };
     this.webContents.once('destroyed', onDestroyed);
     this.webContents.on('did-navigate', onNavigate);
     this.webContents.on('render-process-gone', onNavigate);
@@ -102,7 +102,8 @@ class Relay implements StreamRelay {
   open(event: IpcMainInvokeEvent, name: unknown, requestId: unknown, params: unknown): true {
     if (typeof name !== 'string' || !Object.hasOwn(this.#options.streams, name)) throw new Error('This window has no stream by that name.');
     if (typeof requestId !== 'number' || !Number.isSafeInteger(requestId)) throw new Error('A stream request needs a numeric requestId.');
-    const target = this.#options.streams[name]!;
+    const target = this.#options.streams[name];
+    if (!target) throw new Error('This window has no stream by that name.');
     const url = target.url();
     const token = target.token?.();
     const down = url === undefined || (target.token !== undefined && token === undefined);
@@ -163,8 +164,8 @@ class Relay implements StreamRelay {
       if (typeof data === 'string') port.postMessage(data);
       else if (data instanceof ArrayBuffer) port.postMessage(new Uint8Array(data));
     });
-    socket.addEventListener('close', ({ code, reason }: CloseEvent) => finish(code, reason));
-    socket.addEventListener('error', () => closeSocket(CloseCode.normal, 'socket error'));
+    socket.addEventListener('close', ({ code, reason }: CloseEvent) => { finish(code, reason); });
+    socket.addEventListener('error', () => { closeSocket(CloseCode.normal, 'socket error'); });
 
     port.on('message', ({ data }: { data: unknown }) => {
       const input = pageData(data);
@@ -222,10 +223,10 @@ class Router {
   /** The sender's relay, only when the request comes from that window's main frame and passes the relay's check. */
   #relayFor(event: IpcMainInvokeEvent): Relay | undefined {
     const relay = this.#relays.get(event.sender.id);
-    if (!relay || relay.webContents !== event.sender) return undefined;
+    if (relay?.webContents !== event.sender) return undefined;
     const frame = event.senderFrame;
     const main = event.sender.mainFrame;
-    if (!frame || frame.processId !== main.processId || frame.routingId !== main.routingId) return undefined;
+    if (frame?.processId !== main.processId || frame.routingId !== main.routingId) return undefined;
     return relay.allows(event) ? relay : undefined;
   }
 }

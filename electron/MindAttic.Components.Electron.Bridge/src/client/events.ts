@@ -23,9 +23,9 @@ export class BridgeEvents {
   on<T = Record<string, unknown>>(name: string, listener: EventListener<T>): () => void {
     let set = this.#listeners.get(name);
     if (!set) this.#listeners.set(name, (set = new Set()));
-    set.add(listener as EventListener<never>);
+    set.add(listener);
     return () => {
-      set.delete(listener as EventListener<never>);
+      set.delete(listener);
       if (set.size === 0) this.#listeners.delete(name);
     };
   }

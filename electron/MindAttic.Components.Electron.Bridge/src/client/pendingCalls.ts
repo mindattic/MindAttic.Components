@@ -33,9 +33,9 @@ export class PendingCalls {
         onGiveUp(id);
         reject(error);
       };
-      const onAbort = () => giveUp(new BridgeError('cancelled', `${method} was cancelled.`, { method, cause: signal?.reason }));
+      const onAbort = () => { giveUp(new BridgeError('cancelled', `${method} was cancelled.`, { method, cause: signal?.reason })); };
       const timer = setTimeout(
-        () => giveUp(new BridgeError('timeout', `${method} got no answer within ${timeoutMs} ms.`, { method, data: { timeoutMs } })),
+        () => { giveUp(new BridgeError('timeout', `${method} got no answer within ${String(timeoutMs)} ms.`, { method, data: { timeoutMs } })); },
         timeoutMs,
       );
       signal?.addEventListener('abort', onAbort, { once: true });

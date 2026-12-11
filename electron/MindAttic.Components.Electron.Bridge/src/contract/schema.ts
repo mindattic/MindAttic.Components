@@ -1,5 +1,5 @@
 /** A JSON Schema (draft 2020-12) document, as plain data. */
-export type JsonSchema = { readonly [key: string]: unknown };
+export type JsonSchema = Readonly<Record<string, unknown>>;
 
 export type SchemaKind = 'string' | 'number' | 'integer' | 'boolean' | 'literal' | 'enum' | 'array' | 'object' | 'optional' | 'nullable' | 'record';
 
@@ -20,7 +20,7 @@ export interface Schema<T = unknown, K extends SchemaKind = SchemaKind> {
 export type Infer<S> = S extends Schema<infer T> ? T : never;
 
 export type Literal = string | number | boolean;
-export type Shape = { readonly [key: string]: Schema };
+export type Shape = Readonly<Record<string, Schema>>;
 
 export interface LiteralSchema<V extends Literal> extends Schema<V, 'literal'> {
   readonly value: V;
@@ -85,11 +85,11 @@ function jsonSchemaOf(node: SchemaNode): JsonSchema {
     case 'array':
       return { type: 'array', items: toJsonSchema(node.items) };
     case 'object': {
-      const keys = Object.keys(node.shape);
-      const required = keys.filter((key) => asNode(node.shape[key]!).kind !== 'optional');
+      const entries = Object.entries(node.shape);
+      const required = entries.filter(([, child]) => asNode(child).kind !== 'optional').map(([key]) => key);
       return {
         type: 'object',
-        properties: Object.fromEntries(keys.map((key) => [key, toJsonSchema(node.shape[key]!)])),
+        properties: Object.fromEntries(entries.map(([key, child]) => [key, toJsonSchema(child)])),
         required,
         additionalProperties: false,
       };

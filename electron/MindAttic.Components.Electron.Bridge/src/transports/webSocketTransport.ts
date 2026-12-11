@@ -66,7 +66,7 @@ export function webSocketTransport(url: string | (() => string), options: WebSoc
             closeListeners.add(listener);
             return () => closeListeners.delete(listener);
           },
-          close: (code, reason) => socket.close(code, reason),
+          close: (code, reason) => { socket.close(code, reason); },
         });
       });
     });
@@ -105,7 +105,7 @@ export function browserSessionToken(options: BrowserSessionTokenOptions = {}): (
     if (response.status === 401 || response.status === 403) {
       throw new BridgeError('unauthorized', 'The page is not signed in to its host.', { data: { status: response.status } });
     }
-    if (!response.ok) throw new BridgeError('hostUnavailable', `The session token request failed with ${response.status}.`, { data: { status: response.status } });
+    if (!response.ok) throw new BridgeError('hostUnavailable', `The session token request failed with ${String(response.status)}.`, { data: { status: response.status } });
     const body = (await response.json()) as Partial<SessionTokenResponse>;
     if (typeof body.token !== 'string' || body.token === '') throw new BridgeError('hostUnavailable', 'The session token answer had no token.');
     return body.token;

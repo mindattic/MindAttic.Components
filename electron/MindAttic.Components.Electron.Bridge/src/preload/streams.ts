@@ -29,6 +29,7 @@ export function createOpenStream(ipc: IpcRenderer): (name: string, params?: unkn
     if (!listening) {
       listening = true;
       ipc.on(IpcChannel.streamPort, (event, message: { requestId?: unknown }) => {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the message comes over IPC untyped
         const resolve = typeof message?.requestId === 'number' ? waiting.get(message.requestId) : undefined;
         const port = event.ports[0];
         if (!resolve || !port) return;
@@ -36,12 +37,14 @@ export function createOpenStream(ipc: IpcRenderer): (name: string, params?: unkn
         resolve(port);
       });
     }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- the page can pass anything at run time
     const streamName = String(name);
     const requestId = nextId++;
     return new Promise<MindatticStream>((resolve, reject) => {
-      waiting.set(requestId, (port) => resolve(wrapPort(streamName, port)));
+      waiting.set(requestId, (port) => { resolve(wrapPort(streamName, port)); });
       (ipc.invoke(IpcChannel.streamOpen, streamName, requestId, params) as Promise<unknown>).catch((error: unknown) => {
         waiting.delete(requestId);
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes the IPC failure through as it came
         reject(error);
       });
     });
@@ -63,7 +66,7 @@ function wrapPort(name: string, port: MessagePort): MindatticStream {
   };
   port.onmessage = ({ data }: MessageEvent) => {
     if (closed) return;
-    if (typeof data === 'object' && data !== null && (data as Record<string, unknown>)['type'] === 'closed') {
+    if (typeof data === 'object' && data !== null && (data as Record<string, unknown>).type === 'closed') {
       const { code, reason } = data as { code?: unknown; reason?: unknown };
       finish(typeof code === 'number' ? code : 1000, typeof reason === 'string' ? reason : '');
       return;
@@ -81,7 +84,7 @@ function wrapPort(name: string, port: MessagePort): MindatticStream {
       if (typeof data === 'string' || data instanceof Uint8Array) port.postMessage(data);
       else if (data instanceof ArrayBuffer) port.postMessage(new Uint8Array(data));
     },
-    close: () => finish(1000, 'closed'),
+    close: () => { finish(1000, 'closed'); },
     onMessage: (listener) => {
       messageListeners.add(listener);
       for (const data of held.splice(0)) listener(data);

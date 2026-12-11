@@ -82,7 +82,7 @@ export class BridgeClient {
     try {
       const hello = await this.#sendHello(transport);
       if (hello.protocolVersion !== PROTOCOL_VERSION) {
-        throw new BridgeError('protocolMismatch', `The host answered protocol ${hello.protocolVersion}; this client speaks ${PROTOCOL_VERSION}.`, {
+        throw new BridgeError('protocolMismatch', `The host answered protocol ${String(hello.protocolVersion)}; this client speaks ${String(PROTOCOL_VERSION)}.`, {
           method: 'session.hello',
           data: { protocolVersion: hello.protocolVersion, minProtocolVersion: hello.minProtocolVersion },
         });
@@ -135,7 +135,7 @@ export class BridgeClient {
     const promise = this.#pending.track<R>(id, method, {
       timeoutMs: options.timeoutMs ?? this.#options.defaultTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
       signal: options.signal,
-      onGiveUp: (givenUp) => this.#cancel(givenUp),
+      onGiveUp: (givenUp) => { this.#cancel(givenUp); },
     });
     transport.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
     return promise;
@@ -175,8 +175,8 @@ export class BridgeClient {
 
   #attach(transport: Transport): void {
     this.#transport = transport;
-    const stopMessages = transport.onMessage((text) => this.#receive(text));
-    const stopClose = transport.onClose((code, reason) => this.#detach(transport, code, reason));
+    const stopMessages = transport.onMessage((text) => { this.#receive(text); });
+    const stopClose = transport.onClose((code, reason) => { this.#detach(transport, code, reason); });
     this.#stopListening = () => {
       stopMessages();
       stopClose();

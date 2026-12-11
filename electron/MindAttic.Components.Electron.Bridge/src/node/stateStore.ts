@@ -37,6 +37,7 @@ export class StateStore {
     return this.#entries.has(path);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the value's type
   get<T = unknown>(path: string): T | undefined {
     return this.#entries.get(path)?.value as T | undefined;
   }

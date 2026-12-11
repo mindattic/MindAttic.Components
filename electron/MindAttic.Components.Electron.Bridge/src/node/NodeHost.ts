@@ -29,6 +29,7 @@ export interface NodeHost {
   mapMethod<P = Record<string, unknown>, R = unknown>(name: string, handler: MethodHandler<P, R>): void;
   setState(path: string, value: unknown): void;
   updateState<T>(path: string, change: (current: T | undefined) => T): void;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public API: callers name the value's type
   getState<T = unknown>(path: string): T | undefined;
   /** Sends `event.<name>` to every session with `events` effective. */
   emit(name: string, payload?: Record<string, unknown>): void;
@@ -73,6 +74,7 @@ class InProcessHost implements NodeHost {
     this.#state.update(path, change);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public API: callers name the value's type
   getState<T = unknown>(path: string): T | undefined {
     return this.#state.get<T>(path);
   }
@@ -82,6 +84,7 @@ class InProcessHost implements NodeHost {
   }
 
   endpoint(): TransportFactory {
+    // eslint-disable-next-line @typescript-eslint/require-await -- async so a shut-down host or a throwing accept rejects instead of throwing
     return async () => {
       if (this.#stopped) throw new BridgeError('connectionClosed', `${this.#options.name} has shut down.`);
       const [client, server] = transportPair();
@@ -140,14 +143,14 @@ class Session {
     this.#transport = transport;
     this.#id = id;
     this.#token = token;
-    transport.onMessage((text) => this.#receive(text));
+    transport.onMessage((text) => { this.#receive(text); });
     transport.onClose(() => {
       clearTimeout(this.#helloTimer);
       for (const controller of this.#calls.values()) controller.abort();
       this.#calls.clear();
       onClosed();
     });
-    this.#helloTimer = setTimeout(() => this.close(CloseCode.helloTimeout, 'hello timeout'), host.options.helloTimeoutMs ?? 10_000);
+    this.#helloTimer = setTimeout(() => { this.close(CloseCode.helloTimeout, 'hello timeout'); }, host.options.helloTimeoutMs ?? 10_000);
   }
 
   close(code: number, reason: string): void {
@@ -182,15 +185,15 @@ class Session {
       this.#error(null, RpcErrorCode.invalidRequest, 'Batches are not supported.');
       return;
     }
-    if (!isObject(message) || message['jsonrpc'] !== '2.0' || typeof message['method'] !== 'string') {
+    if (!isObject(message) || message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
       this.#error(null, RpcErrorCode.invalidRequest, 'Invalid request.');
       return;
     }
-    const method = message['method'];
-    const params = isObject(message['params']) ? message['params'] : {};
-    const id = message['id'];
+    const method = message.method;
+    const params = isObject(message.params) ? message.params : {};
+    const id = message.id;
     if (id === undefined) {
-      if (method === CANCEL_METHOD && this.#capabilities.has('cancel') && typeof params['id'] === 'number') this.#calls.get(params['id'])?.abort();
+      if (method === CANCEL_METHOD && this.#capabilities.has('cancel') && typeof params.id === 'number') this.#calls.get(params.id)?.abort();
       return;
     }
     if (typeof id !== 'number' || !Number.isInteger(id)) {
@@ -201,26 +204,26 @@ class Session {
   }
 
   #hello(message: unknown): void {
-    const params = isObject(message) && message['method'] === 'session.hello' && isObject(message['params']) ? message['params'] : undefined;
-    const id = isObject(message) ? message['id'] : undefined;
-    if (!params || typeof id !== 'number' || typeof params['protocolVersion'] !== 'number' || !Array.isArray(params['capabilities'])) {
+    const params = isObject(message) && message.method === 'session.hello' && isObject(message.params) ? message.params : undefined;
+    const id = isObject(message) ? message.id : undefined;
+    if (!params || typeof id !== 'number' || typeof params.protocolVersion !== 'number' || !Array.isArray(params.capabilities)) {
       this.close(CloseCode.badHello, 'expected session.hello');
       return;
     }
     const expected = this.#token;
-    if (expected !== undefined && !(typeof params['token'] === 'string' && constantTimeEqual(params['token'], expected))) {
+    if (expected !== undefined && !(typeof params.token === 'string' && constantTimeEqual(params.token, expected))) {
       this.close(CloseCode.unauthorized, 'unauthorized');
       return;
     }
-    if (!isVersionInRange(params['protocolVersion'], MIN_PROTOCOL_VERSION, PROTOCOL_VERSION)) {
+    if (!isVersionInRange(params.protocolVersion, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION)) {
       this.close(CloseCode.protocolMismatch, JSON.stringify({ protocolVersion: PROTOCOL_VERSION, minProtocolVersion: MIN_PROTOCOL_VERSION }));
       return;
     }
     clearTimeout(this.#helloTimer);
     const offered = this.#host.options.capabilities ?? CAPABILITIES;
-    this.#capabilities = effectiveCapabilities(params['capabilities'].filter((name): name is string => typeof name === 'string'), offered);
+    this.#capabilities = effectiveCapabilities(params.capabilities.filter((name): name is string => typeof name === 'string'), offered);
     this.#result(id, {
-      protocolVersion: params['protocolVersion'],
+      protocolVersion: params.protocolVersion,
       minProtocolVersion: MIN_PROTOCOL_VERSION,
       host: this.#host.options.name,
       hostVersion: this.#host.version,
@@ -235,22 +238,22 @@ class Session {
     const has = (capability: Capability) => this.#capabilities?.has(capability) === true;
     switch (method) {
       case 'session.hello':
-        return this.#error(id, RpcErrorCode.invalidRequest, 'The session already said hello.');
+        { this.#error(id, RpcErrorCode.invalidRequest, 'The session already said hello.'); return; }
       case 'state.subscribe':
-        if (has('state')) return this.#subscribe(id, params);
+        if (has('state')) { this.#subscribe(id, params); return; }
         break;
       case 'state.unsubscribe':
         if (has('state')) {
-          for (const path of stringArray(params['paths']) ?? []) this.#subscribed.delete(path);
-          return this.#result(id, {});
+          for (const path of stringArray(params.paths) ?? []) this.#subscribed.delete(path);
+          this.#result(id, {}); return;
         }
         break;
       case 'state.resume':
-        if (has('state.resume')) return this.#resume(id, params);
+        if (has('state.resume')) { this.#resume(id, params); return; }
         break;
       case 'host.shutdown':
         if (has('shutdown')) {
-          const reason = typeof params['reason'] === 'string' ? params['reason'] : 'shutdown';
+          const reason = typeof params.reason === 'string' ? params.reason : 'shutdown';
           this.#result(id, {});
           this.#host.shutdown(reason, false, this);
           this.#host.options.onShutdown?.(reason);
@@ -259,7 +262,7 @@ class Session {
         break;
     }
     const handler = this.#host.methods.get(method);
-    if (!handler) return this.#error(id, RpcErrorCode.methodNotFound, `Unknown method ${method}.`, { method });
+    if (!handler) { this.#error(id, RpcErrorCode.methodNotFound, `Unknown method ${method}.`, { method }); return; }
     const controller = new AbortController();
     this.#calls.set(id, controller);
     try {
@@ -276,8 +279,8 @@ class Session {
   }
 
   #subscribe(id: number, params: Record<string, unknown>): void {
-    const paths = stringArray(params['paths']);
-    if (!paths) return this.#error(id, RpcErrorCode.invalidParams, 'paths must be an array of strings.', { fields: ['paths'] });
+    const paths = stringArray(params.paths);
+    if (!paths) { this.#error(id, RpcErrorCode.invalidParams, 'paths must be an array of strings.', { fields: ['paths'] }); return; }
     if (!this.#allKnown(id, paths)) return;
     for (const path of paths) this.#subscribed.add(path);
     this.#result(id, { paths });
@@ -285,11 +288,11 @@ class Session {
   }
 
   #resume(id: number, params: Record<string, unknown>): void {
-    const seqs = isObject(params['paths']) ? params['paths'] : undefined;
-    if (typeof params['epoch'] !== 'string' || !seqs) return this.#error(id, RpcErrorCode.invalidParams, 'epoch and paths are required.', { fields: ['epoch', 'paths'] });
+    const seqs = isObject(params.paths) ? params.paths : undefined;
+    if (typeof params.epoch !== 'string' || !seqs) { this.#error(id, RpcErrorCode.invalidParams, 'epoch and paths are required.', { fields: ['epoch', 'paths'] }); return; }
     const paths = Object.keys(seqs);
     if (!this.#allKnown(id, paths)) return;
-    const sameEpoch = params['epoch'] === this.#host.epoch;
+    const sameEpoch = params.epoch === this.#host.epoch;
     const replays = new Map<string, readonly StateChange[]>();
     for (const path of paths) {
       const seq = seqs[path];
@@ -330,13 +333,13 @@ class Session {
 
 /** Two connected in-process transports; frames and the close arrive asynchronously and in order, like a socket. */
 export function transportPair(): [Transport, Transport] {
-  type Side = { messages: Set<(text: string) => void>; closes: Set<(code: number, reason: string) => void> };
+  interface Side { messages: Set<(text: string) => void>; closes: Set<(code: number, reason: string) => void> }
   const a: Side = { messages: new Set(), closes: new Set() };
   const b: Side = { messages: new Set(), closes: new Set() };
   let open = true;
   const make = (self: Side, other: Side): Transport => ({
     send: (text) => {
-      if (open) queueMicrotask(() => other.messages.forEach((listener) => listener(text)));
+      if (open) queueMicrotask(() => { other.messages.forEach((listener) => { listener(text); }); });
     },
     onMessage: (listener) => {
       self.messages.add(listener);
@@ -367,7 +370,7 @@ function wireCode(error: BridgeError): number {
 }
 
 function stringArray(value: unknown): string[] | undefined {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? (value as string[]) : undefined;
+  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : undefined;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

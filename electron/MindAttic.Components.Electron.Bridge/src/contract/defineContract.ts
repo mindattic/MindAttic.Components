@@ -15,11 +15,11 @@ export interface ContractSpec {
   /** The generated C# namespace; default `<name>.Contract`. */
   readonly namespace?: string;
   /** By wire name, e.g. `gallery.items.rename`. */
-  readonly methods: { readonly [method: string]: MethodSpec };
+  readonly methods: Readonly<Record<string, MethodSpec>>;
   /** By state path, e.g. `gallery.items`. */
-  readonly state?: { readonly [path: string]: Schema };
+  readonly state?: Readonly<Record<string, Schema>>;
   /** By event name without the `event.` prefix, e.g. `toast`. */
-  readonly events?: { readonly [name: string]: ObjectSchema<Shape> };
+  readonly events?: Readonly<Record<string, ObjectSchema<Shape>>>;
 }
 
 export type MethodName<C extends ContractSpec> = keyof C['methods'] & string;

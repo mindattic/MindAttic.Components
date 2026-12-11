@@ -148,7 +148,7 @@ export interface ProtocolMethods {
 
 export type ProtocolMethod = keyof ProtocolMethods;
 
-export const METHOD_CAPABILITY: { readonly [M in ProtocolMethod]: Capability | undefined } = {
+export const METHOD_CAPABILITY: Readonly<Record<ProtocolMethod, Capability | undefined>> = {
   'session.hello': undefined,
   'state.subscribe': 'state',
   'state.unsubscribe': 'state',
@@ -217,7 +217,7 @@ export function isFailure(message: RpcResponse): message is RpcFailure {
 }
 
 export function isNotification(message: unknown): message is ServerNotification {
-  return isObject(message) && !('id' in message) && typeof message['method'] === 'string';
+  return isObject(message) && !('id' in message) && typeof message.method === 'string';
 }
 
 export function isEventMethod(method: string): method is `event.${string}` {

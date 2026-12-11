@@ -98,8 +98,9 @@ export interface MindatticApi {
  * never the IPC event (which would hand the renderer `ipcRenderer` itself).
  */
 export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'getPathForFile'>): MindatticApi {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- lets each caller type its listener's arguments
   const listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void): (() => void) => {
-    const wrapped = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as A));
+    const wrapped = (_event: IpcRendererEvent, ...args: unknown[]) => { listener(...(args as A)); };
     ipc.on(channel, wrapped);
     return () => {
       ipc.removeListener(channel, wrapped);
@@ -108,8 +109,8 @@ export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'g
   const bridgeFor = (backend: string): MindatticBridgeApi => ({
     backend,
     open: () => ipc.invoke(IpcChannel.bridgeOpen, backend) as Promise<number>,
-    send: (id, text) => ipc.send(IpcChannel.bridgeSend, backend, id, text),
-    close: (id, code, reason) => ipc.send(IpcChannel.bridgeClose, backend, id, code, reason),
+    send: (id, text) => { ipc.send(IpcChannel.bridgeSend, backend, id, text); },
+    close: (id, code, reason) => { ipc.send(IpcChannel.bridgeClose, backend, id, code, reason); },
     onMessage: (listener) =>
       listen<[string, number, string]>(IpcChannel.bridgeMessage, (from, id, text) => {
         if (from === backend) listener(id, text);
@@ -121,6 +122,7 @@ export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'g
   });
   return {
     bridge: bridgeFor(DEFAULT_BACKEND),
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- the page can pass anything at run time
     bridgeFor: (backend) => bridgeFor(String(backend)),
     openStream: createOpenStream(ipc),
     window: {

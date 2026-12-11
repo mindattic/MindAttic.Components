@@ -40,7 +40,7 @@ export class StateMirror {
   constructor(client: BridgeClient, options: StateMirrorOptions = {}) {
     this.#client = client;
     this.#options = options;
-    this.#stop = client.onNotification((notification) => this.#receive(notification));
+    this.#stop = client.onNotification((notification) => { this.#receive(notification); });
   }
 
   /** Calls `listener` with the path's value now (if held) and on every change; returns a function that stops it. */
@@ -54,9 +54,9 @@ export class StateMirror {
       listener(entry.value as T, { path, epoch: entry.epoch, seq: entry.seq });
     }
     const held = entry;
-    held.listeners.add(listener as StateListener<never>);
+    held.listeners.add(listener);
     return () => {
-      held.listeners.delete(listener as StateListener<never>);
+      held.listeners.delete(listener);
       if (held.listeners.size > 0 || this.#entries.get(path) !== held) return;
       this.#entries.delete(path);
       if (this.#client.connected) this.#client.call('state.unsubscribe', { paths: [path] }).catch(() => undefined);
@@ -64,6 +64,7 @@ export class StateMirror {
   }
 
   /** The path's current value, or undefined before its first snapshot. */
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public API: callers name the value's type
   get<T = unknown>(path: string): T | undefined {
     return this.#entries.get(path)?.value as T | undefined;
   }
@@ -88,7 +89,7 @@ export class StateMirror {
   /** Asks for a fresh snapshot of every subscribed path (after a reconnect without resume). */
   resubscribeAll(): void {
     const paths = this.paths;
-    for (const path of paths) this.#entries.get(path)!.awaitingSnapshot = true;
+    for (const entry of this.#entries.values()) entry.awaitingSnapshot = true;
     if (paths.length > 0) this.#requestSnapshot(paths);
   }
 
@@ -133,8 +134,8 @@ export class StateMirror {
 
   #requestSnapshot(paths: readonly string[]): void {
     if (!this.#client.connected) return;
-    this.#client.call('state.subscribe', { paths }).catch((error: BridgeError) => {
-      for (const path of paths) this.#options.onError?.(error, path);
+    this.#client.call('state.subscribe', { paths }).catch((error: unknown) => {
+      for (const path of paths) this.#options.onError?.(error as BridgeError, path);
     });
   }
 

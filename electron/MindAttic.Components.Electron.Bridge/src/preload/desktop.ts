@@ -192,6 +192,7 @@ export interface MindatticDesktopApi {
   pathForFile(file: File): string | null;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- lets each caller type its listener's arguments
 type Listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void) => () => void;
 
 export function createDesktopApi(

@@ -49,7 +49,7 @@ export async function listenNodeHost(host: NodeHost, options: NodeHostListenOpti
     port: options.port ?? 0,
     path,
     maxPayload: options.maxFrameBytes ?? DEFAULT_MAX_FRAME_BYTES,
-    verifyClient: ({ origin, req }, callback) => callback(!origin || origin === `http://${req.headers.host ?? ''}`, 403),
+    verifyClient: ({ origin, req }, callback) => { callback(!origin || origin === `http://${req.headers.host ?? ''}`, 403); },
   });
   await new Promise<void>((resolve, reject) => {
     server.once('listening', resolve);
@@ -64,7 +64,7 @@ export async function listenNodeHost(host: NodeHost, options: NodeHostListenOpti
     host.accept(transport, token);
   });
 
-  const closeServer = () => new Promise<void>((resolve) => server.close(() => resolve()));
+  const closeServer = () => new Promise<void>((resolve) => { server.close(() => { resolve(); }); });
   const discovery: DiscoveryFile = {
     protocolVersion: PROTOCOL_VERSION,
     minProtocolVersion: MIN_PROTOCOL_VERSION,
@@ -131,6 +131,7 @@ function socketTransport(socket: WebSocket): Transport {
       socket.close(CloseCode.unsupportedData, 'binary frame');
       return;
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- ws hands text frames over as a Buffer
     const text = data.toString();
     if (messages.size === 0) early.push(text);
     else for (const listener of [...messages]) listener(text);
@@ -140,7 +141,7 @@ function socketTransport(socket: WebSocket): Transport {
     closes.clear();
     messages.clear();
   });
-  socket.on('error', () => socket.terminate());
+  socket.on('error', () => { socket.terminate(); });
   return {
     send: (text) => {
       if (socket.readyState === socket.OPEN) socket.send(text);

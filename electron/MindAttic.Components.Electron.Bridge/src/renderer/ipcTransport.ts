@@ -22,15 +22,19 @@ export function ipcTransport(bridge?: MindatticBridgeApi | string): TransportFac
     const closeListeners = new Set<(code: number, reason: string) => void>();
     let id: number | undefined;
     let closed = false;
-    const early: Array<() => void> = [];
+    const early: (() => void)[] = [];
 
     const stopMessages = api.onMessage((from, text) => {
       if (closed) return;
-      if (id === undefined) early.push(() => from === id && deliver(text));
+      if (id === undefined) early.push(() => {
+        if (from === id) deliver(text);
+      });
       else if (from === id) deliver(text);
     });
     const stopClose = api.onClose((from, code, reason) => {
-      if (id === undefined) early.push(() => from === id && finish(code, reason));
+      if (id === undefined) early.push(() => {
+        if (from === id) finish(code, reason);
+      });
       else if (from === id) finish(code, reason);
     });
     function deliver(text: string): void {
@@ -55,6 +59,7 @@ export function ipcTransport(bridge?: MindatticBridgeApi | string): TransportFac
     }
     const transport: Transport = {
       send: (text) => {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the id comes over IPC untyped
         if (!closed && id !== undefined) api.send(id, text);
       },
       onMessage: (listener) => {
@@ -66,6 +71,7 @@ export function ipcTransport(bridge?: MindatticBridgeApi | string): TransportFac
         return () => closeListeners.delete(listener);
       },
       close: (code, reason) => {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the id comes over IPC untyped
         if (!closed && id !== undefined) api.close(id, code, reason);
       },
     };

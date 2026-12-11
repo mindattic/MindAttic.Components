@@ -48,7 +48,7 @@ interface ContractModel {
   readonly name: string;
   readonly app: string;
   readonly namespace: string;
-  readonly methods: ReadonlyArray<{ wire: string; member: string; params: string; result: string; description?: string }>;
+  readonly methods: readonly { wire: string; member: string; params: string; result: string; description?: string }[];
 }
 
 function describeContract(contract: ContractSpec, options: CSharpOptions): ContractModel & { declarations: string[] } {
@@ -120,10 +120,9 @@ class TypeWriter {
         ]);
       case 'object':
         return this.#declare(schema, suggested, (name) => {
-          const keys = Object.keys(node.shape);
-          const ordered = [...keys.filter((key) => !isOptional(node.shape[key]!)), ...keys.filter((key) => isOptional(node.shape[key]!))];
-          const fields = ordered.map((key) => {
-            const child = node.shape[key]!;
+          const entries = Object.entries(node.shape);
+          const ordered = [...entries.filter(([, child]) => !isOptional(child)), ...entries.filter(([, child]) => isOptional(child))];
+          const fields = ordered.map(([key, child]) => {
             let property = identifier(key);
             if (property === name) property += 'Value';
             const type = this.typeOf(child, `${name}${identifier(key)}`);
@@ -133,7 +132,7 @@ class TypeWriter {
             return { line: `    ${attributes} ${type} ${property}${isOptional(child) ? ' = null' : ''}`, property, description: asNode(child).description };
           });
           return [
-            ...fields.filter((field) => field.description).map((field) => `/// <param name="${field.property}">${xml(field.description!)}</param>`),
+            ...fields.flatMap((field) => (field.description ? [`/// <param name="${field.property}">${xml(field.description)}</param>`] : [])),
             fields.length === 0 ? `public sealed record ${name}();` : `public sealed record ${name}(`,
             ...fields.map((field, i) => field.line + (i === fields.length - 1 ? ');' : ',')),
           ];
@@ -146,7 +145,7 @@ class TypeWriter {
     if (existing) return existing;
     const wanted = asNode(schema).name ?? suggested;
     let name = wanted;
-    for (let n = 2; this.#used.has(name); n++) name = `${wanted}${n}`;
+    for (let n = 2; this.#used.has(name); n++) name = `${wanted}${String(n)}`;
     this.#used.add(name);
     this.#named.set(schema, name);
     const description = asNode(schema).description;
@@ -156,7 +155,7 @@ class TypeWriter {
   }
 }
 
-function constants(className: string, summary: string, entries: Array<[string, string]>): string[] {
+function constants(className: string, summary: string, entries: [string, string][]): string[] {
   return [
     `/// <summary>${xml(summary)}</summary>`,
     `public static class ${className}`,

@@ -19,7 +19,7 @@ export interface LoopbackTarget {
 export function loopbackEndpoint(target: LoopbackTarget | (() => LoopbackTarget)): TransportFactory {
   return webSocketTransport(() => {
     const { port, path } = typeof target === 'function' ? target() : target;
-    return `ws://127.0.0.1:${port}${path ?? BRIDGE_PATH}`;
+    return `ws://127.0.0.1:${String(port)}${path ?? BRIDGE_PATH}`;
   });
 }
 
@@ -64,7 +64,7 @@ interface Connection {
  */
 export function attachSocketRelay(options: SocketRelayOptions): SocketRelay {
   const router = routerFor(options.ipcMain);
-  const relay = new Relay(options, () => router.remove(relay));
+  const relay = new Relay(options, () => { router.remove(relay); });
   router.add(relay);
   return relay;
 }
@@ -84,8 +84,8 @@ class Relay implements SocketRelay {
     this.backend = options.backend ?? DEFAULT_BACKEND;
     this.#options = options;
     this.#onDispose = onDispose;
-    const onDestroyed = () => this.dispose();
-    const onNavigate = () => this.#closeCurrent(CloseCode.normal, 'renderer navigated');
+    const onDestroyed = () => { this.dispose(); };
+    const onNavigate = () => { this.#closeCurrent(CloseCode.normal, 'renderer navigated'); };
     this.webContents.once('destroyed', onDestroyed);
     this.webContents.on('did-navigate', onNavigate);
     this.webContents.on('render-process-gone', onNavigate);
@@ -104,8 +104,8 @@ class Relay implements SocketRelay {
       transport.close(CloseCode.normal, 'superseded');
       throw new Error('The relay connection was superseded.');
     }
-    const stopMessages = transport.onMessage((text) => this.#toRenderer(IpcChannel.bridgeMessage, id, text));
-    const stopClose = transport.onClose((code, reason) => this.#closed(id, code, reason));
+    const stopMessages = transport.onMessage((text) => { this.#toRenderer(IpcChannel.bridgeMessage, id, text); });
+    const stopClose = transport.onClose((code, reason) => { this.#closed(id, code, reason); });
     this.#current = {
       id,
       transport,
@@ -181,8 +181,8 @@ export function withHelloToken(text: string, token: string | undefined): string 
   } catch {
     return text;
   }
-  if (!isObject(message) || message['method'] !== 'session.hello' || !isObject(message['params'])) return text;
-  const { token: _renderers, ...params } = message['params'];
+  if (!isObject(message) || message.method !== 'session.hello' || !isObject(message.params)) return text;
+  const { token: _renderers, ...params } = message.params;
   return JSON.stringify({ ...message, params: token === undefined ? params : { ...params, token } });
 }
 
@@ -232,10 +232,10 @@ class Router {
   #relayFor(event: IpcMainEvent | IpcMainInvokeEvent, backend: unknown): Relay | undefined {
     if (typeof backend !== 'string') return undefined;
     const relay = this.#relays.get(event.sender.id)?.get(backend);
-    if (!relay || relay.webContents !== event.sender) return undefined;
+    if (relay?.webContents !== event.sender) return undefined;
     const frame = event.senderFrame;
     const main = event.sender.mainFrame;
-    if (!frame || frame.processId !== main.processId || frame.routingId !== main.routingId) return undefined;
+    if (frame?.processId !== main.processId || frame.routingId !== main.routingId) return undefined;
     return relay;
   }
 }
