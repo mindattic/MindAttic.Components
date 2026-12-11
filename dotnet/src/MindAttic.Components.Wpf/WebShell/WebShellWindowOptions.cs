@@ -67,6 +67,13 @@ public sealed class WebShellWindowOptions
     public bool SecondaryWindows { get; init; }
 
     /// <summary>
+    /// Whether the window comes back where it was: its normal bounds, maximized state and zoom are saved per window (the
+    /// first window and each route's) and monitor layout in %LocalAppData%\&lt;AppName&gt;\window-state.json when it
+    /// closes, as the Electron kit's windowState and the Tauri kit's window_state. Default true; off, it opens centred.
+    /// </summary>
+    public bool SaveWindowState { get; init; } = true;
+
+    /// <summary>
     /// These options for a window the page opens on <paramref name="route"/>. It keeps the deep-link scheme, so its page
     /// hears a link the app routes to it (WebShellWindow.RouteDeepLink), as when the first window is closed; launch and
     /// later links still go where the app sends them, the first window while it is open.
@@ -92,5 +99,6 @@ public sealed class WebShellWindowOptions
         DevTools = DevTools,
         DeepLinkScheme = DeepLinkScheme,
         SecondaryWindows = SecondaryWindows,
+        SaveWindowState = SaveWindowState,
     };
 }

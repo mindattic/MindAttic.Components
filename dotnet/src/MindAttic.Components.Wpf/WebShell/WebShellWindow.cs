@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using MindAttic.Components.WebShell;
 using MindAttic.Components.WebView2.Host;
 using WebView2Control = Microsoft.Web.WebView2.Wpf.WebView2;
 
@@ -22,17 +23,18 @@ public class WebShellWindow : Window, IWebShellWindow
     private readonly WebShellWindowOptions _options;
     private readonly WebView2Control _view;
     private readonly WebShellWindow? _first;
+    private readonly WebShellWindowState? _state;
     private readonly Dictionary<string, WebShellWindow> _opened = new(StringComparer.Ordinal);
     private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment>? _environment;
     private bool _maximized;
     private string? _pendingLink;
 
     /// <summary>A window for <paramref name="options"/>' page; its WebView2 starts and the page loads once it is shown.</summary>
-    public WebShellWindow(WebShellWindowOptions options) : this(options, null)
+    public WebShellWindow(WebShellWindowOptions options) : this(options, null, "main")
     {
     }
 
-    private WebShellWindow(WebShellWindowOptions options, WebShellWindow? first)
+    private WebShellWindow(WebShellWindowOptions options, WebShellWindow? first, string windowKey)
     {
         _first = first;
         ArgumentNullException.ThrowIfNull(options);
@@ -45,7 +47,8 @@ public class WebShellWindow : Window, IWebShellWindow
         Height = options.Height;
         MinWidth = options.MinWidth;
         MinHeight = options.MinHeight;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        _state = options.SaveWindowState ? new WebShellWindowState(AppFolder, windowKey) : null;
+        WindowStartupLocation = _state?.HasSaved == true ? WindowStartupLocation.Manual : WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.CanResize;
         Background = new SolidColorBrush(options.BackgroundColor);
 
@@ -55,8 +58,19 @@ public class WebShellWindow : Window, IWebShellWindow
         };
         Content = _view;
 
-        SourceInitialized += (_, _) => DropCaption();
+        SourceInitialized += (_, _) =>
+        {
+            DropCaption();
+            RestoreState();
+        };
         StateChanged += (_, _) => OnStateChanged();
+        LocationChanged += (_, _) => _state?.Update(new WindowInteropHelper(this).Handle);
+        SizeChanged += (_, _) => _state?.Update(new WindowInteropHelper(this).Handle);
+        Closing += (_, _) =>
+        {
+            _state?.Update(new WindowInteropHelper(this).Handle);
+            _state?.Save(_view.ZoomFactor);
+        };
         Loaded += async (_, _) => await AttachAsync();
         Closed += (_, _) =>
         {
@@ -92,6 +106,10 @@ public class WebShellWindow : Window, IWebShellWindow
     nint IWebShellWindow.Handle => new WindowInteropHelper(this).Handle;
 
     private string AppName => _options.AppName ?? Assembly.GetEntryAssembly()?.GetName().Name ?? "MindAttic";
+
+    private string AppFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)));
 
     /// <inheritdoc />
     public void Minimize() => WindowState = WindowState.Minimized;
@@ -161,7 +179,7 @@ public class WebShellWindow : Window, IWebShellWindow
             ((IWebShellWindow)open).Activate();
             return;
         }
-        var window = new WebShellWindow(_options.ForRoute(route), this);
+        var window = new WebShellWindow(_options.ForRoute(route), this, key);
         _opened[key] = window;
         window.Closed += (_, _) =>
         {
@@ -174,10 +192,7 @@ public class WebShellWindow : Window, IWebShellWindow
     private Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment> EnvironmentAsync()
     {
         if (_first is not null) return _first.EnvironmentAsync();
-        var userData = _options.UserDataFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            string.Concat(AppName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)),
-            "WebView2");
+        var userData = _options.UserDataFolder ?? Path.Combine(AppFolder, "WebView2");
         return _environment ??= WebShellHost.CreateEnvironmentAsync(userData, _options.RemoteDebuggingPort);
     }
 
@@ -194,6 +209,7 @@ public class WebShellWindow : Window, IWebShellWindow
             return;
         }
         if (!IsLoaded) return;
+        if (_state?.Zoom is { } zoom) _view.ZoomFactor = zoom;
 
         Host = WebShellHost.Attach(_view.CoreWebView2, new WebShellOptions
         {
@@ -246,8 +262,16 @@ public class WebShellWindow : Window, IWebShellWindow
         return 0;
     }
 
+    private void RestoreState()
+    {
+        if (_state is null) return;
+        _state.Restore(new WindowInteropHelper(this).Handle);
+        if (_state.Maximized) WindowState = WindowState.Maximized;
+    }
+
     private void OnStateChanged()
     {
+        _state?.Update(new WindowInteropHelper(this).Handle);
         if (WindowState == WindowState.Minimized || IsMaximized == _maximized) return;
         _maximized = IsMaximized;
         MaximizedChanged?.Invoke(this, _maximized);
