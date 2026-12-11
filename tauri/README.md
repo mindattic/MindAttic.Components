@@ -153,6 +153,14 @@ lingers is followed. The shell never stops a host. The live endpoints are the ma
 and switch first, so a page's reconnect reaches the live host's port with its token. The token is never logged or sent
 to the page.
 
+`Endpoint::new(backend)` is a host reached per connect rather than kept, as Electron Main's endpoint backends are (the
+Orchestrator's ChatHost, which writes `chathost.json` and `chathost.token` beside `uihost.json`). The app manages it and
+its relay calls `find_or_start()` before each connect: the discovery and token files are read with the same checks (no
+hello is sent), and when none is live the host is started detached from the first of the same exe search (then, for an
+exe run from cargo's `target` folder, `dev_script(runner, path)`'s script) and read every 250 ms for up to 60 seconds,
+one start shared by every connect waiting. The host makes its own token, so none is handed to it; it is never
+supervised or stopped. The relay puts the token on `session.hello`.
+
 ## Sample
 
 ```powershell

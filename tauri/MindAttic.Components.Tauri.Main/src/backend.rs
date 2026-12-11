@@ -220,7 +220,7 @@ impl Backends {
 }
 
 #[derive(Debug, PartialEq)]
-enum Stale {
+pub(crate) enum Stale {
     NoDiscovery,
     Malformed,
     Protocol { min: i64, max: i64 },
@@ -392,9 +392,16 @@ async fn launch(backend: &Backend, folder: &Path) -> Result<Live, Failure> {
 /// Detached, with no console and no inherited handles, so the host outlives this app. The token goes in the
 /// environment, never in an argument.
 fn detached(backend: &Backend, exe: &Path, token: &str) -> Command {
-    let mut command = Command::new(exe);
-    command.env(&backend.token_env, token).env_remove(&backend.port_env).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    if let Some(folder) = exe.parent() {
+    let mut command = detached_command(exe.as_os_str(), exe.parent());
+    command.env(&backend.token_env, token).env_remove(&backend.port_env);
+    command
+}
+
+/// `program` with no console and no inherited handles, in `folder`, in a process group of its own.
+pub(crate) fn detached_command(program: &std::ffi::OsStr, folder: Option<&Path>) -> Command {
+    let mut command = Command::new(program);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    if let Some(folder) = folder {
         command.current_dir(folder);
     }
     #[cfg(windows)]
@@ -457,7 +464,7 @@ async fn hello(live: &Live) -> Result<(), Failure> {
     tokio::time::timeout(HELLO_TIMEOUT, answer).await.unwrap_or_else(|_| Err(Failure::Other("hello timed out".into())))
 }
 
-fn discovery_folder(app_folder: &str) -> Option<PathBuf> {
+pub(crate) fn discovery_folder(app_folder: &str) -> Option<PathBuf> {
     let home = || std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
     let data = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| Some(home()?.join("AppData").join("Local")))
@@ -469,14 +476,14 @@ fn discovery_folder(app_folder: &str) -> Option<PathBuf> {
     Some(data?.join("MindAttic").join(app_folder))
 }
 
-fn app_folder() -> PathBuf {
+pub(crate) fn app_folder() -> PathBuf {
     std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)).unwrap_or_default()
 }
 
 /// The paths searched for the host's exe, in order: the exe variable's value alone when set; else beside the app, the
 /// installed folder next to the app's, `resources/backend`, then, for an exe run from cargo's `target` folder, the
 /// dev path (Debug first for a debug build, Release first otherwise).
-fn exe_candidates(backend: &Backend, given: Option<&str>, app_folder: &Path) -> Vec<PathBuf> {
+pub(crate) fn exe_candidates(backend: &Backend, given: Option<&str>, app_folder: &Path) -> Vec<PathBuf> {
     if let Some(given) = given.filter(|given| !given.is_empty()) {
         return vec![PathBuf::from(given)];
     }
@@ -487,19 +494,23 @@ fn exe_candidates(backend: &Backend, given: Option<&str>, app_folder: &Path) -> 
     }
     candidates.push(app_folder.join("resources").join("backend").join(&file_name));
     let profile = app_folder.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-    let under_target = app_folder.parent().and_then(Path::file_name).is_some_and(|name| name == "target");
-    if let (true, Some(dev_path)) = (under_target, &backend.dev_path) {
-        // target/<profile> is in src-tauri, which is in the project folder.
-        let project = app_folder.join("..").join("..").join("..");
+    if let (Some(project), Some(dev_path)) = (dev_project(app_folder), &backend.dev_path) {
         let configurations = if profile == "debug" { ["Debug", "Release"] } else { ["Release", "Debug"] };
         candidates.extend(configurations.iter().map(|configuration| project.join(dev_path.replace(CONFIGURATION, configuration)).join(&file_name)));
     }
     candidates
 }
 
+/// The Tauri project folder (the one holding src-tauri) of an exe run from cargo's `target` folder; none otherwise.
+pub(crate) fn dev_project(app_folder: &Path) -> Option<PathBuf> {
+    let under_target = app_folder.parent().and_then(Path::file_name).is_some_and(|name| name == "target");
+    // target/<profile> is in src-tauri, which is in the project folder.
+    under_target.then(|| app_folder.join("..").join("..").join(".."))
+}
+
 /// Reads the discovery and token files. Stale when either is missing or unreadable, the host's protocol range
 /// excludes this shell's, its pid is not running, or the token does not hash to `tokenHash`.
-fn read_discovery(backend: &Backend, folder: &Path, alive: impl Fn(u32) -> bool) -> Result<Live, Stale> {
+pub(crate) fn read_discovery(backend: &Backend, folder: &Path, alive: impl Fn(u32) -> bool) -> Result<Live, Stale> {
     let text = std::fs::read_to_string(folder.join(&backend.discovery_file)).map_err(|_| Stale::NoDiscovery)?;
     let file: Value = serde_json::from_str(&text).map_err(|_| Stale::NoDiscovery)?;
     let int = |key: &str| file.get(key).and_then(Value::as_i64).ok_or(Stale::Malformed);
@@ -559,7 +570,7 @@ fn backoff_delay(attempt: usize, random: f64) -> Duration {
 }
 
 #[cfg(windows)]
-fn is_process_alive(pid: u32) -> bool {
+pub(crate) fn is_process_alive(pid: u32) -> bool {
     use windows::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, STILL_ACTIVE};
     use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
     if pid == 0 {
@@ -580,7 +591,7 @@ fn is_process_alive(pid: u32) -> bool {
 }
 
 #[cfg(not(windows))]
-fn is_process_alive(pid: u32) -> bool {
+pub(crate) fn is_process_alive(pid: u32) -> bool {
     pid != 0 && Command::new("kill").args(["-0", &pid.to_string()]).stderr(Stdio::null()).status().is_ok_and(|status| status.success())
 }
 
