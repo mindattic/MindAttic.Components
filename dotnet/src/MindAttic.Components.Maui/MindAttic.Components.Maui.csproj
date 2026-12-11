@@ -25,7 +25,8 @@
     <!-- M.COMP-T646: 13.0.0, the Windows target with WebShellWindow, WebShellView and WebShellSingleInstance. -->
     <!-- M.COMP-T650: 13.0.1, WebShellWindow zooms through DevTools' device metrics, so the viewport shrinks as in Electron. -->
     <!-- M.COMP-T654: 13.2.1, a window opened on a route keeps the deep-link scheme, so an app can route links to it. -->
-    <Version>13.2.3</Version>
+    <!-- M.COMP-T670: 13.2.4, Microsoft.Extensions.Validation 10.0.16, so packs pass the NuGet audit. -->
+    <Version>13.2.4</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
@@ -62,6 +63,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
+    <!-- M.COMP-T670: Components.Forms 10.0.0 brings Microsoft.Extensions.Validation 10.0.0 (GHSA-rqwp-67g9-2w53, patched in 10.0.16). -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
