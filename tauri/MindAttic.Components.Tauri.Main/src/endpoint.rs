@@ -25,22 +25,34 @@ struct Inner {
 }
 
 /// One host found per connect, or started. The backend's discovery and token files, `exe_env`, `install_folder` and
-/// `dev_path` are used as `Backends` uses them; its token and port variables are not.
+/// `dev_path` are used as `Backends` uses them; its token and port variables are not. A clone shares the start.
+#[derive(Clone)]
 pub struct Endpoint {
     inner: Arc<Inner>,
-    starting: Mutex<Option<Start>>,
+    starting: Arc<Mutex<Option<Start>>>,
+}
+
+impl std::fmt::Debug for Endpoint {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Endpoint").field("name", &self.inner.backend.name).finish_non_exhaustive()
+    }
 }
 
 impl Endpoint {
     pub fn new(backend: Backend) -> Self {
         let folder = discovery_folder(&backend.app_folder);
-        Self { inner: Arc::new(Inner { backend, script: None, folder }), starting: Mutex::new(None) }
+        Self { inner: Arc::new(Inner { backend, script: None, folder }), starting: Arc::default() }
     }
 
     /// Searched after every exe, by an app run from cargo's `target` folder only: `runner <path>`.
     pub fn dev_script(self, runner: impl Into<String>, path: impl Into<String>) -> Self {
         let inner = Inner { backend: self.inner.backend.clone(), script: Some((runner.into(), path.into())), folder: self.inner.folder.clone() };
-        Self { inner: Arc::new(inner), starting: Mutex::new(None) }
+        Self { inner: Arc::new(inner), starting: Arc::default() }
+    }
+
+    /// The backend's name, which a relay opens it by.
+    pub fn name(&self) -> &str {
+        &self.inner.backend.name
     }
 
     /// The live host its discovery files describe, if any.

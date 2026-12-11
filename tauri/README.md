@@ -169,12 +169,29 @@ and switch first, so a page's reconnect reaches the live host's port with its to
 to the page.
 
 `Endpoint::new(backend)` is a host reached per connect rather than kept, as Electron Main's endpoint backends are (the
-Orchestrator's ChatHost, which writes `chathost.json` and `chathost.token` beside `uihost.json`). The app manages it and
-its relay calls `find_or_start()` before each connect: the discovery and token files are read with the same checks (no
+Orchestrator's ChatHost, which writes `chathost.json` and `chathost.token` beside `uihost.json`). The app names it with
+`Options::endpoint(endpoint)` and the relay calls `find_or_start()` before each connect: the discovery and token files are read with the same checks (no
 hello is sent), and when none is live the host is started detached from the first of the same exe search (then, for an
 exe run from cargo's `target` folder, `dev_script(runner, path)`'s script) and read every 250 ms for up to 60 seconds (the
 backend's `start_timeout` when set), one start shared by every connect waiting. The host makes its own token, so none is
 handed to it; it is never supervised or stopped. The relay puts the token on `session.hello`.
+
+## Bridge relay
+
+The page's Bridge reaches a host through the crate, as the Electron kit's `socketRelay` carries it through Main:
+`createBridge({ transport: tauriTransport() })` with no token. `tauriTransport(backend?)` (`@mindattic/tauri-shell`) is a
+Bridge `TransportFactory` over the plugin commands `bridge_open({ backend, onEvent })`, `bridge_send({ id, text })`,
+`bridge_close({ id, code, reason })` and `bridge_ack({ id, count })`. `backend` names a backend or an endpoint of the
+app's options; with none it is the first backend. `bridge_open` finds the host as above (`refresh` for a backend,
+`find_or_start` for an endpoint), opens its loopback WebSocket within 5 seconds and answers the connection's id; the
+host's frames reach the page on the channel as `{ text }` and the end as `{ closed: [code, reason] }`. Rust holds the
+socket and puts the host's token on the page's `session.hello` (`params.token`, replacing any the page sent), so the
+page never has the token, port or URL, and neither the token nor a frame is logged. A frame over 4 MiB closes the
+connection with 1009; the page may close with 1000 or 3000-4999 only. The page acknowledges every 64 frames, and past
+1024 unacknowledged the relay stops reading the socket, so a page that stopped reading backs up into the host. Each
+webview has one connection per host name, opening again replaces it, and a webview's connections are dropped when its
+page loads again or its window is destroyed. `tauriBridgeFor(backend)` is the same relay as the `MindatticBridgeApi`
+that Electron's `window.mindattic.bridgeFor` answers, for ipcTransport. `mindattic:default` grants the four commands.
 
 ## Sample
 
@@ -186,7 +203,7 @@ npm run app:build
 
 `MindAttic.Components.Tauri.Sample` is the kit's own app. Its Rust side is `builder(Options::default())` with the Electron Host sample
 (`dotnet\samples\MindAttic.Components.Electron.Host.Sample`, built in Debug or Release) as its backend and nothing
-else, its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
+else, its page's Bridge is `createBridge({ transport: tauriTransport() })` to that backend, its capability file grants `core:default`, `core:window:allow-set-title` and `mindattic:default`, and its page
 mounts the Electron kit's Shell on `await tauriShell()` with one page: the shell's kind, app info, versions and
 capability flags, and a button per `ShellApi` member that tries it (disabled when the shell lacks the member). A kit
 task adds its capability to the crate and the page package and sees it here.

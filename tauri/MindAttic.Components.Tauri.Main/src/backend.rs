@@ -210,6 +210,11 @@ impl Backends {
         self.0.iter().find(|slot| slot.backend.name == name)?.get()
     }
 
+    /// Whether the app named a backend `name`.
+    pub fn has(&self, name: &str) -> bool {
+        self.0.iter().any(|slot| slot.backend.name == name)
+    }
+
     /// The first backend's endpoint.
     pub fn default_live(&self) -> Option<Live> {
         self.0.first()?.get()
