@@ -169,10 +169,27 @@ public sealed class WebShellHost : IDisposable
         route is { Length: > 0 and <= MaxRouteLength } && route[0] == '/' && !route.Any(char.IsControl);
 
     /// <summary>Moves the page to <paramref name="route"/> (the hash of its address), as a window opened again on another route.</summary>
+    /// <remarks>
+    /// The hash is set inside the document (M.COMP-T655): a Navigate to a new hash raised NavigationStarting, which dropped the
+    /// page's streams and its taken launch link although the document stayed, so that window got no more deep links and kept
+    /// its old route. A same-document hash change keeps both, and the page's router follows it as it does a link.
+    /// </remarks>
     public void ShowRoute(string route)
     {
         if (!IsRoute(route) || _core.Source is not { Length: > 0 } source || !IsAppUrl(source)) return;
-        _core.Navigate(new UriBuilder(source) { Fragment = route }.Uri.AbsoluteUri);
+        _ = SetHashAsync(route);
+    }
+
+    private async Task SetHashAsync(string route)
+    {
+        try
+        {
+            await _core.ExecuteScriptAsync($"location.hash = {JsonSerializer.Serialize(route)};");
+        }
+        catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException or System.Runtime.InteropServices.COMException)
+        {
+            // The window closed meanwhile: nothing to move.
+        }
     }
 
     /// <summary>Stops answering the page and closes its streams.</summary>
