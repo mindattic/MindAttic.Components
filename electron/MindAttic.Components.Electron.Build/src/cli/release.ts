@@ -52,7 +52,7 @@ export async function runRelease(root: string, overrides: ReleaseOptions = {}): 
   const outDir = release.outDir
     ? resolve(root, release.outDir)
     : join(findRepoRoot(root) ?? root, "artifacts", "Release", `${appName}.Electron`);
-  log(`releasing ${appName}.Electron ${version.major} (from ${version.source})`);
+  log(`releasing ${appName}.Electron ${String(version.major)} (from ${version.source})`);
 
   await runBuild(root);
   const unpacked = await buildUnpacked({ ...options.builder, root, appName, version });
@@ -66,7 +66,7 @@ export async function runRelease(root: string, overrides: ReleaseOptions = {}): 
     if (collisions.length > 0) {
       rmSync(outDir, { recursive: true, force: true });
       throw new Error(
-        `${collisions.length} file(s) would overwrite the old UI's in ${beside}: ${collisions.slice(0, 20).join(", ")}` +
+        `${String(collisions.length)} file(s) would overwrite the old UI's in ${beside}: ${collisions.slice(0, 20).join(", ")}` +
           (collisions.length > 20 ? ", ..." : ""),
       );
     }

@@ -25,8 +25,8 @@ function isThemeName(name: string | undefined): name is ThemeName {
 }
 
 function setTheme(name: ThemeName, root: HTMLElement): void {
-  if (root.dataset["theme"] === name) return;
-  root.dataset["theme"] = name;
+  if (root.dataset.theme === name) return;
+  root.dataset.theme = name;
   for (const listener of listeners) listener(name);
 }
 
@@ -43,7 +43,7 @@ export function applyTheme(name: ThemeName, root: HTMLElement = document.documen
 
 /** The theme `root` shows: its `data-theme`, or {@link defaultTheme} when that is unset or unknown. */
 export function currentTheme(root: HTMLElement = document.documentElement): ThemeName {
-  const name = root.dataset["theme"];
+  const name = root.dataset.theme;
   return isThemeName(name) ? name : defaultTheme;
 }
 
@@ -54,7 +54,9 @@ export function currentTheme(root: HTMLElement = document.documentElement): Them
 export function followSystem(root: HTMLElement = document.documentElement): () => void {
   stopFollowing?.();
   const query = window.matchMedia("(prefers-color-scheme: light)");
-  const follow = (): void => setTheme(query.matches ? "light" : "dark", root);
+  const follow = (): void => {
+    setTheme(query.matches ? "light" : "dark", root);
+  };
   query.addEventListener("change", follow);
   const stop = (): void => {
     query.removeEventListener("change", follow);

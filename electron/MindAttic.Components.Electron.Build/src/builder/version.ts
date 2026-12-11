@@ -32,7 +32,7 @@ export function parseWholeVersion(text: string, source: string): RepoVersion {
     throw new Error(`${source} has version "${text.trim()}", which is not a whole number (1, 2, 3 or N.0.0).`);
   }
   const major = Number(match[1]);
-  return { major, semver: `${major}.0.0`, source };
+  return { major, semver: `${String(major)}.0.0`, source };
 }
 
 function versionFromProps(file: string): RepoVersion | undefined {
