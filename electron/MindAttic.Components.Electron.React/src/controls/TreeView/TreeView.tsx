@@ -173,12 +173,12 @@ export function TreeView<T>({
 }: TreeViewProps<T>) {
   const id = useId();
   const scroller = useRef<HTMLDivElement | null>(null);
-  const [expanded, setExpanded] = useControllableState<ReadonlySet<string>>(expandedKeys, defaultExpandedKeys ?? (EMPTY as ReadonlySet<string>), onExpandedChange);
-  const [checked, setChecked] = useControllableState<ReadonlySet<string>>(checkedKeys, defaultCheckedKeys ?? (EMPTY as ReadonlySet<string>), onCheckedChange);
+  const [expanded, setExpanded] = useControllableState<ReadonlySet<string>>(expandedKeys, defaultExpandedKeys ?? EMPTY, onExpandedChange);
+  const [checked, setChecked] = useControllableState<ReadonlySet<string>>(checkedKeys, defaultCheckedKeys ?? EMPTY, onCheckedChange);
   const rows = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
   const isGroup = (node: TreeNode<T>) => node.children !== undefined;
   const selectable = (node: TreeNode<T>) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || !isGroup(node));
-  const options = useMemo<ListOption<string>[]>(
+  const options = useMemo<ListOption[]>(
     () => rows.map(({ node }) => ({ value: node.key, label: node.label, disabled: node.divider === true || node.disabled === true })),
     [rows],
   );
@@ -406,7 +406,7 @@ export function TreeView<T>({
                 )}
                 style={{ ...position, paddingLeft: `calc(var(--ma-space-2) + ${(row.level - 1) * indent}px)` }}
                 onPointerDown={(event) => event.shiftKey && event.preventDefault()}
-                onClick={(event) => onRowClick(event, index)}
+                onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !group && !node.disabled && onActivate?.(node)}
               >
                 <span
@@ -439,7 +439,7 @@ export function TreeView<T>({
                   renderNode(node, state)
                 ) : (
                   <>
-                    {node.icon != null && (
+                    {node.icon !== undefined && node.icon !== null && (
                       <span className="ma-treeview__icon ma-icon" aria-hidden="true">
                         {node.icon}
                       </span>

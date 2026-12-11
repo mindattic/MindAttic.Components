@@ -172,7 +172,7 @@ export function MenuPanel({ items, onCommand, onDismiss, onCloseLevel, onNavigat
 
   const hasChecks = shown.some((item) => {
     const type = menuItemType(item);
-    return type === "checkbox" || type === "radio" || item.icon != null;
+    return type === "checkbox" || type === "radio" || (item.icon !== undefined && item.icon !== null);
   });
 
   return (
@@ -201,14 +201,14 @@ export function MenuPanel({ items, onCommand, onDismiss, onCloseLevel, onNavigat
               title={item.toolTip}
               className={cx("ma-menu__item", disabled && "ma-menu__item--disabled", expanded && "ma-menu__item--expanded")}
               onFocus={itemProps.onFocus}
-              onKeyDown={(event) => onItemKeyDown(event, item, index)}
+              onKeyDown={(event) => { onItemKeyDown(event, item, index); }}
               onPointerEnter={() => {
                 if (disabled) return;
                 roving.focusItem(index);
                 if (type === "submenu") setOpen({ index, focus: "none" });
                 else if (open) setOpen(undefined);
               }}
-              onClick={() => activate(item, index)}
+              onClick={() => { activate(item, index); }}
             >
               <span className="ma-menu__check ma-icon" aria-hidden="true">
                 {item.checked ? (type === "radio" ? DOT : CHECK) : item.icon}

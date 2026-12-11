@@ -152,7 +152,7 @@ export function Toolbar({ items, orientation = "horizontal", overflow = true, ov
               aria-hidden={overflowed || undefined}
               className={cx(overflowed && "ma-toolbar__item--overflowed")}
               icon={item.icon}
-              iconOnly={item.iconOnly ?? item.icon != null}
+              iconOnly={item.iconOnly ?? (item.icon !== undefined && item.icon !== null)}
               label={item.label}
               title={item.title}
               disabled={item.disabled}
@@ -189,7 +189,7 @@ export function Toolbar({ items, orientation = "horizontal", overflow = true, ov
             label={overflowLabel}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => { setMenuOpen((open) => !open); }}
           >
             {overflowLabel}
           </ToolButton>
@@ -197,7 +197,7 @@ export function Toolbar({ items, orientation = "horizontal", overflow = true, ov
             items={overflowItems}
             anchor={more}
             open={menuOpen}
-            onClose={() => setMenuOpen(false)}
+            onClose={() => { setMenuOpen(false); }}
             align={vertical ? "start" : "end"}
             label={overflowLabel}
           />

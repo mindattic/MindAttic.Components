@@ -116,7 +116,7 @@ export function CommandPalette({
   }, [open]);
 
   const entries = useMemo(() => paletteEntries(items, query, recent, recentLabel), [items, query, recent, recentLabel]);
-  const options = useMemo<ListOption<string>[]>(
+  const options = useMemo<ListOption[]>(
     () => entries.map(({ item }) => ({ value: item.id, label: item.title, disabled: item.disabled })),
     [entries],
   );
@@ -130,7 +130,7 @@ export function CommandPalette({
     onClose();
     void Promise.resolve()
       .then(() => entry.item.run())
-      .catch((error: unknown) => console.error(`Command "${entry.item.id}" failed.`, error));
+      .catch((error: unknown) => { console.error(`Command "${entry.item.id}" failed.`, error); });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -164,9 +164,9 @@ export function CommandPalette({
         index === current && "ma-listbox__option--active",
         item.disabled && "ma-listbox__option--disabled",
       )}
-      onPointerDown={(event) => event.preventDefault()}
+      onPointerDown={(event) => { event.preventDefault(); }}
       onPointerMove={() => !item.disabled && index !== current && setActive(index)}
-      onClick={() => choose(index)}
+      onClick={() => { choose(index); }}
     >
       <span className="ma-listbox__icon ma-icon" aria-hidden="true">
         {item.icon}

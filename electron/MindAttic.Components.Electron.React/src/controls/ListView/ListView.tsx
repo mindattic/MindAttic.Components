@@ -73,7 +73,7 @@ export function ListView<T>({
   const id = useId();
   const scroller = useRef<HTMLDivElement | null>(null);
   const keys = useMemo(() => items.map(getKey), [items, getKey]);
-  const options = useMemo<ListOption<string>[]>(
+  const options = useMemo<ListOption[]>(
     () => items.map((item, i) => ({ value: keys[i]!, label: getLabel(item), disabled: isItemDisabled?.(item) === true })),
     [items, keys, getLabel, isItemDisabled],
   );
@@ -197,7 +197,7 @@ export function ListView<T>({
                 )}
                 style={{ transform: `translateY(${start}px)`, height: measureRows ? undefined : size }}
                 onPointerDown={(event) => event.shiftKey && event.preventDefault()}
-                onClick={(event) => onRowClick(event, index)}
+                onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !state.disabled && onActivate?.(item)}
               >
                 {renderItem ? renderItem(item, state) : <span className="ma-listview__label">{options[index]!.label}</span>}

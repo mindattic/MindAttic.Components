@@ -82,7 +82,7 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number; side: TooltipSide } | undefined>(undefined);
   const id = useId();
-  const shown = open && !disabled && content != null && content !== "";
+  const shown = open && !disabled && content !== undefined && content !== null && content !== "";
 
   const clear = () => {
     if (timer.current !== undefined) clearTimeout(timer.current);
@@ -91,7 +91,7 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
   const show = (wait: number) => {
     clear();
     if (wait <= 0) setOpen(true);
-    else timer.current = setTimeout(() => setOpen(true), wait);
+    else timer.current = setTimeout(() => { setOpen(true); }, wait);
   };
   const hide = () => {
     clear();
@@ -122,7 +122,7 @@ export function Tooltip({ content, children, side = "top", delay = 500, offset =
       if (event.key === "Escape") hide();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); };
   }, [shown]);
 
   const child = children.props;

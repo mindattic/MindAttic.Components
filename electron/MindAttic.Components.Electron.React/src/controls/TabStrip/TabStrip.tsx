@@ -218,7 +218,7 @@ export function TabStrip({
                 drop?.key === item.key && (drop.after ? "ma-tab--drop-after" : "ma-tab--drop-before"),
               )}
               style={item.accent ? { ["--ma-tab-accent" as string]: item.accent } : undefined}
-              onKeyDown={(event) => onTabKeyDown(event, item, index)}
+              onKeyDown={(event) => { onTabKeyDown(event, item, index); }}
               onClick={() => !item.disabled && setSelected(item.key)}
               onMouseDown={(event) => event.button === 1 && item.closable && event.preventDefault()}
               onAuxClick={(event) => {
@@ -231,28 +231,28 @@ export function TabStrip({
                 event.dataTransfer.setData(TAB_DRAG_TYPE, item.key);
                 setDragged(item.key);
               }}
-              onDragOver={(event) => onDragOver(event, item)}
+              onDragOver={(event) => { onDragOver(event, item); }}
               onDragLeave={() => drop?.key === item.key && setDrop(undefined)}
-              onDrop={(event) => onDrop(event, item, index)}
+              onDrop={(event) => { onDrop(event, item, index); }}
               onDragEnd={() => {
                 setDragged(undefined);
                 setDrop(undefined);
               }}
             >
-              {item.badge != null ? (
+              {item.badge !== undefined && item.badge !== null ? (
                 <span className="ma-tab__badge">{item.badge}</span>
               ) : item.status && isLight(item.status) ? (
                 <span className={`ma-tab__status ma-tab__status--${item.status}`} role="img" aria-label={statusName} title={statusName} />
               ) : (
                 item.status && <Badge kind={item.status} label={statusName} title={statusName} className="ma-tab__badge" />
               )}
-              {item.icon != null && (
+              {item.icon !== undefined && item.icon !== null && (
                 <span className="ma-tab__icon ma-icon" aria-hidden="true">
                   {item.icon}
                 </span>
               )}
               <span className="ma-tab__label">{item.label}</span>
-              {item.trailing != null && <span className="ma-tab__trailing">{item.trailing}</span>}
+              {item.trailing !== undefined && item.trailing !== null && <span className="ma-tab__trailing">{item.trailing}</span>}
               {item.closable && (
                 <button
                   type="button"
@@ -273,7 +273,7 @@ export function TabStrip({
           );
         })}
       </div>
-      {trailing != null && <div className="ma-tabstrip__trailing">{trailing}</div>}
+      {trailing !== undefined && trailing !== null && <div className="ma-tabstrip__trailing">{trailing}</div>}
     </div>
   );
 }
