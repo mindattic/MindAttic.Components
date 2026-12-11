@@ -45,7 +45,6 @@ export function closeAction(code: number): CloseAction {
   switch (code) {
     case CloseCode.normal:
       return 'stay-closed';
-    case CloseCode.goingAway:
     case CloseCode.badHello:
     case CloseCode.unauthorized:
     case CloseCode.protocolMismatch:

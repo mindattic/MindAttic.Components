@@ -499,7 +499,9 @@ S-> {"jsonrpc":"2.0","method":"event.focus","params":{"itemId":"i-1"}}
   `host.shuttingDown {reason, restart: false}` to every other session, closes every socket with **1001**, deletes its
   discovery and token files and exits. Main calls it on quit unless the backend outlives the UI by design.
 - **`host.shuttingDown {reason, restart}`** notification: the host is stopping on its own. It is followed by a close
-  with **1012** when `restart` is true (the client reconnects) or **1001** when false (the client goes down).
+  with **1012** when `restart` is true or **1001** when false. The client reconnects with backoff after either: the
+  shell finds or starts the next host on the relay's next connect, so a host that was shut down and started again
+  (or replaced) is picked up without a manual retry.
 
 <!-- fixture:shutdown -->
 Fixture `fixtures/shutdown.json`:
@@ -529,7 +531,7 @@ S-> close 1012 "restart"
 | Close | Name | Sent by | Client then |
 |---|---|---|---|
 | 1000 | normal | client | stays closed (the client chose to close) |
-| 1001 | goingAway | host | down; no reconnect (host shut down, `restart: false`) |
+| 1001 | goingAway | host | reconnects with backoff (host shut down, `restart: false`; the shell finds or starts the next host) |
 | 1003 | unsupportedData | host | reconnects (a client bug sent a binary frame) |
 | 1009 | tooBig | host | reconnects |
 | 1011 | keepaliveTimeout | host | reconnects |
