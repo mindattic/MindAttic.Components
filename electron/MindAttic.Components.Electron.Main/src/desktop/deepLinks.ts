@@ -53,7 +53,13 @@ export function parseDeepLink(scheme: string, raw: unknown): DeepLink | undefine
       return undefined;
     }
     // eslint-disable-next-line no-control-regex -- control characters are exactly what a path segment must not hold.
-    if (/[\u0000-\u001f\u007f/\\]/.test(segment)) return undefined;
+    if (/[\u0000-\u001f\u007f\\]/.test(segment)) return undefined;
+    // An encoded slash belongs to the segment (an id such as machine/session, M.COMP-T683): it stays encoded in the path,
+    // so it is never split or read as "..", and the app decodes it with the rest of its route.
+    if (segment.includes("/")) {
+      segments.push(part);
+      continue;
+    }
     if (segment === "" || segment === ".") continue;
     if (segment === "..") segments.pop();
     else segments.push(segment);
