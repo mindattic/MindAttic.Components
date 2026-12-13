@@ -60,6 +60,35 @@
   opacity: 0.5;
 }
 
+/* A subtree's tint (TreeNode.tint): an inset fill over the row's own background, so hover still shows through it. */
+.ma-treeview__row--tinted {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 999px var(--ma-treeview-tint);
+}
+
+.ma-treeview__row--tinted.ma-treeview__row--selected,
+.ma-treeview__row--tinted.ma-treeview__row--selected:hover:not(.ma-treeview__row--disabled) {
+  box-shadow:
+    inset 3px 0 0 var(--ma-accent),
+    inset 0 0 0 999px var(--ma-treeview-tint);
+}
+
+/* A node's band (TreeNode.band): its stripe on every row of its open subtree, a little short at the first and last. */
+.ma-treeview__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.ma-treeview__band--first {
+  top: 3px;
+}
+
+.ma-treeview__band--last {
+  bottom: 5px;
+}
+
 .ma-treeview__chevron {
   flex: none;
   width: 16px;

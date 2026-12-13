@@ -23,6 +23,18 @@ export interface TreeNode<T = unknown> {
   /** A rule between rows: never selected, checked, focused or highlighted, and skipped by the keyboard. */
   readonly divider?: boolean;
   readonly disabled?: boolean;
+  /**
+   * A colour band (any CSS colour): a thin stripe left of this node's chevron, down its row and every visible row of its
+   * subtree, so it runs the node's whole open height (the old WPF dashboard's login stripe). A descendant's own band
+   * draws instead inside its subtree. Its first and last rows stop a little short, so sibling bands read as blocks.
+   */
+  readonly band?: string;
+  /**
+   * A background tint (any CSS colour, usually translucent) on this node's row and every visible row of its subtree, so
+   * the subtree reads as one panel (the old WPF dashboard's machine pane). Hover and selection still show over it. A
+   * descendant's own tint wins inside its subtree.
+   */
+  readonly tint?: string;
   /** The source item, for the host's own use. */
   readonly data?: T;
 }
@@ -66,6 +78,8 @@ export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly rowHeight?: number;
   /** Px per level. Default 16. */
   readonly indent?: number;
+  /** A node band's width in px. Default 3. */
+  readonly bandWidth?: number;
   /** Nodes can be dragged (the selection when the node is in it); they carry ITEMS_DRAG_TYPE. */
   readonly draggableNodes?: boolean;
   /** Turns rows into drop targets: before or after a node, or inside a group. */
@@ -75,24 +89,51 @@ export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly emptyText?: ReactNode;
 }
 
+/** The band a row draws: its colour, the level of the node that owns it and that node's key. */
+interface RowBand {
+  readonly colour: string;
+  readonly level: number;
+  readonly owner: string;
+}
+
 interface FlatRow<T> {
   readonly node: TreeNode<T>;
   readonly level: number;
   readonly parent: string | undefined;
   readonly setSize: number;
   readonly posInSet: number;
+  readonly band: RowBand | undefined;
+  readonly tint: string | undefined;
 }
 
 const EMPTY: ReadonlySet<never> = new Set();
 
-function flatten<T>(nodes: readonly TreeNode<T>[], expanded: ReadonlySet<string>, out: FlatRow<T>[] = [], level = 1, parent?: string): FlatRow<T>[] {
+function flatten<T>(
+  nodes: readonly TreeNode<T>[],
+  expanded: ReadonlySet<string>,
+  out: FlatRow<T>[] = [],
+  level = 1,
+  parent?: string,
+  inherited: { band?: RowBand; tint?: string } = {},
+): FlatRow<T>[] {
   const real = nodes.filter((node) => !node.divider);
   let pos = 0;
   for (const node of nodes) {
-    out.push({ node, level, parent, setSize: real.length, posInSet: node.divider ? 0 : ++pos });
-    if (node.children && expanded.has(node.key)) flatten(node.children, expanded, out, level + 1, node.key);
+    const band = node.band ? { colour: node.band, level, owner: node.key } : inherited.band;
+    const tint = node.tint ?? inherited.tint;
+    out.push({ node, level, parent, setSize: real.length, posInSet: node.divider ? 0 : ++pos, band, tint });
+    if (node.children && expanded.has(node.key)) flatten(node.children, expanded, out, level + 1, node.key, { band, tint });
   }
   return out;
+}
+
+/** Each band owner's last visible row index, so its band stops a little short there. */
+function bandEnds<T>(rows: readonly FlatRow<T>[]): Map<string, number> {
+  const ends = new Map<string, number>();
+  rows.forEach((row, index) => {
+    if (row.band) ends.set(row.band.owner, index);
+  });
+  return ends;
 }
 
 /** Every leaf key under `node` (itself when it is a leaf); dividers have none. */
@@ -163,6 +204,7 @@ export function TreeView<T>({
   renderNode,
   rowHeight = 28,
   indent = 16,
+  bandWidth = 3,
   draggableNodes = false,
   onNodesDrop,
   label,
@@ -177,6 +219,7 @@ export function TreeView<T>({
   const [expanded, setExpanded] = useControllableState<ReadonlySet<string>>(expandedKeys, defaultExpandedKeys ?? EMPTY, onExpandedChange);
   const [checked, setChecked] = useControllableState<ReadonlySet<string>>(checkedKeys, defaultCheckedKeys ?? EMPTY, onCheckedChange);
   const rows = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
+  const ends = useMemo(() => bandEnds(rows), [rows]);
   const isGroup = (node: TreeNode<T>) => node.children !== undefined;
   const selectable = (node: TreeNode<T>) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || !isGroup(node));
   const options = useMemo<ListOption[]>(
@@ -406,15 +449,35 @@ export function TreeView<T>({
                   state.active && "ma-treeview__row--active",
                   node.disabled && "ma-treeview__row--disabled",
                   drag.dragging?.includes(node.key) && "ma-treeview__row--dragging",
+                  row.tint !== undefined && "ma-treeview__row--tinted",
                   target && `ma-drop-${target}`,
                 )}
-                style={{ ...position, paddingLeft: `calc(var(--ma-space-2) + ${String((row.level - 1) * indent)}px)` }}
+                style={{
+                  ...position,
+                  paddingLeft: `calc(var(--ma-space-2) + ${String((row.level - 1) * indent)}px)`,
+                  ...(row.tint !== undefined ? { ["--ma-treeview-tint" as string]: row.tint } : {}),
+                }}
                 onPointerDown={(event) => {
                   if (event.shiftKey) event.preventDefault();
                 }}
                 onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !group && !node.disabled && onActivate?.(node)}
               >
+                {row.band && (
+                  <span
+                    className={cx(
+                      "ma-treeview__band",
+                      row.band.owner === node.key && "ma-treeview__band--first",
+                      ends.get(row.band.owner) === index && "ma-treeview__band--last",
+                    )}
+                    aria-hidden="true"
+                    style={{
+                      background: row.band.colour,
+                      width: bandWidth,
+                      left: `calc(var(--ma-space-2) + ${String((row.band.level - 1) * indent - bandWidth - 3)}px)`,
+                    }}
+                  />
+                )}
                 <span
                   className={cx("ma-treeview__chevron ma-icon", state.expanded && "ma-treeview__chevron--open")}
                   aria-hidden="true"
