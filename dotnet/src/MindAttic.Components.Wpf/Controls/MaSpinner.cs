@@ -144,24 +144,63 @@ public sealed class MaSpinner : FrameworkElement
         var target = host;
         using var ready = new ManualResetEventSlim();
         Dispatcher? started = null;
+        // Everything on the worker is guarded (M.COMP-T305): when composition fails (out of commit charge,
+        // UCEERR_RENDERTHREADFAILURE) the VisualTarget, the visuals or a dispatcher operation throw on this thread, and an
+        // exception unhandled on any thread ends the process. The spinner stops turning instead, and says so once. ready is
+        // set in finally, or a throw before it would leave the window's thread waiting forever.
         var thread = new Thread(() =>
         {
-            started = Dispatcher.CurrentDispatcher;
-            var source = new VisualTarget(target);
-            source.RootVisual = kind switch
+            VisualTarget? source = null;
+            try
             {
-                MaSpinnerKind.Glyph => Glyph(size, stroke, period, pixelsPerDip, out turn),
-                MaSpinnerKind.Infinity => Infinity(size, thickness, stroke, period, out turn),
-                _ => Ring(size, thickness, stroke, period, out turn),
-            };
-            ready.Set();
-            Dispatcher.Run();
-            source.Dispose();
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                dispatcher.UnhandledException += (_, e) =>
+                {
+                    e.Handled = true;
+                    Failed(e.Exception);
+                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+                };
+                source = new VisualTarget(target);
+                source.RootVisual = kind switch
+                {
+                    MaSpinnerKind.Glyph => Glyph(size, stroke, period, pixelsPerDip, out turn),
+                    MaSpinnerKind.Infinity => Infinity(size, thickness, stroke, period, out turn),
+                    _ => Ring(size, thickness, stroke, period, out turn),
+                };
+                started = dispatcher;
+                ready.Set();
+                Dispatcher.Run();
+            }
+            catch (Exception ex)
+            {
+                Failed(ex);
+            }
+            finally
+            {
+                ready.Set();
+                try { source?.Dispose(); }
+                catch (Exception ex) { Failed(ex); }
+            }
         }) { IsBackground = true, Name = "MaSpinner" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         ready.Wait();
         worker = started;
+        if (worker is null) // the worker failed before it could turn: show nothing rather than a dead child
+        {
+            RemoveVisualChild(host);
+            host = null;
+        }
+    }
+
+    private static int failureLogged;
+
+    /// <summary>Notes a failure on a spinner's own thread, once a process (M.COMP-T305): every spinner hits the same
+    /// composition failure at once, and one line says it.</summary>
+    private static void Failed(Exception ex)
+    {
+        if (Interlocked.Exchange(ref failureLogged, 1) == 0)
+            System.Diagnostics.Trace.TraceWarning($"MaSpinner stopped turning: its render thread failed ({ex.GetType().Name}: {ex.Message}). M.COMP-T305");
     }
 
     private void Stop()
