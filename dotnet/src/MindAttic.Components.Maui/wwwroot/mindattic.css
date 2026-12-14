@@ -2217,6 +2217,30 @@
   animation: ma-progress-slide var(--ma-motion-progress) var(--ma-motion-ease-emphasized) infinite;
 }
 
+/* Text before and after on one row (before/after props): label, a slim rounded track, the words. Column widths come from
+   --ma-progress-before and --ma-progress-after, set once on a list so its bars line up. */
+.ma-progress--inline {
+  display: grid;
+  grid-template-columns: var(--ma-progress-before, auto) minmax(0, 1fr) var(--ma-progress-after, auto);
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-width: 0;
+}
+
+.ma-progress--inline .ma-progress__track {
+  height: 5px;
+  border-radius: 3px;
+}
+
+.ma-progress__before,
+.ma-progress__after {
+  overflow: hidden;
+  color: var(--ma-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @keyframes ma-progress-slide {
   from {
     left: -40%;
@@ -3478,6 +3502,35 @@
 
 .ma-treeview__row--dragging {
   opacity: 0.5;
+}
+
+/* A subtree's tint (TreeNode.tint): an inset fill over the row's own background, so hover still shows through it. */
+.ma-treeview__row--tinted {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 999px var(--ma-treeview-tint);
+}
+
+.ma-treeview__row--tinted.ma-treeview__row--selected,
+.ma-treeview__row--tinted.ma-treeview__row--selected:hover:not(.ma-treeview__row--disabled) {
+  box-shadow:
+    inset 3px 0 0 var(--ma-accent),
+    inset 0 0 0 999px var(--ma-treeview-tint);
+}
+
+/* A node's band (TreeNode.band): its stripe on every row of its open subtree, a little short at the first and last. */
+.ma-treeview__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.ma-treeview__band--first {
+  top: 3px;
+}
+
+.ma-treeview__band--last {
+  bottom: 5px;
 }
 
 .ma-treeview__chevron {
@@ -5182,7 +5235,10 @@
 }
 
 .ma-shell__page-area,
+/* Positioned so a page whose root is position:absolute; inset:0 fills the page area, not the window over the
+   sidebar (M.COMP-T686, found in RusNet RN-T48). */
 .ma-shell__page {
+  position: relative;
   height: 100%;
   min-width: 0;
   min-height: 0;
