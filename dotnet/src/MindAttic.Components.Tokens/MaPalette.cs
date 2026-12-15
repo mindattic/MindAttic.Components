@@ -40,7 +40,7 @@ public sealed class MaPalette
         ["MaAccentBorder"] = "#FF8FA3F0",
         ["MaAccentDisabled"] = "#FF3A4A5C",
         ["MaOnAccentDisabled"] = "#FF9AA7B4",
-        ["MaControlBorder"] = "#FF6A6C75",
+        ["MaControlBorder"] = "#FF7C7E87",
         ["MaFieldBorder"] = "#FF8A8C96",
         ["MaFocus"] = "#FF7AB8FF",
         ["MaDisabledText"] = "#FF7A7C85",

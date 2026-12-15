@@ -19,7 +19,7 @@
   --ma-accent-border: #8FA3F0;
   --ma-accent-disabled: #3A4A5C;
   --ma-on-accent-disabled: #9AA7B4;
-  --ma-control-border: #6A6C75;
+  --ma-control-border: #7C7E87;
   --ma-field-border: #8A8C96;
   --ma-focus: #7AB8FF;
   --ma-disabled-text: #7A7C85;
@@ -2169,7 +2169,7 @@
 /* ProgressBar: a 4 px track with a tone-coloured fill; indeterminate slides a segment across. Reduced motion zeroes
    the progress token, so the slide falls back to a slow sweep instead of stopping. */
 .ma-progress {
-  --ma-progress-tone: var(--ma-accent);
+  --ma-progress-tone: var(--ma-accent-border);
   display: flex;
   flex-direction: column;
   gap: var(--ma-space-2);
@@ -3488,7 +3488,7 @@
 .ma-treeview__row--selected,
 .ma-treeview__row--selected:hover:not(.ma-treeview__row--disabled) {
   background: var(--ma-hover-strong);
-  box-shadow: inset 3px 0 0 var(--ma-accent);
+  box-shadow: inset 3px 0 0 var(--ma-accent-border);
 }
 
 .ma-treeview:focus-visible .ma-treeview__row--active {
@@ -3513,7 +3513,7 @@
 .ma-treeview__row--tinted.ma-treeview__row--selected,
 .ma-treeview__row--tinted.ma-treeview__row--selected:hover:not(.ma-treeview__row--disabled) {
   box-shadow:
-    inset 3px 0 0 var(--ma-accent),
+    inset 3px 0 0 var(--ma-accent-border),
     inset 0 0 0 999px var(--ma-treeview-tint);
 }
 

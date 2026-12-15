@@ -25,7 +25,7 @@
     <SolidColorBrush x:Key="MaSurface" Color="#FF2A2C33" />
     <SolidColorBrush x:Key="MaHover" Color="#FF2D2F37" />
     <!-- Control outlines: 3.1:1 against MaChrome, the WCAG 1.4.11 minimum for a component boundary. -->
-    <SolidColorBrush x:Key="MaControlBorder" Color="#FF6A6C75" />
+    <SolidColorBrush x:Key="MaControlBorder" Color="#FF7C7E87" />
     <!-- A text field's outline, which shows where to type: 4.9:1 on MaChrome and 4.2:1 on MaSurface
          (WCAG 1.4.11 asks 3:1). MaChromeBorder, its old outline, is a decorative 1.2:1 (M.COMP-T11). -->
     <SolidColorBrush x:Key="MaFieldBorder" Color="#FF8A8C96" />

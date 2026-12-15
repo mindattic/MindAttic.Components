@@ -1,7 +1,7 @@
 /* ProgressBar: a 4 px track with a tone-coloured fill; indeterminate slides a segment across. Reduced motion zeroes
    the progress token, so the slide falls back to a slow sweep instead of stopping. */
 .ma-progress {
-  --ma-progress-tone: var(--ma-accent);
+  --ma-progress-tone: var(--ma-accent-border);
   display: flex;
   flex-direction: column;
   gap: var(--ma-space-2);
