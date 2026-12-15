@@ -1,5 +1,7 @@
 /* .ma-field: the framed input every text-like control shares (Textbox, TextArea, NumberBox, Select, Combo), as WPF's
-   MaTextBox: MaSurface fill, MaFieldBorder outline, MaFocus when focused, MaBad when invalid. */
+   MaTextBox: MaSurface fill, MaFieldBorder outline, MaFocus when focused, MaBad when invalid. Focus is the border turning
+   MaFocus (3:1 or better on the fill and the chrome) thickened by an inset shadow: never an outer ring or glow, and the
+   field never changes size. */
 .ma-field {
   display: flex;
   align-items: center;
@@ -23,6 +25,7 @@
 }
 
 .ma-field:focus-within {
+  outline: none;
   border-color: var(--ma-focus);
   box-shadow: inset 0 0 0 1px var(--ma-focus);
 }

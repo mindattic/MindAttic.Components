@@ -1,4 +1,5 @@
-/* NumberBox: a .ma-field with a right-aligned number and a stacked up/down stepper. */
+/* NumberBox: a .ma-field with a right-aligned number and its down and up steppers side by side, each a 24px target
+   (WCAG 2.5.8) the field's full height. */
 .ma-numberbox {
   padding-right: 0;
 }
@@ -10,14 +11,14 @@
 
 .ma-numberbox__stepper {
   display: flex;
-  flex-direction: column;
+  flex-direction: row-reverse;
   align-self: stretch;
   border-left: 1px solid var(--ma-chrome-border);
 }
 
 .ma-numberbox__step {
-  flex: 1 1 0;
-  width: 22px;
+  flex: none;
+  width: var(--ma-control-height-sm);
   padding: 0;
   border: 0;
   background: transparent;
