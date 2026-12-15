@@ -82,6 +82,8 @@ export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly bandWidth?: number;
   /** Nodes can be dragged (the selection when the node is in it); they carry ITEMS_DRAG_TYPE. */
   readonly draggableNodes?: boolean;
+  /** Px the pointer must move with the button held before a press on a node becomes a drag; less is a click. Default 8. */
+  readonly dragThreshold?: number;
   /** Turns rows into drop targets: before or after a node, or inside a group. */
   readonly onNodesDrop?: (drop: ItemsDrop<string>) => void;
   /** The tree's accessible name. */
@@ -206,6 +208,7 @@ export function TreeView<T>({
   indent = 16,
   bandWidth = 3,
   draggableNodes = false,
+  dragThreshold,
   onNodesDrop,
   label,
   emptyText = "No items",
@@ -239,6 +242,7 @@ export function TreeView<T>({
   const typeahead = useTypeahead(options);
   const drag = useRowDrag<string>({
     enabled: draggableNodes,
+    threshold: dragThreshold,
     keysFor: (key) => (selection.isSelected(key) ? [...selection.selectedKeys] : [key]),
     canDropInside: (key) => rows.some(({ node }) => node.key === key && isGroup(node)),
     onDrop: onNodesDrop,
@@ -428,10 +432,11 @@ export function TreeView<T>({
               checked: checkboxes ? checkState(node) : false,
             };
             const target = drag.dropTarget?.key === node.key ? drag.dropTarget.position : undefined;
+            const rowDrag = drag.getRowProps(node.key);
             return (
               <div
                 key={node.key}
-                {...drag.getRowProps(node.key)}
+                {...rowDrag}
                 id={optionId(id, index)}
                 role="treeitem"
                 aria-level={row.level}
@@ -459,6 +464,7 @@ export function TreeView<T>({
                 }}
                 onPointerDown={(event) => {
                   if (event.shiftKey) event.preventDefault();
+                  rowDrag.onPointerDown(event);
                 }}
                 onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !group && !node.disabled && onActivate?.(node)}

@@ -140,6 +140,8 @@ export {
   setDragKeys,
   getDragKeys,
   autoScrollOnDrag,
+  pastDragThreshold,
+  DEFAULT_DRAG_THRESHOLD,
   ITEMS_DRAG_TYPE,
   type DropPosition,
   type DropTarget,

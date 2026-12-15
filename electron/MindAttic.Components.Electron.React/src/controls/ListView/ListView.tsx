@@ -34,6 +34,8 @@ export interface ListViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly onActivate?: (item: T) => void;
   /** Rows can be dragged (the selection when the row is in it); they carry ITEMS_DRAG_TYPE. */
   readonly draggableRows?: boolean;
+  /** Px the pointer must move with the button held before a press on a row becomes a drag; less is a click. Default 8. */
+  readonly dragThreshold?: number;
   /** Turns the rows into drop targets with a drop indicator. */
   readonly onItemsDrop?: (drop: ItemsDrop<string>) => void;
   /** Shown when there are no items. */
@@ -62,6 +64,7 @@ export function ListView<T>({
   onSelectionChange,
   onActivate,
   draggableRows = false,
+  dragThreshold,
   onItemsDrop,
   emptyText = "No items",
   label,
@@ -84,6 +87,7 @@ export function ListView<T>({
   const typeahead = useTypeahead(options);
   const drag = useRowDrag<string>({
     enabled: draggableRows,
+    threshold: dragThreshold,
     keysFor: (key) => (selection.isSelected(key) ? keys.filter((k) => selection.isSelected(k)) : [key]),
     onDrop: onItemsDrop,
     scrollRef: scroller,
@@ -181,10 +185,11 @@ export function ListView<T>({
               disabled: option.disabled === true,
             };
             const target = drag.dropTarget?.key === key ? drag.dropTarget.position : undefined;
+            const rowDrag = drag.getRowProps(key);
             return (
               <div
                 key={key}
-                {...drag.getRowProps(key)}
+                {...rowDrag}
                 ref={measureRows ? virtual.measureRef(index) : undefined}
                 id={optionId(id, index)}
                 role="option"
@@ -203,6 +208,7 @@ export function ListView<T>({
                 style={{ transform: `translateY(${String(start)}px)`, height: measureRows ? undefined : size }}
                 onPointerDown={(event) => {
                   if (event.shiftKey) event.preventDefault();
+                  rowDrag.onPointerDown(event);
                 }}
                 onClick={(event) => { onRowClick(event, index); }}
                 onDoubleClick={() => !state.disabled && onActivate?.(item)}
