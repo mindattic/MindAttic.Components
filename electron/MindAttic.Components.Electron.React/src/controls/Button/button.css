@@ -17,12 +17,14 @@
   --ma-btn-pad-y: var(--ma-space-3);
   --ma-btn-pad-x: var(--ma-space-8);
   --ma-btn-accent: var(--ma-accent);
+  --ma-btn-height: var(--ma-control-height);
 
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--ma-space-3);
+  min-height: var(--ma-btn-height);
   margin: 0;
   padding: var(--ma-btn-pad-y) var(--ma-btn-pad-x);
   border: 1px solid var(--ma-btn-border);
@@ -74,19 +76,17 @@
 
 /* Sizes */
 .ma-btn--sm {
+  --ma-btn-height: var(--ma-control-height-sm);
   --ma-btn-pad-y: var(--ma-space-1);
   --ma-btn-pad-x: var(--ma-space-5);
   font-size: var(--ma-text-md);
 }
 
 .ma-btn--lg {
+  --ma-btn-height: var(--ma-control-height-lg);
   --ma-btn-pad-y: var(--ma-space-4);
   --ma-btn-pad-x: var(--ma-space-10);
   font-size: var(--ma-text-lg);
-}
-
-.ma-btn--icon-only {
-  --ma-btn-pad-x: var(--ma-btn-pad-y);
 }
 
 .ma-btn__icon {
@@ -158,7 +158,7 @@
   --ma-btn-pad-x: var(--ma-space-7);
 }
 
-/* MaToolButton: 34 by 30, flat, an icon-font glyph. */
+/* MaToolButton: flat, an icon-font glyph; control height tall, square when icon-only. */
 .ma-btn--tool {
   --ma-btn-bg: transparent;
   --ma-btn-border: transparent;
@@ -171,8 +171,7 @@
   --ma-btn-radius: var(--ma-radius-md);
   --ma-btn-pad-y: var(--ma-space-3);
   --ma-btn-pad-x: var(--ma-space-4);
-  min-width: 34px;
-  min-height: 30px;
+  min-width: var(--ma-btn-height);
   font-size: var(--ma-text-lg);
 }
 
@@ -186,7 +185,6 @@
   --ma-btn-radius: var(--ma-radius-pill);
   --ma-btn-pad-y: var(--ma-space-2);
   --ma-btn-pad-x: var(--ma-space-7);
-  min-height: 32px;
 }
 
 /* MaPinToggle: 24 by 24 inside a menu row. */
@@ -201,9 +199,11 @@
   --ma-btn-disabled-bg: transparent;
   --ma-btn-disabled-border: transparent;
   --ma-btn-radius: var(--ma-radius-md);
+  --ma-btn-height: var(--ma-control-height-sm);
   --ma-btn-pad-y: 0;
-  width: 24px;
-  height: 24px;
+  --ma-btn-pad-x: 0;
+  width: var(--ma-btn-height);
+  height: var(--ma-btn-height);
   font-size: var(--ma-text-md);
 }
 
@@ -275,4 +275,20 @@
 .ma-btn--stat-tile.ma-btn--selected {
   border-color: var(--ma-focus);
   box-shadow: inset 0 0 0 1px var(--ma-focus);
+}
+
+/* Icon-only: exactly square at the size's control height, the glyph's em box centred both ways with no baseline
+   offset. Last, so it wins over each variant's padding and minimum width. */
+.ma-btn--icon-only {
+  --ma-btn-pad-y: 0;
+  --ma-btn-pad-x: 0;
+  width: var(--ma-btn-height);
+  min-width: var(--ma-btn-height);
+  height: var(--ma-btn-height);
+  line-height: 1;
+}
+
+.ma-btn--icon-only > .ma-btn__icon {
+  width: 1em;
+  height: 1em;
 }

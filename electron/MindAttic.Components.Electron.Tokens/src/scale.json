@@ -37,6 +37,14 @@
       "10": { "value": 24, "source": "WPF MaStatusBar Padding (24,6)" }
     }
   },
+  "control": {
+    "unit": "px",
+    "tokens": {
+      "height": { "value": 30, "source": "WPF MaTextBox / MaToolButton Height 30: every button, text box, select and number box at the default size" },
+      "height-sm": { "value": 24, "source": "WPF MaPinToggle 24 by 24; also the WCAG 2.2 2.5.8 minimum target" },
+      "height-lg": { "value": 36, "source": "WPF MaButton Padding (16,7) at the lg font, rounded up to the 6px grid" }
+    }
+  },
   "radius": {
     "unit": "px",
     "tokens": {

@@ -4,13 +4,18 @@
   display: flex;
   align-items: center;
   gap: var(--ma-space-2);
-  min-height: 30px;
+  min-height: var(--ma-control-height);
   padding: 0 var(--ma-space-2) 0 var(--ma-space-4);
   border: 1px solid var(--ma-field-border);
   border-radius: var(--ma-radius-md);
   background: var(--ma-surface);
   color: var(--ma-text);
   transition: border-color var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+/* One line tall: the same height as a Button at the same size. */
+.ma-field:not(.ma-textarea) {
+  height: var(--ma-control-height);
 }
 
 .ma-field:hover {
@@ -47,6 +52,7 @@
   color: inherit;
   font: inherit;
   font-size: var(--ma-text-base);
+  line-height: 1.2;
 }
 
 /* The field's frame shows focus; the input itself draws no second ring. */
@@ -74,9 +80,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  flex: none;
+  width: var(--ma-control-height-sm);
+  height: var(--ma-control-height-sm);
   padding: 0;
+  line-height: 1;
   border: 0;
   border-radius: var(--ma-radius-sm);
   background: transparent;

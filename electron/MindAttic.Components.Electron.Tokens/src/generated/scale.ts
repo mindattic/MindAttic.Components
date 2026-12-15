@@ -29,6 +29,11 @@ export const scale = {
     "9": 20,
     "10": 24
   },
+  "control": {
+    "height": 30,
+    "height-sm": 24,
+    "height-lg": 36
+  },
   "radius": {
     "xs": 2,
     "sm": 3,
