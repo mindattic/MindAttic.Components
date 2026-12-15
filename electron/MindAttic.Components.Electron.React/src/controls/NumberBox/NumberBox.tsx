@@ -5,7 +5,7 @@ import { useControllableState } from "../../useControllableState.js";
 import { useFormField } from "../FormRow/FormRow.js";
 
 /** Segoe Fluent Icons chevrons for the stepper. */
-const GLYPH = { up: "îœŽ", down: "îœ" } as const;
+const GLYPH = { up: "\uE70E", down: "\uE70D" } as const;
 
 export interface NumberBoxProps
   extends Omit<ComponentPropsWithRef<"input">, "value" | "defaultValue" | "type" | "min" | "max" | "step" | "prefix"> {

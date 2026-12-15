@@ -5,7 +5,7 @@ import { useControllableState } from "../../useControllableState.js";
 import { useFormField } from "../FormRow/FormRow.js";
 
 /** Segoe Fluent Icons glyphs the text inputs use. */
-const GLYPH = { clear: "îœ‘", reveal: "îž³", hide: "î´š" } as const;
+const GLYPH = { clear: "\uE711", reveal: "\uE7B3", hide: "\uED1A" } as const;
 
 export interface TextboxProps extends Omit<ComponentPropsWithRef<"input">, "value" | "defaultValue" | "type" | "prefix"> {
   readonly value?: string;
