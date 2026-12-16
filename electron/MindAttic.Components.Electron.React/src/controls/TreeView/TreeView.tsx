@@ -67,6 +67,11 @@ export interface TreeViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly revealKey?: string;
   /** A check box on every leaf (MaTree.ShowCheckBoxes); a group's box shows and sets all its leaves. */
   readonly checkboxes?: boolean;
+  /**
+   * With checkboxes, whether groups get a box too. Default true. False puts boxes on leaves only: a group shows none
+   * and has no checked state, and Space on it expands or collapses it.
+   */
+  readonly groupCheckboxes?: boolean;
   readonly checkedKeys?: ReadonlySet<string>;
   readonly defaultCheckedKeys?: ReadonlySet<string>;
   readonly onCheckedChange?: (keys: ReadonlySet<string>) => void;
@@ -199,6 +204,7 @@ export function TreeView<T>({
   onSelectionChange,
   revealKey,
   checkboxes = false,
+  groupCheckboxes = true,
   checkedKeys,
   defaultCheckedKeys,
   onCheckedChange,
@@ -224,6 +230,8 @@ export function TreeView<T>({
   const rows = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
   const ends = useMemo(() => bandEnds(rows), [rows]);
   const isGroup = (node: TreeNode<T>) => node.children !== undefined;
+  /** Whether this row has a check box: every row with checkboxes, or leaves only when groupCheckboxes is false. */
+  const boxed = (node: TreeNode<T>) => checkboxes && (groupCheckboxes || !isGroup(node));
   const selectable = (node: TreeNode<T>) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || !isGroup(node));
   const options = useMemo<ListOption[]>(
     () => rows.map(({ node }) => ({ value: node.key, label: node.label, disabled: node.divider === true || node.disabled === true })),
@@ -360,7 +368,7 @@ export function TreeView<T>({
       case " ":
         event.preventDefault();
         if (node.disabled) return;
-        if (checkboxes) toggleChecked(node);
+        if (boxed(node)) toggleChecked(node);
         else if (selectable(node)) selectNode(node, event);
         else if (isGroup(node)) setGroupExpanded(node.key, !expanded.has(node.key));
         return;
@@ -429,7 +437,7 @@ export function TreeView<T>({
               expanded: group && expanded.has(node.key),
               selected: selection.isSelected(node.key),
               active: index === activeIndex,
-              checked: checkboxes ? checkState(node) : false,
+              checked: boxed(node) ? checkState(node) : false,
             };
             const target = drag.dropTarget?.key === node.key ? drag.dropTarget.position : undefined;
             const rowDrag = drag.getRowProps(node.key);
@@ -444,7 +452,7 @@ export function TreeView<T>({
                 aria-posinset={row.posInSet}
                 aria-expanded={group ? state.expanded : undefined}
                 aria-selected={selectable(node) ? state.selected : undefined}
-                aria-checked={checkboxes ? state.checked : undefined}
+                aria-checked={boxed(node) ? state.checked : undefined}
                 // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must drop the attribute, not render aria-disabled="false".
                 aria-disabled={node.disabled || undefined}
                 className={cx(
@@ -496,7 +504,7 @@ export function TreeView<T>({
                 >
                   {group ? CHEVRON : null}
                 </span>
-                {checkboxes && (
+                {boxed(node) && (
                   <span
                     className={cx("ma-treeview__check ma-icon", state.checked === true && "ma-treeview__check--on", state.checked === "mixed" && "ma-treeview__check--mixed")}
                     aria-hidden="true"
