@@ -153,7 +153,7 @@ export function leafKeys<T>(node: TreeNode<T>): string[] {
 /**
  * Builds a tree from delimited paths (MaTreeNode.GroupByDelimiter): "Mods.GTFO.EZ" nests three levels, and a path
  * with no delimiter is a top-level leaf. Groups come before leaves, each sorted by label; a group's key is its path
- * prefix, a leaf's key its full path and its data the item.
+ * prefix (with a trailing delimiter when that prefix is also a leaf's path), a leaf's key its full path and its data the item.
  */
 export function treeFromPaths<T = string>(items: readonly T[], pathOf: (item: T) => string = String, delimiter = "."): TreeNode<T>[] {
   interface Draft {
@@ -173,12 +173,16 @@ export function treeFromPaths<T = string>(items: readonly T[], pathOf: (item: T)
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- split always returns at least one part.
     draft.leaves.push({ key: path, label: parts.at(-1)!, data: item });
   }
+  // A group whose path is also a leaf's ("Prose" beside "Prose.Editor") is keyed with a trailing delimiter ("Prose."),
+  // so the two never share a key; every other group keeps its path as its key (M.COMP-T694).
+  const leafPaths = new Set(items.map(pathOf));
   const build = (draft: Draft, prefix: string): TreeNode<T>[] => [
     ...[...draft.groups.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, child]) => {
-        const key = prefix ? `${prefix}${delimiter}${name}` : name;
-        return { key, label: name, children: build(child, key) };
+        const path = prefix ? `${prefix}${delimiter}${name}` : name;
+        const key = leafPaths.has(path) ? `${path}${delimiter}` : path;
+        return { key, label: name, children: build(child, path) };
       }),
     ...draft.leaves.sort((a, b) => a.label.localeCompare(b.label)),
   ];
