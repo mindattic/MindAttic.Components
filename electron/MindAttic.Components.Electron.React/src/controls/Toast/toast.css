@@ -115,6 +115,33 @@
   color: var(--ma-text);
 }
 
+.ma-toast__copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ma-space-2);
+  min-width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0 var(--ma-space-1);
+  border: 0;
+  border-radius: var(--ma-radius-md);
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-xs);
+  cursor: pointer;
+}
+
+.ma-toast__copy:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.ma-toast__copy--copied {
+  color: var(--ma-good);
+}
+
 @keyframes ma-toast-in {
   from {
     opacity: 0;

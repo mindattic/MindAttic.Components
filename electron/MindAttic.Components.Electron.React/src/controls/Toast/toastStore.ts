@@ -19,6 +19,8 @@ export interface ToastOptions {
   /** How long it shows in ms, paused while hovered or focused; 0 keeps it until closed. Default 5000, errors 0. */
   readonly duration?: number;
   readonly actions?: readonly ToastAction[];
+  /** Shows a Copy button that puts "Title\nMessage" on the clipboard. Default true for warnings and errors. */
+  readonly copyable?: boolean;
   /** Called once it is gone, by timeout, close button or dismissToast. */
   readonly onDismiss?: () => void;
 }
@@ -27,6 +29,7 @@ export interface ToastEntry extends ToastOptions {
   readonly id: string;
   readonly kind: ToastKind;
   readonly duration: number;
+  readonly copyable: boolean;
 }
 
 let nextId = 1;
@@ -67,7 +70,7 @@ export function onToast(listener: ToastListener): () => void {
 export function toast(options: ToastOptions | string): string {
   const o = typeof options === "string" ? { message: options } : options;
   const kind = o.kind ?? "info";
-  const entry: ToastEntry = { ...o, id: o.id ?? `ma-toast-${String(nextId++)}`, kind, duration: o.duration ?? (kind === "error" ? 0 : 5000) };
+  const entry: ToastEntry = { ...o, id: o.id ?? `ma-toast-${String(nextId++)}`, kind, duration: o.duration ?? (kind === "error" ? 0 : 5000), copyable: o.copyable ?? (kind === "warning" || kind === "error") };
   let show = true;
   for (const listener of toastListeners) if (listener(entry) === false) show = false;
   if (!show) return entry.id;

@@ -6,10 +6,16 @@ import { dismissToast, subscribeToasts, toastEntries, type ToastEntry, type Toas
 /** Segoe Fluent Icons Info, Completed, Warning, ErrorBadge and Cancel. */
 const ICONS: Record<ToastKind, string> = { info: "", success: "", warning: "", error: "" };
 const CLOSE = "";
+/** Segoe Fluent Icons Copy and CheckMark. */
+const COPY = "\uE8C8";
+const COPIED = "\uE73E";
 
 function ToastItem({ entry }: { entry: ToastEntry }) {
   const [paused, setPaused] = useState(false);
+  const [copied, setCopied] = useState(false);
   const remaining = useRef(entry.duration);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     remaining.current = entry.duration;
@@ -24,6 +30,17 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
       remaining.current -= Date.now() - started;
     };
   }, [entry, paused]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => { setCopied(false); }, 1500);
+    return () => { clearTimeout(timer); };
+  }, [copied]);
+
+  const copy = () => {
+    const text = [titleRef.current?.innerText, messageRef.current?.innerText].filter((part) => part !== undefined && part !== "").join("\n");
+    void navigator.clipboard.writeText(text).then(() => { setCopied(true); });
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape") return;
@@ -49,8 +66,8 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
         {ICONS[entry.kind]}
       </span>
       <div className="ma-toast__text">
-        {entry.title !== undefined && entry.title !== null && <div className="ma-toast__title">{entry.title}</div>}
-        <div className="ma-toast__message">{entry.message}</div>
+        {entry.title !== undefined && entry.title !== null && <div ref={titleRef} className="ma-toast__title">{entry.title}</div>}
+        <div ref={messageRef} className="ma-toast__message">{entry.message}</div>
         {entry.actions && entry.actions.length > 0 && (
           <div className="ma-toast__actions">
             {entry.actions.map((action) => (
@@ -69,6 +86,20 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
           </div>
         )}
       </div>
+      {entry.copyable && (
+        <button
+          type="button"
+          className={cx("ma-toast__copy", copied && "ma-toast__copy--copied")}
+          aria-label={copied ? "Copied" : "Copy"}
+          title={copied ? "Copied" : "Copy"}
+          onClick={copy}
+        >
+          <span className="ma-icon" aria-hidden="true">
+            {copied ? COPIED : COPY}
+          </span>
+          {copied && <span className="ma-toast__copy-label">Copied</span>}
+        </button>
+      )}
       <button type="button" className="ma-toast__close ma-icon" aria-label="Dismiss" title="Dismiss" onClick={() => { dismissToast(entry.id); }}>
         {CLOSE}
       </button>
