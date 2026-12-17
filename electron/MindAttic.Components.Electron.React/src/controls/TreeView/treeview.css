@@ -102,6 +102,11 @@
   transform: rotate(90deg);
 }
 
+/* A group whose lead rows open and close it keeps the chevron's room, so its label lines up with its siblings'. */
+.ma-treeview__chevron--none {
+  visibility: hidden;
+}
+
 .ma-treeview__check {
   flex: none;
   width: 16px;

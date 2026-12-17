@@ -18,6 +18,13 @@ export interface TreeNode<T = unknown> {
   readonly label: string;
   /** A group has children (even an empty array): it expands and collapses. A node without is a leaf. */
   readonly children?: readonly TreeNode<T>[];
+  /**
+   * Rows that belong to this node and stay under its row whether it's open or not, before its children, at its children's
+   * level and inside its band and tint (a person's chart and controls under their name).
+   */
+  readonly lead?: readonly TreeNode<T>[];
+  /** False: this group's row draws no chevron, since something in its lead rows opens and closes it. Default true. */
+  readonly chevron?: boolean;
   /** An icon glyph or element before the label. */
   readonly icon?: ReactNode;
   /** A rule between rows: never selected, checked, focused or highlighted, and skipped by the keyboard. */
@@ -129,6 +136,7 @@ function flatten<T>(
     const band = node.band ? { colour: node.band, level, owner: node.key } : inherited.band;
     const tint = node.tint ?? inherited.tint;
     out.push({ node, level, parent, setSize: real.length, posInSet: node.divider ? 0 : ++pos, band, tint });
+    if (node.lead) flatten(node.lead, expanded, out, level + 1, node.key, { band, tint });
     if (node.children && expanded.has(node.key)) flatten(node.children, expanded, out, level + 1, node.key, { band, tint });
   }
   return out;
@@ -497,10 +505,14 @@ export function TreeView<T>({
                   />
                 )}
                 <span
-                  className={cx("ma-treeview__chevron ma-icon", state.expanded && "ma-treeview__chevron--open")}
+                  className={cx(
+                    "ma-treeview__chevron ma-icon",
+                    state.expanded && "ma-treeview__chevron--open",
+                    node.chevron === false && "ma-treeview__chevron--none",
+                  )}
                   aria-hidden="true"
                   onClick={(event) => {
-                    if (!group || node.disabled) return;
+                    if (!group || node.disabled || node.chevron === false) return;
                     event.stopPropagation();
                     setActiveKey(node.key);
                     setGroupExpanded(node.key, !state.expanded);
