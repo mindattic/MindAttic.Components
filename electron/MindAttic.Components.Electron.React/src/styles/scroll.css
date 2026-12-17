@@ -1,0 +1,22 @@
+/* A scroll container with a narrow themed scrollbar: add .ma-scroll to any element that should scroll vertically. */
+.ma-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ma-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ma-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ma-scroll::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--ma-control-border);
+}
+
+.ma-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ma-muted);
+}
