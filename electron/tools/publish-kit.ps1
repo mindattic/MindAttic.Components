@@ -1,0 +1,184 @@
+<#
+.SYNOPSIS
+    Packs the Electron kit from a clean export of origin/main into an app's kit\ folder and points the app's
+    @mindattic specs at the new tarballs.
+
+.DESCRIPTION
+    The only way an Electron port refreshes its kit (M.COMP-T701, ELECTRON-STANDARD.md section 4), with the
+    rule publish-wpf.ps1 follows: what is packed is a commit on origin/main, never the working tree.
+
+    This script:
+      1. fetches origin and resolves -Ref (default origin/main) to a commit, refusing one not on origin/main;
+      2. reads the app's package.json and picks every @mindattic dependency the kit's electron/ folder holds
+         at that commit;
+      3. exports that whole commit (the kit's build reads web\ and dotnet\tools) with git archive into a
+         temp folder, runs npm ci and npm run build in its
+         electron/ folder, and npm packs each picked package;
+      4. copies each tarball into <App>\kit as <name>-<version>-<commit>.tgz (a new name per commit, so npm
+         sees the change), deletes the tarball the old spec named, and rewrites the spec to file:kit/<new>;
+      5. refreshes the app's package-lock.json (npm install --package-lock-only) so npm ci accepts it;
+      6. deletes the temp export.
+
+.PARAMETER App
+    The Electron app folder, <repo>\src\<App>.Electron (the folder holding its package.json).
+
+.PARAMETER Ref
+    The commit to pack. Default origin/main; it must be on origin/main.
+
+.PARAMETER RepoRoot
+    The MindAttic.Components checkout. Default: the repo this script lives in.
+
+.PARAMETER NoFetch
+    Skip `git fetch origin` (origin/main as last fetched is used).
+
+.PARAMETER DryRun
+    Print the commit, the packages and the specs it would write, and change nothing.
+
+.EXAMPLE
+    powershell -File MindAttic.Components\electron\tools\publish-kit.ps1 -App MindAttic.Orchestrator\src\MindAttic.SideBar.Electron -DryRun
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [string]$App,
+    [string]$Ref = 'origin/main',
+    [string]$RepoRoot = '',
+    [switch]$NoFetch,
+    [switch]$DryRun
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Invoke-Git {
+    # Plain (non-advanced) function so git switches like -o reach git instead of PowerShell.
+    $GitArgs = $args
+    $eap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & git -C $script:Repo @GitArgs 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $eap
+    }
+    [pscustomobject]@{
+        Code = $code
+        Text = (($out | ForEach-Object { "$_" }) -join "`n").Trim()
+    }
+}
+
+function Invoke-Npm {
+    param([string]$Dir, [string[]]$NpmArgs)
+    Push-Location -LiteralPath $Dir
+    try {
+        & npm.cmd @NpmArgs | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "publish-kit: npm $($NpmArgs -join ' ') failed in $Dir" }
+    } finally {
+        Pop-Location
+    }
+}
+
+# Resolved here, not as a param default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there under -File.
+if (-not $RepoRoot) { $RepoRoot = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..' }
+$script:Repo = (Resolve-Path $RepoRoot).Path
+
+$appDir = (Resolve-Path -LiteralPath $App).Path
+$packageFile = Join-Path $appDir 'package.json'
+if (-not (Test-Path -LiteralPath $packageFile)) { throw "publish-kit: $packageFile not found; -App is the Electron app's folder." }
+
+if (-not $NoFetch) {
+    $r = Invoke-Git fetch origin
+    if ($r.Code -ne 0) { throw "publish-kit: git fetch origin failed: $($r.Text)" }
+}
+
+$r = Invoke-Git rev-parse --verify "$Ref^{commit}"
+if ($r.Code -ne 0) { throw "publish-kit: '$Ref' is not a commit: $($r.Text)" }
+$commit = $r.Text
+
+$r = Invoke-Git rev-parse --verify 'origin/main^{commit}'
+if ($r.Code -ne 0) { throw "publish-kit: origin/main not found: $($r.Text)" }
+$main = $r.Text
+
+if ($commit -ne $main) {
+    $r = Invoke-Git merge-base --is-ancestor $commit $main
+    if ($r.Code -ne 0) {
+        throw "publish-kit: refusing to pack $commit, it is not on origin/main ($main). Land it on main first, then refresh the kit."
+    }
+}
+$short = $commit.Substring(0, 7)
+
+# The kit's packages at that commit: package name -> folder under electron/.
+$r = Invoke-Git ls-tree --name-only $commit 'electron/'
+if ($r.Code -ne 0) { throw "publish-kit: cannot list electron/ at ${commit}: $($r.Text)" }
+$kit = @{}
+foreach ($path in ($r.Text -split "`n" | Where-Object { $_ -match '^electron/MindAttic\.Components\.Electron\.' })) {
+    $folder = $path.Substring('electron/'.Length)
+    $s = Invoke-Git show "${commit}:electron/$folder/package.json"
+    if ($s.Code -ne 0) { continue }
+    $p = $s.Text | ConvertFrom-Json
+    if ($p.PSObject.Properties['private'] -and $p.private) { continue }
+    $kit[$p.name] = [pscustomobject]@{ Folder = $folder; Version = $p.version }
+}
+
+$raw = [IO.File]::ReadAllText($packageFile)
+$pkg = $raw | ConvertFrom-Json
+$picked = @()
+foreach ($section in 'dependencies', 'devDependencies') {
+    if (-not $pkg.PSObject.Properties[$section]) { continue }
+    foreach ($dep in $pkg.$section.PSObject.Properties) {
+        if ($kit.ContainsKey($dep.Name)) {
+            $k = $kit[$dep.Name]
+            $file = ($dep.Name -replace '^@', '' -replace '/', '-') + "-$($k.Version)-$short.tgz"
+            $picked += [pscustomobject]@{ Name = $dep.Name; Folder = $k.Folder; Old = $dep.Value; File = $file; New = "file:kit/$file" }
+        }
+    }
+}
+if (-not $picked) { throw "publish-kit: $packageFile depends on none of the kit's packages ($(($kit.Keys | Sort-Object) -join ', '))." }
+
+Write-Host "publish-kit: packing $($picked.Count) kit package(s) from $commit into $appDir\kit"
+foreach ($p in $picked) { Write-Host "  $($p.Name): $($p.Old) -> $($p.New)" }
+if ($DryRun) {
+    Write-Host 'publish-kit: dry run, nothing changed.'
+    return
+}
+
+$work = Join-Path ([IO.Path]::GetTempPath()) ('mc-publish-kit-' + [guid]::NewGuid().ToString('N'))
+$src = Join-Path $work 'src'
+$out = Join-Path $work 'out'
+New-Item -ItemType Directory -Path $src, $out | Out-Null
+try {
+    $zip = Join-Path $work 'src.zip'
+    $r = Invoke-Git archive --format=zip -o $zip $commit
+    if ($r.Code -ne 0) { throw "publish-kit: git archive $commit failed: $($r.Text)" }
+    Expand-Archive -LiteralPath $zip -DestinationPath $src
+    $electron = Join-Path $src 'electron'
+
+    Invoke-Npm $electron @('ci', '--no-audit', '--no-fund')
+    Invoke-Npm $electron @('run', 'build')
+
+    $kitDir = Join-Path $appDir 'kit'
+    if (-not (Test-Path -LiteralPath $kitDir)) { New-Item -ItemType Directory -Path $kitDir | Out-Null }
+    foreach ($p in $picked) {
+        $before = @(Get-ChildItem -LiteralPath $out -Filter '*.tgz' | ForEach-Object Name)
+        Invoke-Npm $electron @('pack', (Join-Path $electron $p.Folder), '--pack-destination', $out, '--silent')
+        $made = @(Get-ChildItem -LiteralPath $out -Filter '*.tgz' | Where-Object { $before -notcontains $_.Name })
+        if ($made.Count -ne 1) { throw "publish-kit: npm pack of $($p.Name) made $($made.Count) tarballs" }
+        Copy-Item -LiteralPath $made[0].FullName -Destination (Join-Path $kitDir $p.File) -Force
+    }
+
+    foreach ($p in $picked) {
+        if ($p.Old -match '^file:kit/(.+\.tgz)$' -and $Matches[1] -ne $p.File) {
+            Remove-Item -LiteralPath (Join-Path $kitDir $Matches[1]) -ErrorAction SilentlyContinue
+        }
+        # Text replace, not a JSON round trip, so the file keeps its own order and formatting.
+        $raw = $raw.Replace("`"$($p.Name)`": `"$($p.Old)`"", "`"$($p.Name)`": `"$($p.New)`"")
+    }
+    [IO.File]::WriteAllText($packageFile, $raw, (New-Object Text.UTF8Encoding $false))
+
+    if (Test-Path -LiteralPath (Join-Path $appDir 'package-lock.json')) {
+        Invoke-Npm $appDir @('install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund')
+    }
+    Write-Host "publish-kit: $appDir now builds on the kit at $commit"
+} finally {
+    Remove-Item -Recurse -Force -LiteralPath $work -ErrorAction SilentlyContinue
+}
