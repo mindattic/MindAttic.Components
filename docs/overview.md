@@ -486,9 +486,9 @@ powershell -File web/tools/codex.ps1 digest                     # regenerate its
 ```text
 dotnet/
   src/MindAttic.Components.Tokens/       Framework-neutral design tokens (the dark and light Ma* palettes)
-  tests/MindAttic.Components.Tokens.Tests/ xUnit: the tokens, and Theme.xaml / Light.xaml held to them
+  tests/MindAttic.Components.Tokens.Tests/ NUnit: the tokens, and Theme.xaml / Light.xaml held to them
   src/MindAttic.Components.Wpf/          WPF theme (Theme.xaml) + controls, published to C:\LocalNuGet
-  tests/MindAttic.Components.Wpf.Tests/  xUnit tests for the controls
+  tests/MindAttic.Components.Wpf.Tests/  NUnit tests for the controls
   tests/publish/                         Pester tests for the publish script
   tools/publish-wpf.ps1                  The one way to publish the package (refuses to overwrite a version)
 unity/

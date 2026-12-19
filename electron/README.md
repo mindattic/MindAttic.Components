@@ -2,6 +2,9 @@
 
 The Electron kit: one npm workspace holding the `@mindattic/electron-*` packages every MindAttic app's Electron UI
 is built on. Design: [docs/electron/ARCHITECTURE.md](../docs/electron/ARCHITECTURE.md).
+How each WPF app is ported onto it (WPF kept only until parity sign-off, then deleted; renderer and main tests run
+with `node --test` and FakeHost, .NET tests with NUnit):
+[mindattic-agent-standard/docs/ELECTRON-STANDARD.md](../../mindattic-agent-standard/docs/ELECTRON-STANDARD.md).
 
 ```text
 MindAttic.Components.Electron.Tokens/   @mindattic/electron-tokens: CSS variables and typed token names from MaPalette
