@@ -18,6 +18,8 @@ export interface ListViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly getKey: (item: T) => string;
   /** The item's text: typeahead matches it and the default row shows it. */
   readonly getLabel: (item: T) => string;
+  /** A stable DOM id for the item's row, e.g. a ported WPF AutomationId. Default one derived from the row index. */
+  readonly getItemId?: (item: T) => string | undefined;
   /** The row's content. Default the label. */
   readonly renderItem?: (item: T, state: ListRowState) => ReactNode;
   readonly isItemDisabled?: (item: T) => boolean;
@@ -54,6 +56,7 @@ export function ListView<T>({
   items,
   getKey,
   getLabel,
+  getItemId,
   renderItem,
   isItemDisabled,
   rowHeight = 28,
@@ -78,8 +81,8 @@ export function ListView<T>({
   const keys = useMemo(() => items.map(getKey), [items, getKey]);
   const options = useMemo<ListOption[]>(
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- keys is items mapped, so it has an entry for every i.
-    () => items.map((item, i) => ({ value: keys[i]!, label: getLabel(item), disabled: isItemDisabled?.(item) === true })),
-    [items, keys, getLabel, isItemDisabled],
+    () => items.map((item, i) => ({ value: keys[i]!, id: getItemId?.(item), label: getLabel(item), disabled: isItemDisabled?.(item) === true })),
+    [items, keys, getItemId, getLabel, isItemDisabled],
   );
   const selection = useSelection({ keys, mode: selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange });
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
@@ -159,7 +162,7 @@ export function ListView<T>({
       role="listbox"
       aria-label={label}
       aria-multiselectable={selectionMode === "multiple" || undefined}
-      aria-activedescendant={activeIndex >= 0 ? optionId(id, activeIndex) : undefined}
+      aria-activedescendant={activeIndex >= 0 ? optionId(id, activeIndex, options[activeIndex]?.id) : undefined}
       tabIndex={0}
       className={cx("ma-listview", className)}
       onKeyDown={handleKeyDown}
@@ -191,7 +194,7 @@ export function ListView<T>({
                 key={key}
                 {...rowDrag}
                 ref={measureRows ? virtual.measureRef(index) : undefined}
-                id={optionId(id, index)}
+                id={optionId(id, index, option.id)}
                 role="option"
                 aria-selected={selectionMode === "none" ? undefined : state.selected}
                 aria-disabled={state.disabled || undefined}

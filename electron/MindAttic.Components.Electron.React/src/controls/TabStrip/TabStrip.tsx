@@ -22,6 +22,8 @@ export type TabPlacement = "top" | "left";
 
 export interface TabItem {
   readonly key: string;
+  /** A stable DOM id for the tab, e.g. a ported WPF AutomationId. Default `${idPrefix}-tab-${key}`. */
+  readonly id?: string;
   readonly label: ReactNode;
   /** An icon glyph or element before the label. */
   readonly icon?: ReactNode;
@@ -67,9 +69,9 @@ export interface TabStripProps extends Omit<ComponentPropsWithRef<"div">, "onCha
   readonly controlsPanels?: boolean;
 }
 
-/** The DOM id of tab `key` and of its panel for the given id prefix. */
-export function tabIds(idPrefix: string, key: string): { readonly tab: string; readonly panel: string } {
-  return { tab: `${idPrefix}-tab-${key}`, panel: `${idPrefix}-panel-${key}` };
+/** The DOM id of tab `key` (its own `id` when it has one) and of its panel for the given id prefix. */
+export function tabIds(idPrefix: string, key: string, id?: string): { readonly tab: string; readonly panel: string } {
+  return { tab: id ?? `${idPrefix}-tab-${key}`, panel: `${idPrefix}-panel-${key}` };
 }
 
 /**
@@ -195,7 +197,7 @@ export function TabStrip({
     >
       <div role="tablist" aria-label={label} aria-orientation={vertical ? "vertical" : "horizontal"} className="ma-tabstrip__list">
         {items.map((item, index) => {
-          const ids = tabIds(prefix, item.key);
+          const ids = tabIds(prefix, item.key, item.id);
           const isSelected = item.key === selected;
           const statusName = item.status ? (item.statusLabel ?? (isLight(item.status) ? STATUS_WORDS[item.status] : undefined)) : undefined;
           return (

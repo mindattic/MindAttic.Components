@@ -14,6 +14,8 @@ const CHECK = "";
 
 export interface TreeNode<T = unknown> {
   readonly key: string;
+  /** A stable DOM id for the node's row, e.g. a ported WPF AutomationId. Default one derived from the row index. */
+  readonly id?: string;
   /** The row's text, matched by typeahead. */
   readonly label: string;
   /** A group has children (even an empty array): it expands and collapses. A node without is a leaf. */
@@ -246,7 +248,7 @@ export function TreeView<T>({
   const boxed = (node: TreeNode<T>) => checkboxes && (groupCheckboxes || !isGroup(node));
   const selectable = (node: TreeNode<T>) => !node.divider && !node.disabled && selectionMode !== "none" && (!leavesOnly || !isGroup(node));
   const options = useMemo<ListOption[]>(
-    () => rows.map(({ node }) => ({ value: node.key, label: node.label, disabled: node.divider === true || node.disabled === true })),
+    () => rows.map(({ node }) => ({ value: node.key, id: node.id, label: node.label, disabled: node.divider === true || node.disabled === true })),
     [rows],
   );
   const selectableKeys = useMemo(
@@ -420,7 +422,7 @@ export function TreeView<T>({
       role="tree"
       aria-label={label}
       aria-multiselectable={selectionMode === "multiple" || undefined}
-      aria-activedescendant={activeIndex >= 0 ? optionId(id, activeIndex) : undefined}
+      aria-activedescendant={activeIndex >= 0 ? optionId(id, activeIndex, rows[activeIndex]?.node.id) : undefined}
       tabIndex={0}
       className={cx("ma-treeview", className)}
       onKeyDown={handleKeyDown}
@@ -457,7 +459,7 @@ export function TreeView<T>({
               <div
                 key={node.key}
                 {...rowDrag}
-                id={optionId(id, index)}
+                id={optionId(id, index, node.id)}
                 role="treeitem"
                 aria-level={row.level}
                 aria-setsize={row.setSize}

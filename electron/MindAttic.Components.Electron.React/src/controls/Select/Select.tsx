@@ -125,7 +125,7 @@ export function Select<V = string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
-        aria-activedescendant={open && active >= 0 ? optionId(listboxId, active) : undefined}
+        aria-activedescendant={open && active >= 0 ? optionId(listboxId, active, options[active]?.id) : undefined}
         className={cx(
           "ma-field",
           "ma-select",

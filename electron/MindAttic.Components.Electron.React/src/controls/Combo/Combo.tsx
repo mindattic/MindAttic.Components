@@ -133,7 +133,7 @@ export function Combo<V = string>({
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listboxId}
-        aria-activedescendant={open && active >= 0 ? optionId(listboxId, active) : undefined}
+        aria-activedescendant={open && active >= 0 ? optionId(listboxId, active, options[active]?.id) : undefined}
         autoComplete="off"
         readOnly={readOnly}
         value={text}

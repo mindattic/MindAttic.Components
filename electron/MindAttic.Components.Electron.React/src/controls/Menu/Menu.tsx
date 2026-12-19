@@ -17,6 +17,8 @@ const CHEVRON = "";
 export interface MenuItem {
   /** The command id passed to onCommand (and in a native menu's MenuCommand). */
   readonly id?: string;
+  /** A stable DOM id for the item's element, e.g. a ported WPF AutomationId. Default none. */
+  readonly elementId?: string;
   readonly type?: "normal" | "separator" | "submenu" | "checkbox" | "radio";
   readonly label?: string;
   /** Shown right-aligned, e.g. "CmdOrCtrl+S" (shown as Ctrl+S). Display only: bind the key with useShortcut. */
@@ -193,6 +195,7 @@ export function MenuPanel({ items, onCommand, onDismiss, onCloseLevel, onNavigat
                 itemProps.ref(element);
                 elements.current[index] = element;
               }}
+              id={item.elementId}
               role={role}
               tabIndex={itemProps.tabIndex}
               aria-disabled={disabled || undefined}

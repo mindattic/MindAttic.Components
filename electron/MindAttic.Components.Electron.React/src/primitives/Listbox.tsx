@@ -5,6 +5,8 @@ import { nextEnabledIndex } from "../a11y/useRovingFocus.js";
 
 export interface ListOption<V = string> {
   readonly value: V;
+  /** A stable DOM id for the option, e.g. a ported WPF AutomationId. Default `${listboxId}-option-${index}`. */
+  readonly id?: string;
   /** The text shown, matched by typeahead and filtering. */
   readonly label: string;
   readonly disabled?: boolean;
@@ -85,9 +87,9 @@ export interface ListboxProps<V> extends Omit<ComponentPropsWithRef<"ul">, "onSe
   readonly emptyText?: ReactNode;
 }
 
-/** The DOM id of option `index` of the listbox `listboxId`. */
-export function optionId(listboxId: string, index: number): string {
-  return `${listboxId}-option-${String(index)}`;
+/** The DOM id of option `index` of the listbox `listboxId`: the option's own `id` when it has one. */
+export function optionId(listboxId: string, index: number, id?: string): string {
+  return id ?? `${listboxId}-option-${String(index)}`;
 }
 
 /**
@@ -110,15 +112,15 @@ export function Listbox<V>({
 
   useEffect(() => {
     if (activeIndex < 0) return;
-    list.current?.querySelector(`#${CSS.escape(optionId(id, activeIndex))}`)?.scrollIntoView({ block: "nearest" });
-  }, [id, activeIndex]);
+    list.current?.querySelector(`#${CSS.escape(optionId(id, activeIndex, options[activeIndex]?.id))}`)?.scrollIntoView({ block: "nearest" });
+  }, [id, activeIndex, options]);
 
   const renderOption = (option: ListOption<V>, index: number) => {
     const selected = isSelected(option);
     return (
       <li
         key={index}
-        id={optionId(id, index)}
+        id={optionId(id, index, option.id)}
         role="option"
         aria-selected={selected}
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- false must leave aria-disabled off, not render "false".

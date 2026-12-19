@@ -64,7 +64,7 @@ export function Tabs({
       {items.map((item) => {
         const isSelected = item.key === selected;
         if (!isSelected && !(keepMounted && visited.has(item.key))) return null;
-        const ids = tabIds(prefix, item.key);
+        const ids = tabIds(prefix, item.key, item.id);
         return (
           <div key={item.key} id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabIndex={0} hidden={!isSelected} className="ma-tabs__panel">
             {item.content}

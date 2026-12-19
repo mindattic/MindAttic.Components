@@ -63,6 +63,7 @@ export function MenuBar({ items, onCommand, label, className, ...rest }: MenuBar
                 itemProps.ref(element);
                 elements.current[index] = element;
               }}
+              id={item.elementId}
               role="menuitem"
               tabIndex={itemProps.tabIndex}
               aria-haspopup={item.submenu ? "menu" : undefined}

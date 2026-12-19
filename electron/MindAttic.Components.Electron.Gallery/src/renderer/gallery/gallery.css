@@ -130,6 +130,13 @@
   min-height: 0;
 }
 
+.gallery-stable-ids {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ma-space-3);
+}
+
 .gallery-context-target {
   display: grid;
   place-items: center;
