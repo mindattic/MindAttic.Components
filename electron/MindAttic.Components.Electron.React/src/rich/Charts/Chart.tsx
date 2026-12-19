@@ -22,6 +22,14 @@ export interface ChartSeries {
   readonly data: readonly (number | null | undefined)[];
   /** Default: the next colour in seriesColors. */
   readonly color?: ChartColor;
+  /** The line's dash pattern in px, e.g. [2, 3] for dotted. Default: solid. */
+  readonly dash?: readonly number[];
+  /** The line's opacity, 0 to 1. Default 1. */
+  readonly opacity?: number;
+  /** The line's width in px. Default: the chart type's. */
+  readonly width?: number;
+  /** The area under the line: false for none, true for the chart type's, or its opacity, 0 to 1. Default: filled for area and sparkline charts. */
+  readonly fill?: boolean | number;
 }
 
 export interface ChartProps extends Omit<ComponentPropsWithRef<"figure">, "children"> {
@@ -60,6 +68,14 @@ const defaultFormat = (value: number) => (Number.isInteger(value) ? String(value
 
 function seriesColor(series: readonly ChartSeries[], index: number): ChartColor {
   return series[index]?.color ?? seriesColors[index % seriesColors.length]!;
+}
+
+const typeFill = 0.18;
+
+/** The opacity of the area under series `s` on a chart of `type`, or 0 for none. */
+function fillAlpha(s: ChartSeries | undefined, type: ChartType): number {
+  const fill = s?.fill ?? (type === "area" || type === "sparkline");
+  return fill === true ? typeFill : fill === false ? 0 : fill;
 }
 
 function toData(x: readonly number[], series: readonly ChartSeries[]): uPlot.AlignedData {
@@ -148,6 +164,7 @@ export function Chart({
   ...rest
 }: ChartProps) {
   const sparkline = type === "sparkline";
+  const lineStyles = series.map((s) => [s.dash?.join(",") ?? "", s.width ?? "", fillAlpha(s, type) > 0].join("/")).join(";");
   const plotHeight = height ?? (sparkline ? 32 : 220);
   const showLegend = legend ?? !sparkline;
   const summaryId = useId();
@@ -209,9 +226,13 @@ export function Chart({
         ...latest.current.series.map((s, i): uPlot.Series => ({
           label: s.label,
           show: !latest.current.hidden.has(i),
-          stroke: () => color(i),
-          width: type === "bar" ? 0 : sparkline ? 1.25 : 1.75,
-          ...(type === "area" || sparkline ? { fill: () => withAlpha(color(i), 0.18) } : {}),
+          stroke: () => {
+            const opacity = latest.current.series[i]?.opacity;
+            return opacity === undefined ? color(i) : withAlpha(color(i), opacity);
+          },
+          width: type === "bar" ? 0 : (s.width ?? (sparkline ? 1.25 : 1.75)),
+          ...(s.dash ? { dash: [...s.dash] } : {}),
+          ...(type !== "bar" && fillAlpha(s, type) > 0 ? { fill: () => withAlpha(color(i), fillAlpha(latest.current.series[i], type)) } : {}),
           ...(type === "bar" ? { fill: () => withAlpha(color(i), 0.85), paths: groupedBars(i, count), points: { show: false } } : {}),
           ...(sparkline ? { points: { show: false } } : {}),
         })),
@@ -282,7 +303,7 @@ export function Chart({
       u.destroy();
       chart.current = null;
     };
-  }, [type, series.length, time, plotHeight, sparkline]);
+  }, [type, series.length, lineStyles, time, plotHeight, sparkline]);
 
   useLayoutEffect(() => {
     chart.current?.setData(toData(x, series));
