@@ -16,6 +16,8 @@ export interface SpawnBackendOptions {
   readonly exe: string;
   readonly args?: readonly string[];
   readonly cwd?: string;
+  /** Variables added to the environment it inherits. */
+  readonly env?: Readonly<Record<string, string>>;
   /** The loopback port to ask for; absent or 0 lets the host pick. */
   readonly port?: number;
   /** The backend keeps running after the UI quits: no pipes tie it to this process, and it is unref'd. */
@@ -42,7 +44,7 @@ export interface SpawnedBackend {
 export async function spawnBackend(options: SpawnBackendOptions): Promise<SpawnedBackend> {
   const token = generateToken();
   const hash = tokenHash(token);
-  const env: NodeJS.ProcessEnv = { ...process.env, [TOKEN_ENV_VAR]: token };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...options.env, [TOKEN_ENV_VAR]: token };
   if (options.port) env[PORT_ENV_VAR] = String(options.port);
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- PORT_ENV_VAR is a constant name; the child must not inherit a port from this process's environment.
   else delete env[PORT_ENV_VAR];

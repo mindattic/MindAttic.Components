@@ -43,16 +43,24 @@ function isSavedState(value: unknown): value is SavedWindowState {
   );
 }
 
+export interface WindowStateStoreOptions {
+  /** False: saved placements are neither restored nor written (a tour opens at the default size). Default: true. */
+  readonly remember?: boolean;
+}
+
 /** Saves and restores window placement per window key in `<userData>/window-state.json`. */
 export class WindowStateStore {
   readonly #file: string;
+  readonly #remember: boolean;
   #states: Record<string, SavedWindowState> | undefined;
 
-  constructor(file: string = join(app.getPath("userData"), "window-state.json")) {
+  constructor(file: string = join(app.getPath("userData"), "window-state.json"), options: WindowStateStoreOptions = {}) {
     this.#file = file;
+    this.#remember = options.remember ?? true;
   }
 
   get(key: string): SavedWindowState | undefined {
+    if (!this.#remember) return undefined;
     const state = this.#load()[key];
     return isSavedState(state) ? state : undefined;
   }
@@ -82,7 +90,7 @@ export class WindowStateStore {
 
   /** Records `window`'s placement and zoom under `key` and writes the file. Minimized or full screen, only the zoom. */
   save(key: string, window: BrowserWindow): void {
-    if (window.isDestroyed()) return;
+    if (!this.#remember || window.isDestroyed()) return;
     const zoom = window.webContents.getZoomFactor();
     let state: SavedWindowState;
     if (window.isMinimized() || window.isFullScreen()) {

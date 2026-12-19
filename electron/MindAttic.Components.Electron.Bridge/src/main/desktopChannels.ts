@@ -1,5 +1,5 @@
 /**
- * The desktop-integration channels (deep links, menus, shortcuts, windows, zoom and notifications), spread into
+ * The desktop-integration channels (deep links, menus, shortcuts, windows, zoom, notifications and launch info), spread into
  * `IpcChannel`. Main serves them from `@mindattic/electron-main`; the request and answer shapes are in
  * `src/preload/desktop.ts`. Imports nothing.
  */
@@ -32,6 +32,10 @@ export const DesktopChannel = {
   zoomChanged: 'mindattic:desktop:zoomChanged',
   /** invoke(NotificationRequest) → boolean: show a native notification; answers false where the OS has none. */
   notify: 'mindattic:desktop:notify',
+  /** invoke() → LaunchInfo: the app's launch arguments and whether it runs as a tour. */
+  launchInfo: 'mindattic:desktop:launchInfo',
+  /** Main → renderer (LaunchInfo): a second launch handed its command line over. */
+  launch: 'mindattic:desktop:launch',
 } as const;
 
 /** The desktop channels a renderer may invoke or send on. */
@@ -45,6 +49,7 @@ export const DESKTOP_RENDERER_TO_MAIN_CHANNELS = [
   DesktopChannel.zoomGet,
   DesktopChannel.zoomSet,
   DesktopChannel.notify,
+  DesktopChannel.launchInfo,
 ] as const;
 
 /** The desktop channels Main sends to a renderer. */
@@ -54,4 +59,5 @@ export const DESKTOP_MAIN_TO_RENDERER_CHANNELS = [
   DesktopChannel.shortcutFired,
   DesktopChannel.shortcutFailed,
   DesktopChannel.zoomChanged,
+  DesktopChannel.launch,
 ] as const;

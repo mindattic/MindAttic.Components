@@ -7,6 +7,7 @@ import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { NotificationHost } from "./desktop/notifications.js";
 import { ShortcutHost } from "./desktop/shortcuts.js";
+import { LaunchHost, TOUR_ENV_VAR } from "./launch.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
@@ -39,6 +40,8 @@ export interface MindAtticApp {
   readonly windows: AppWindows;
   /** Routes `<protocol>://` links to the renderer, when the app has a `protocol`. */
   readonly deepLinks: DeepLinkRouter | undefined;
+  /** The launch arguments and tour mode the renderer reads with `desktop.launchInfo()`. */
+  readonly launch: LaunchHost;
   /** The app menu, tray and context menus, when the app has `menus`. */
   readonly menus: MenuHost | undefined;
   /** The app's global and local shortcuts, when it has `shortcuts`. */
@@ -61,11 +64,14 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   let deepLinks: DeepLinkRouter | undefined;
   const onSecondInstance = (argv: readonly string[], workingDirectory: string): void => {
     deepLinks?.routeArgv(argv);
+    launch.relay(argv);
     resolved.onSecondInstance?.(argv, workingDirectory);
   };
   if (!acquireSingleInstance(() => mainWindow, onSecondInstance)) return undefined;
 
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
+  const launch = new LaunchHost({ mapping: resolved.launch ?? {}, origin, getWindow: () => mainWindow });
+  const tour = launch.info.tour;
   if (resolved.protocol) {
     deepLinks = new DeepLinkRouter({ scheme: resolved.protocol, origin, getWindow: () => mainWindow });
     const register = resolved.registerProtocol ?? true;
@@ -108,8 +114,11 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       relays.push({ name, endpoint: spec.endpoint });
       continue;
     }
-    const backendOptions =
-      name === DEFAULT_BACKEND && resolved.bridgeRole !== undefined ? { ...spec, role: resolved.bridgeRole } : spec;
+    const backendOptions: BackendOptions = {
+      ...spec,
+      ...(name === DEFAULT_BACKEND && resolved.bridgeRole !== undefined ? { role: resolved.bridgeRole } : {}),
+      ...(tour ? { env: { ...spec.env, [TOUR_ENV_VAR]: "1" } } : {}),
+    };
     const category = name === DEFAULT_BACKEND ? "backend" : `backend:${name}`;
     const supervisor = new BackendSupervisor(backendOptions, logger.forCategory(category));
     supervisors[name] = supervisor;
@@ -162,7 +171,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   const notifications = new NotificationHost({ origin, getWindow: () => mainWindow, deepLinks });
 
-  const states = new WindowStateStore();
+  const states = new WindowStateStore(undefined, { remember: !tour });
   const windows = new AppWindows({
     origin,
     rendererUrl,
@@ -226,6 +235,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     },
     windows,
     deepLinks,
+    launch,
     menus,
     shortcuts,
     notifications,

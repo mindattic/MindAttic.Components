@@ -159,7 +159,21 @@ export interface NotificationRequest {
   readonly link?: string;
 }
 
+/**
+ * What the app was started with: the switches its `createApp({ launch })` mapping names, read from the command line,
+ * and whether it runs as a tour (`--tour`: safe demo state, nothing is sent, deployed, deleted or bought).
+ */
+export interface LaunchInfo {
+  /** By the mapping's names: a value switch's value, or true for a flag. Switches not on the command line are absent. */
+  readonly args: Readonly<Record<string, string | true>>;
+  readonly tour: boolean;
+}
+
 export interface MindatticDesktopApi {
+  /** The launch arguments: the first launch's, or the latest second launch's once one has handed its command line over. */
+  launchInfo(): Promise<LaunchInfo>;
+  /** Called when a second launch hands over its command line; `tour` stays the first launch's. */
+  onLaunch(listener: (info: LaunchInfo) => void): () => void;
   /** The link the app was launched with, or null; each link is handed out once. */
   takeDeepLink(): Promise<DeepLink | null>;
   /** Called for every link that arrives while the app runs (a second launch, or macOS open-url). */
@@ -201,6 +215,8 @@ export function createDesktopApi(
   webUtils: Pick<WebUtils, 'getPathForFile'>,
 ): MindatticDesktopApi {
   return {
+    launchInfo: () => ipc.invoke(DesktopChannel.launchInfo) as Promise<LaunchInfo>,
+    onLaunch: (listener) => listen<[LaunchInfo]>(DesktopChannel.launch, listener),
     takeDeepLink: () => ipc.invoke(DesktopChannel.deepLinkTake) as Promise<DeepLink | null>,
     onDeepLink: (listener) => listen<[DeepLink]>(DesktopChannel.deepLink, listener),
     setMenus: (update) => ipc.invoke(DesktopChannel.menuSetModel, update) as Promise<void>,

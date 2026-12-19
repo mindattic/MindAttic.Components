@@ -12,6 +12,8 @@ export type BackendLogLevel = "debug" | "info" | "warn" | "error";
 export interface BackendOptions extends LocateExeOptions {
   readonly args?: readonly string[];
   readonly cwd?: string;
+  /** Variables added to the environment a started backend inherits. */
+  readonly env?: Readonly<Record<string, string>>;
   readonly port?: number;
   /** The backend keeps running after the UI quits (no host.shutdown on quit). Default false. */
   readonly outlivesUi?: boolean;
@@ -211,6 +213,7 @@ export class BackendSupervisor {
         exe,
         args: this.#options.args,
         cwd: this.#options.cwd,
+        env: this.#options.env,
         port: this.#options.port,
         outlivesUi: this.#options.outlivesUi,
         discoveryTimeoutMs: this.#options.discoveryTimeoutMs,
