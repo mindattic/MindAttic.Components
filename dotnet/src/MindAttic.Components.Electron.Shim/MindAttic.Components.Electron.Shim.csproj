@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Build it under the old WPF exe name, next to the Electron app:
+      dotnet build -p:AssemblyName=MindAttic.Vault.Desktop.Wpf -p:ShimTargetExe=MindAttic.Vault.Desktop.Electron.exe
+    The resulting <OldName>.exe starts ShimTargetExe from its own folder with the same argv and exits
+    (mindattic-agent-standard/docs/ELECTRON-STANDARD.md section 6).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Description>Forwarder exe built under an old WPF exe name: relays its argv to the sibling Electron exe named by
+      the MSBuild property ShimTargetExe, so callers that still name the WPF exe keep working.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="ShimTargetExe" Value="$(ShimTargetExe)" />
+  </ItemGroup>
+
+</Project>

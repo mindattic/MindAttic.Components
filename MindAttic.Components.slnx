@@ -3,6 +3,7 @@
     <Project Path="dotnet/src/MindAttic.Components.Bridge.Client/MindAttic.Components.Bridge.Client.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Electron.Host/MindAttic.Components.Electron.Host.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Electron.Host.Testing/MindAttic.Components.Electron.Host.Testing.csproj" />
+    <Project Path="dotnet/src/MindAttic.Components.Electron.Shim/MindAttic.Components.Electron.Shim.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Maui/MindAttic.Components.Maui.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.Tokens/MindAttic.Components.Tokens.csproj" />
     <Project Path="dotnet/src/MindAttic.Components.WebView2.Host/MindAttic.Components.WebView2.Host.csproj" />
