@@ -12,7 +12,7 @@ import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
 import { isEndpointBackend, resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
-import { applyCspHeader, buildCsp } from "./security/csp.js";
+import { applyCspHeader, buildCsp, type CspAdditions } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
 import { acquireSingleInstance } from "./singleInstance.js";
@@ -94,11 +94,22 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   logger.info("main", `${app.getName()} ${app.getVersion()} started.`);
 
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
-  const policy = buildCsp({ devServerUrl: resolved.devServerUrl, additions: resolved.csp ?? {} });
+  const hasMedia = Object.keys(resolved.media ?? {}).length > 0;
+  const mediaOrigin = appOrigin(resolved.name);
+  const csp: CspAdditions =
+    hasMedia && resolved.devServerUrl
+      ? {
+          ...resolved.csp,
+          "img-src": [...(resolved.csp?.["img-src"] ?? []), mediaOrigin],
+          "media-src": [...(resolved.csp?.["media-src"] ?? []), mediaOrigin],
+        }
+      : (resolved.csp ?? {});
+  const policy = buildCsp({ devServerUrl: resolved.devServerUrl, additions: csp });
   handleAppProtocol(session.defaultSession, {
     name: resolved.name,
     rendererDir: resolved.rendererDir,
     headers: () => ({ "Content-Security-Policy": policy }),
+    ...(resolved.media ? { media: resolved.media } : {}),
   });
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);

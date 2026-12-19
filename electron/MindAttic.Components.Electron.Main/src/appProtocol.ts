@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { net, protocol, type Session } from "electron";
@@ -54,18 +55,87 @@ export function resolveInside(root: string, requestPath: string): string | undef
   return file;
 }
 
+/** The path prefix media roots are served under: `app://<name>/media/<root>/<path>`. */
+export const MEDIA_PATH = "/media/";
+
+/** Media root names: lower-case letters, digits and dashes. */
+export const MEDIA_ROOT_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Local folders served read-only by name, from `createApp({ media })`. */
+export type MediaRoots = Readonly<Record<string, string>>;
+
+/** Throws unless every root has a valid name and an absolute folder. */
+export function assertMediaRoots(media: MediaRoots): void {
+  for (const [root, folder] of Object.entries(media)) {
+    if (!MEDIA_ROOT_PATTERN.test(root)) throw new Error(`createApp: media root "${root}" must be lower-case letters, digits and dashes.`);
+    if (!isAbsolute(folder)) throw new Error(`createApp: media root "${root}" must be an absolute folder.`);
+  }
+}
+
+/** The file a `/media/<root>/<path>` request path names inside its root, or undefined for any other or unsafe path. */
+export function resolveMediaPath(media: MediaRoots, requestPath: string): string | undefined {
+  if (!requestPath.startsWith(MEDIA_PATH)) return undefined;
+  const rest = requestPath.slice(MEDIA_PATH.length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0) return undefined;
+  const root = rest.slice(0, slash);
+  const folder = Object.hasOwn(media, root) ? media[root] : undefined;
+  return folder === undefined ? undefined : resolveInside(folder, rest.slice(slash));
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sent with every media file: a file opened as a page gets no script, no plugins and an opaque origin, so a local
+ * HTML or SVG file can never act as the app.
+ */
+const MEDIA_HEADERS: Readonly<Record<string, string>> = {
+  "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+  "X-Content-Type-Options": "nosniff",
+};
+
 export interface AppProtocolOptions {
   readonly name: string;
   readonly rendererDir: string;
-  /** Headers added to every response (the CSP). */
+  /** Headers added to every renderer response (the CSP). */
   readonly headers?: () => Record<string, string>;
+  /** Local folders served read-only on `app://<name>/media/<root>/<path>`. Default: none. */
+  readonly media?: MediaRoots;
 }
 
-/** Serves `rendererDir` on `app://<name>/` in `session`. Other hosts and paths outside the folder answer 404. */
+/**
+ * Serves `rendererDir` on `app://<name>/` in `session`, and each media root on `app://<name>/media/<root>/` (GET and
+ * HEAD only; a Range header is honoured, so video seeks). Other hosts and paths outside the folders answer 404.
+ */
 export function handleAppProtocol(session: Session, options: AppProtocolOptions): void {
+  const media = options.media ?? {};
+  const hasMedia = Object.keys(media).length > 0;
   session.protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
-    const file = url.host === options.name ? resolveInside(options.rendererDir, url.pathname) : undefined;
+    if (url.host !== options.name) return new Response("Not found", { status: 404 });
+    if (hasMedia && url.pathname.startsWith(MEDIA_PATH)) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+      }
+      const file = resolveMediaPath(media, url.pathname);
+      if (!file || !(await isFile(file))) return new Response("Not found", { status: 404 });
+      const range = request.headers.get("Range");
+      const response = await net.fetch(pathToFileURL(file).toString(), {
+        method: request.method,
+        ...(range ? { headers: { Range: range } } : {}),
+      });
+      if (!response.ok) return new Response("Not found", { status: 404 });
+      const headers = new Headers(response.headers);
+      for (const [key, value] of Object.entries(MEDIA_HEADERS)) headers.set(key, value);
+      return new Response(response.body, { status: response.status, headers });
+    }
+    const file = resolveInside(options.rendererDir, url.pathname);
     if (!file) return new Response("Not found", { status: 404 });
     const response = await net.fetch(pathToFileURL(file).toString());
     if (!response.ok) return new Response("Not found", { status: 404 });

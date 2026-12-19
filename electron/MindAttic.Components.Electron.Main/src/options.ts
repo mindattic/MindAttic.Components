@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-bridge";
 import type { StreamFrame } from "@mindattic/electron-bridge/main";
 import { app } from "electron";
+import { assertMediaRoots, type MediaRoots } from "./appProtocol.js";
 import type { BackendOptions } from "./backend/supervisor.js";
 import type { ShortcutModel } from "./desktop/shortcuts.js";
 import type { LaunchMapping } from "./launch.js";
@@ -109,6 +110,12 @@ export interface CreateAppOptions {
    */
   readonly launch?: LaunchMapping;
   /**
+   * Local folders the renderer may read by name, served read-only by Main on `app://<name>/media/<root>/<path>`
+   * (`{ shots: "D:\\Shots" }` serves `D:\Shots\a\b.png` as `app://<name>/media/shots/a/b.png`): GET and HEAD only,
+   * nothing outside the folder. Never `file://`, never a backend route. Default: none.
+   */
+  readonly media?: MediaRoots;
+  /**
    * Called in the first instance when a second launch hands over its command line. The main window is already
    * restored and focused.
    */
@@ -177,6 +184,7 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     }
     if (!stream.path.startsWith("/")) throw new Error(`createApp: stream "${name}" path must start with "/".`);
   }
+  assertMediaRoots(options.media ?? {});
   const appPath = app.getAppPath();
   const devServerUrl = options.devServerUrl ?? process.env[DEV_SERVER_URL_ENV];
   return {
