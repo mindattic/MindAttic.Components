@@ -33,7 +33,11 @@ public sealed class BridgeClient : IAsyncDisposable
     {
         _options = options ?? new BridgeClientOptions();
         _logger = (ILogger?)logger ?? NullLogger.Instance;
+        State = new StateMirror(this, _options, _logger);
     }
+
+    /// <summary>The host's state paths this client watches (PROTOCOL.md section 5).</summary>
+    public StateMirror State { get; }
 
     /// <summary>The host's hello answer for the open connection; null when not connected.</summary>
     public BridgeHello? Hello => _hello;
@@ -88,6 +92,7 @@ public sealed class BridgeClient : IAsyncDisposable
             _capabilities = new HashSet<string>(_options.Capabilities.Where(flag => BridgeProtocol.Capabilities.Contains(flag) && hostFlags.Contains(flag)), StringComparer.Ordinal);
             _hello = hello;
             _logger.LogInformation("Connected to {Host} {HostVersion} (pid {Pid}, session {SessionId}).", hello.Host, hello.HostVersion, hello.Pid, hello.SessionId);
+            State.Connected();
             return hello;
         }
         catch (Exception e) when (e is BridgeCallException or OperationCanceledException or JsonException)
@@ -257,6 +262,7 @@ public sealed class BridgeClient : IAsyncDisposable
 
     private void Notified(string method, JsonElement parameters)
     {
+        State.Receive(method, parameters);
         Raise(() => NotificationReceived?.Invoke(method, parameters), method);
         if (!method.StartsWith(BridgeProtocol.EventPrefix, StringComparison.Ordinal)) return;
 

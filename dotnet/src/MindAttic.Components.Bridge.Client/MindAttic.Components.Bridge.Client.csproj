@@ -5,14 +5,16 @@
     <PackageId>MindAttic.Components.Bridge.Client</PackageId>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. M.COMP-T589: first version. -->
     <!-- M.COMP-T591: host discovery and BackendSupervisor. -->
-    <Version>2.0.0</Version>
+    <!-- M.COMP-T590: StateMirror and JsonPatch. -->
+    <Version>3.0.0</Version>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Description>The .NET client side of the MindAttic Electron Bridge (docs/electron/PROTOCOL.md), the counterpart of
       @mindattic/electron-bridge's client: JSON-RPC 2.0 over a WebSocket, session.hello with protocol version, client
-      name, role and token, calls with timeouts and cancellation, typed errors by protocol code, and named events; host
-      discovery and a BackendSupervisor that reuses a live host or starts one and restarts it with backoff. No UI
-      framework and no ASP.NET.</Description>
+      name, role and token, calls with timeouts and cancellation, typed errors by protocol code, named events, and a
+      StateMirror of the host's state paths kept from snapshots and RFC 6902 patches; host discovery and a
+      BackendSupervisor that reuses a live host or starts one and restarts it with backoff. No UI framework and no
+      ASP.NET.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 

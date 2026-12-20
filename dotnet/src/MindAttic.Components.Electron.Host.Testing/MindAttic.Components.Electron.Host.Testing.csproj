@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MindAttic.Components.Electron.Host\MindAttic.Components.Electron.Host.csproj" />
+    <ProjectReference Include="..\MindAttic.Components.Bridge.Client\MindAttic.Components.Bridge.Client.csproj" />
   </ItemGroup>
 
 </Project>

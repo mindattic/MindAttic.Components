@@ -1,5 +1,6 @@
 // Says hello to a Bridge host (the Electron.Host sample, MindAttic.Components.Electron.Host.Sample), calls echo.say and
-// prints its answer and the "said" event it raises, then makes a call the host refuses and prints the code.
+// prints its answer and the "said" event it raises, then makes a call the host refuses and prints the code. All the while
+// it watches the host's echo.history state path and prints it on each change, until it stops watching.
 //
 // Given the host's port and token (its uihost.json and uihost.token under %LOCALAPPDATA%\MindAttic\Echo.Sample), it
 // connects to that host:
@@ -78,6 +79,8 @@ static void PrintHello(BridgeHello hello, BridgeClient client)
 
 static async Task DemoAsync(BridgeClient client)
 {
+    var watching = WatchHistory(client);
+    await Task.Delay(TimeSpan.FromMilliseconds(300));
     var said = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
     using (client.On("said", payload => said.TrySetResult(payload)))
     {
@@ -105,4 +108,19 @@ static async Task DemoAsync(BridgeClient client)
     {
         Console.WriteLine($"echo.say with a 500 ms timeout: {e.Kind} {e.Message}");
     }
+
+    await Task.Delay(TimeSpan.FromSeconds(4));
+    watching.Dispose();
+    Console.WriteLine("stopped watching echo.history");
+    await client.CallAsync<JsonElement>("echo.say", new { text = "said after the watcher is disposed" });
+    await Task.Delay(TimeSpan.FromSeconds(1));
 }
+
+static IDisposable WatchHistory(BridgeClient client) =>
+    client.State.Watch("echo.history", () =>
+    {
+        var history = client.State.Get<JsonElement>("echo.history");
+        var messages = history.GetProperty("messages");
+        var last = messages.GetArrayLength() > 0 ? messages[messages.GetArrayLength() - 1].GetProperty("text").GetString() : null;
+        Console.WriteLine($"echo.history (seq {client.State.Seq("echo.history")}, epoch {client.State.Epoch}): count {history.GetProperty("count")}, last {last ?? "(none)"}");
+    });

@@ -23,6 +23,9 @@ public sealed class BridgeClientOptions
     /// <summary>How long the hello may take before the connection fails.</summary>
     public TimeSpan HelloTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>How often, at most, a <see cref="StateMirror"/> watcher hears of changes (16 ms, as in the Electron kit).</summary>
+    public TimeSpan StateBatchInterval { get; set; } = TimeSpan.FromMilliseconds(16);
+
     /// <summary>How params are written and results and events read; the caller's, web defaults when not set.</summary>
     public JsonSerializerOptions Json { get; set; } = new(JsonSerializerDefaults.Web);
 }
