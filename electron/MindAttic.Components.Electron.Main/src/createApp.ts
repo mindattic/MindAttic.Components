@@ -2,7 +2,7 @@ import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-brid
 import { attachSocketRelay, attachStreamRelay, loopbackEndpoint, type StreamTarget } from "@mindattic/electron-bridge/main";
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
-import { BackendSupervisor, type BackendOptions } from "./backend/supervisor.js";
+import { BackendSupervisor, type BackendOptions, type BackendState } from "./backend/supervisor.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { NotificationHost } from "./desktop/notifications.js";
@@ -48,6 +48,27 @@ export interface MindAtticApp {
   readonly shortcuts: ShortcutHost | undefined;
   /** Native notifications; a click focuses the app and routes the notification's link. */
   readonly notifications: NotificationHost;
+}
+
+/**
+ * Resolves once the supervised backend is running, so a renderer's connect waits out a slow start or a restart (up to
+ * its discoveryTimeoutMs per try) instead of failing and backing off; rejects when it is down or stopped.
+ */
+function whenRunning(supervisor: BackendSupervisor): Promise<void> {
+  const settled = (state: BackendState): Error | true | undefined =>
+    state === "running" ? true : state === "down" || state === "stopped" ? new Error(`The backend is ${state}.`) : undefined;
+  const now = settled(supervisor.state);
+  if (now === true) return Promise.resolve();
+  if (now) return Promise.reject(now);
+  return new Promise((resolve, reject) => {
+    const stop = supervisor.onStateChange((state) => {
+      const result = settled(state);
+      if (!result) return;
+      stop();
+      if (result === true) resolve();
+      else reject(result);
+    });
+  });
 }
 
 /**
@@ -138,6 +159,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       const loopback = loopbackEndpoint(supervisor.target);
       const endpoint: TransportFactory = async () => {
         await supervisor.refresh();
+        await whenRunning(supervisor);
         return loopback();
       };
       relays.push({ name, endpoint, token: supervisor.token });
