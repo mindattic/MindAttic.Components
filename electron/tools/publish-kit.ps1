@@ -147,10 +147,10 @@ $src = Join-Path $work 'src'
 $out = Join-Path $work 'out'
 New-Item -ItemType Directory -Path $src, $out | Out-Null
 try {
-    # Only electron/ is needed, and tar.exe extracts it in seconds; Expand-Archive on the
-    # whole repo took 45+ minutes on a USB-disk %TEMP% (M.COMP-T717).
+    # The whole repo: the Tokens build also reads web/ and dotnet/. tar.exe extracts it in
+    # seconds; Expand-Archive took 45+ minutes on a USB-disk %TEMP% (M.COMP-T717, M.COMP-T718).
     $tarball = Join-Path $work 'src.tar'
-    $r = Invoke-Git archive --format=tar -o $tarball $commit electron
+    $r = Invoke-Git archive --format=tar -o $tarball $commit
     if ($r.Code -ne 0) { throw "publish-kit: git archive $commit failed: $($r.Text)" }
     & "$env:SystemRoot\System32\tar.exe" -xf $tarball -C $src
     if ($LASTEXITCODE -ne 0) { throw "publish-kit: tar could not extract $tarball" }
