@@ -147,10 +147,13 @@ $src = Join-Path $work 'src'
 $out = Join-Path $work 'out'
 New-Item -ItemType Directory -Path $src, $out | Out-Null
 try {
-    $zip = Join-Path $work 'src.zip'
-    $r = Invoke-Git archive --format=zip -o $zip $commit
+    # Only electron/ is needed, and tar.exe extracts it in seconds; Expand-Archive on the
+    # whole repo took 45+ minutes on a USB-disk %TEMP% (M.COMP-T717).
+    $tarball = Join-Path $work 'src.tar'
+    $r = Invoke-Git archive --format=tar -o $tarball $commit electron
     if ($r.Code -ne 0) { throw "publish-kit: git archive $commit failed: $($r.Text)" }
-    Expand-Archive -LiteralPath $zip -DestinationPath $src
+    & "$env:SystemRoot\System32\tar.exe" -xf $tarball -C $src
+    if ($LASTEXITCODE -ne 0) { throw "publish-kit: tar could not extract $tarball" }
     $electron = Join-Path $src 'electron'
 
     Invoke-Npm $electron @('ci', '--no-audit', '--no-fund')
