@@ -1,5 +1,5 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
-import { DEFAULT_BACKEND, IpcChannel } from '../main/ipcChannels.js';
+import { DEFAULT_BACKEND, IpcChannel, NATIVE_FRAME_SWITCH } from '../main/ipcChannels.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
 import { createOpenStream, type MindatticStream } from './streams.js';
 
@@ -19,6 +19,8 @@ export interface MindatticBridgeApi {
 }
 
 export interface MindatticWindowApi {
+  /** True when the OS draws the window's frame and title bar, so the renderer draws no title bar of its own. */
+  readonly nativeFrame?: boolean;
   minimize(): Promise<void>;
   /** Resolves whether the window is maximized afterwards. */
   toggleMaximize(): Promise<boolean>;
@@ -97,7 +99,11 @@ export interface MindatticApi {
  * Builds the API over `ipcRenderer`. Only the channels in IpcChannel are used, and listeners receive plain values,
  * never the IPC event (which would hand the renderer `ipcRenderer` itself).
  */
-export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'getPathForFile'>): MindatticApi {
+export function createMindatticApi(
+  ipc: IpcRenderer,
+  webUtils: Pick<WebUtils, 'getPathForFile'>,
+  argv: readonly string[] = [],
+): MindatticApi {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- lets each caller type its listener's arguments
   const listen = <A extends unknown[]>(channel: string, listener: (...args: A) => void): (() => void) => {
     const wrapped = (_event: IpcRendererEvent, ...args: unknown[]) => { listener(...(args as A)); };
@@ -126,6 +132,7 @@ export function createMindatticApi(ipc: IpcRenderer, webUtils: Pick<WebUtils, 'g
     bridgeFor: (backend) => bridgeFor(String(backend)),
     openStream: createOpenStream(ipc),
     window: {
+      nativeFrame: argv.includes(NATIVE_FRAME_SWITCH),
       minimize: () => ipc.invoke(IpcChannel.windowMinimize) as Promise<void>,
       toggleMaximize: () => ipc.invoke(IpcChannel.windowToggleMaximize) as Promise<boolean>,
       close: () => ipc.invoke(IpcChannel.windowClose) as Promise<void>,

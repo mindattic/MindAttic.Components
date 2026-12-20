@@ -54,6 +54,7 @@ export function browserShell(): ShellApi {
     kind: "browser",
     capabilities: {
       windowControls: false,
+      nativeFrame: false,
       nativeMenus: false,
       fileDialogs: false,
       deepLinks: false,

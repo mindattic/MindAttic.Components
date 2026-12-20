@@ -142,3 +142,20 @@
   align-items: center;
   min-width: 0;
 }
+
+/* Under the OS's own frame: the row for a custom menu, the actions and the centred content, without a title. */
+.ma-shell__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-4);
+  height: 32px;
+  min-height: 32px;
+  padding: 0 var(--ma-space-5);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.ma-shell__toolbar > .ma-shell__titlebar-center {
+  flex: 1;
+  justify-content: center;
+}

@@ -13,6 +13,8 @@ import type {
 export interface ShellCapabilities {
   /** Minimize, maximize and close the window (`ShellApi.window`): the TitleBar's caption buttons. */
   readonly windowControls: boolean;
+  /** The OS draws the window's frame and title bar, so the renderer draws no title bar of its own. */
+  readonly nativeFrame: boolean;
   /** The app and tray menus and native context menus (`ShellApi.menus`). */
   readonly nativeMenus: boolean;
   /** Native open and save dialogs returning local paths (`ShellApi.dialog`). `pickFiles` works without them. */

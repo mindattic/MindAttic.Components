@@ -1,9 +1,10 @@
-import { Sidebar, TitleBar } from "@mindattic/electron-react";
-import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { Sidebar, TitleBar, usePlatform } from "@mindattic/electron-react";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PaletteHost } from "../commands/PaletteHost.js";
 import { ConnectionBanner } from "../connection/ConnectionBanner.js";
 import type { AreaContribution } from "../contributions.js";
+import { connectNativeMenus } from "../menus/menuBridge.js";
 import { TitleBarMenu } from "../menus/TitleBarMenu.js";
 import type { Registered } from "../registry.js";
 import { areaIdOf } from "../routing/areas.js";
@@ -33,6 +34,26 @@ export interface AppFrameProps {
   readonly notFound?: ReactNode;
   /** Prefix for the saved sidebar and panel layout. Default "ma-shell". */
   readonly persistKey?: string;
+}
+
+type NativeFrameBarProps = Pick<AppFrameProps, "menu" | "actions" | "titleBarCenter">;
+
+/**
+ * Under the OS's own frame: the contributed menus go to Main as the native app menu, and only a custom menu, the
+ * actions or the centred content show, in a toolbar row; with none of them there is no row.
+ */
+function NativeFrameBar({ menu, actions, titleBarCenter }: NativeFrameBarProps) {
+  const { registry } = useShell();
+  const contributed = menu === undefined;
+  useEffect(() => (contributed ? connectNativeMenus(registry) : undefined), [registry, contributed]);
+  if (contributed && actions === undefined && titleBarCenter === undefined) return null;
+  return (
+    <div className="ma-shell__toolbar">
+      {menu}
+      <div className="ma-shell__titlebar-center">{titleBarCenter}</div>
+      {actions}
+    </div>
+  );
 }
 
 interface BodyProps {
@@ -137,7 +158,8 @@ function Areas({ sidebarFooter, notFound, statusBarStart, statusBarEnd, persistK
 }
 
 /**
- * The standard layout every app gets: TitleBar (title, icon, the contributed menus), the Sidebar with the contributed pages, the routed
+ * The standard layout every app gets: TitleBar (title, icon, the contributed menus; under the OS's own frame, the
+ * native app menu instead, see NativeFrameBar), the Sidebar with the contributed pages, the routed
  * page area with its side and bottom panels, and the StatusBar with the contributed items and a toggle per panel.
  * With areas, a tab strip under the title bar switches them, and the sidebar, pages and panels are the routed area's.
  * The slot props add the app's own content to the frame; mountApp passes them as `frame`.
@@ -156,13 +178,18 @@ export function AppFrame({
 }: AppFrameProps) {
   const app = useShell();
   const { icon, registry } = app;
+  const { capabilities } = usePlatform();
   return (
     <div className="ma-shell">
-      <TitleBar title={title ?? app.title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions}>
-        {titleBarCenter !== undefined && (
-          <div className="ma-shell__titlebar-center ma-titlebar__no-drag">{titleBarCenter}</div>
-        )}
-      </TitleBar>
+      {capabilities.nativeFrame ? (
+        <NativeFrameBar menu={menu} actions={actions} titleBarCenter={titleBarCenter} />
+      ) : (
+        <TitleBar title={title ?? app.title} icon={icon} menu={menu ?? <TitleBarMenu />} actions={actions}>
+          {titleBarCenter !== undefined && (
+            <div className="ma-shell__titlebar-center ma-titlebar__no-drag">{titleBarCenter}</div>
+          )}
+        </TitleBar>
+      )}
       <ConnectionBanner />
       {registry.areas.length > 0 ? (
         <Areas

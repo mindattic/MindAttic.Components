@@ -55,7 +55,8 @@ export interface CreateAppOptions {
   readonly registerProtocol?: boolean | (() => boolean);
   /**
    * The app menu, tray and named context menus. Clicks reach the renderer as `onMenuCommand` events and the renderer
-   * can replace the model with `setMenus` (`window.mindattic.desktop`). Default: Electron's menu, no tray.
+   * can replace the model with `setMenus` (`window.mindattic.desktop`). Default: no app menu until the renderer
+   * sends one (Electron's default menu on macOS), no tray.
    */
   readonly menus?: MenuModel;
   /**

@@ -42,8 +42,8 @@ export interface MindAtticApp {
   readonly deepLinks: DeepLinkRouter | undefined;
   /** The launch arguments and tour mode the renderer reads with `desktop.launchInfo()`. */
   readonly launch: LaunchHost;
-  /** The app menu, tray and context menus, when the app has `menus`. */
-  readonly menus: MenuHost | undefined;
+  /** The app menu, tray and context menus; the renderer's `setMenus` replaces them. */
+  readonly menus: MenuHost;
   /** The app's global and local shortcuts, when it has `shortcuts`. */
   readonly shortcuts: ShortcutHost | undefined;
   /** Native notifications; a click focuses the app and routes the notification's link. */
@@ -171,8 +171,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   registerWindowControls(origin);
   registerDialogs(origin);
-  const menus = resolved.menus ? new MenuHost({ model: resolved.menus, origin, getWindow: () => mainWindow }) : undefined;
-  if (menus) app.on("will-quit", () => { menus.dispose(); });
+  const menus = new MenuHost({ model: resolved.menus ?? {}, origin, getWindow: () => mainWindow });
+  app.on("will-quit", () => { menus.dispose(); });
   const shortcuts = resolved.shortcuts
     ? new ShortcutHost(
         { origin, getWindow: () => mainWindow, log: logger.forCategory("shortcuts") },

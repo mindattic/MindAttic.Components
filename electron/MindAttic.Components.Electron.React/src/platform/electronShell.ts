@@ -19,7 +19,8 @@ export function electronShell(api: Partial<MindatticApi> & { readonly versions?:
   return {
     kind: "electron",
     capabilities: {
-      windowControls: !!window,
+      windowControls: !!window && !window.nativeFrame,
+      nativeFrame: !!window?.nativeFrame,
       nativeMenus: !!desktop,
       fileDialogs: !!dialog,
       deepLinks: !!desktop,

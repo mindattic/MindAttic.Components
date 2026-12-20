@@ -1,3 +1,4 @@
+import { NATIVE_FRAME_SWITCH } from "@mindattic/electron-bridge/main";
 import { BrowserWindow } from "electron";
 import type { WindowOptions } from "../options.js";
 import { secureWebPreferences } from "../security/webPreferences.js";
@@ -33,6 +34,7 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
     ...(options.backgroundColor ? { backgroundColor: options.backgroundColor } : {}),
     webPreferences: {
       ...secureWebPreferences(options.preload),
+      ...(options.frameless ? {} : { additionalArguments: [NATIVE_FRAME_SWITCH] }),
       ...(placement.zoom !== undefined ? { zoomFactor: placement.zoom } : {}),
     },
   });

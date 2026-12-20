@@ -41,6 +41,7 @@ export class MenuHost {
     this.#contextMenus = {};
     for (const [name, items] of Object.entries(model.contextMenus ?? {})) this.#contextMenus[name] = sanitizeMenuItems(items);
     if (this.#appMenu !== undefined) applyAppMenu(this.#appMenu, this.#handler("app"));
+    else if (process.platform !== "darwin") applyAppMenu(null, this.#handler("app"));
     this.#tray = model.tray
       ? new AppTray({ ...model.tray, menu: this.#trayMenu }, this.#handler("tray"), () => {
           this.#showWindow();

@@ -12,6 +12,9 @@ import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, D
 /** The backend an app with a single `backend` (or `bridgeEndpoint`) has, and the one an unnamed bridge talks to. */
 export const DEFAULT_BACKEND = 'default';
 
+/** The switch Main adds to a window's renderer arguments when the OS draws its frame; the preload reads it. */
+export const NATIVE_FRAME_SWITCH = '--mindattic-native-frame';
+
 /**
  * Bridge channels are namespaced by backend: every bridge frame's first argument is the backend's name, and each
  * window has one relay per backend.
