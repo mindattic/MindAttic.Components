@@ -33,6 +33,14 @@ export interface WindowOptions {
    * a `quit` menu role). Default: false.
    */
   readonly hideOnClose?: boolean;
+  /** Keeps the main window above other apps' windows. Default: false. */
+  readonly alwaysOnTop?: boolean;
+  /** Leaves the main window out of the taskbar. Default: false. */
+  readonly skipTaskbar?: boolean;
+  /** False fixes the main window at `width` x `height`, whatever size was saved. Default: true. */
+  readonly resizable?: boolean;
+  /** Opens the main window centred instead of where it was last. Default: false. */
+  readonly center?: boolean;
 }
 
 export interface CreateAppOptions {

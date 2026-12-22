@@ -18,6 +18,11 @@ export interface MindatticBridgeApi {
   onClose(listener: (id: number, code: number, reason: string) => void): () => void;
 }
 
+export interface ShowWindowOptions {
+  /** Move the window to the centre of its screen first. */
+  readonly center?: boolean;
+}
+
 export interface MindatticWindowApi {
   /** True when the OS draws the window's frame and title bar, so the renderer draws no title bar of its own. */
   readonly nativeFrame?: boolean;
@@ -25,6 +30,13 @@ export interface MindatticWindowApi {
   /** Resolves whether the window is maximized afterwards. */
   toggleMaximize(): Promise<boolean>;
   close(): Promise<void>;
+  /**
+   * Shows, restores and focuses this window: how a tray app (`createApp({ window: { show: false } })`) opens its hidden
+   * window. The page's `visibilitychange` event tells it was shown or hidden. Electron only.
+   */
+  show?(options?: ShowWindowOptions): Promise<void>;
+  /** Hides this window without closing it; its page keeps running. Electron only. */
+  hide?(): Promise<void>;
   isMaximized(): Promise<boolean>;
   onMaximizedChange(listener: (maximized: boolean) => void): () => void;
 }
@@ -136,6 +148,8 @@ export function createMindatticApi(
       minimize: () => ipc.invoke(IpcChannel.windowMinimize) as Promise<void>,
       toggleMaximize: () => ipc.invoke(IpcChannel.windowToggleMaximize) as Promise<boolean>,
       close: () => ipc.invoke(IpcChannel.windowClose) as Promise<void>,
+      show: (options = {}) => ipc.invoke(IpcChannel.windowShow, options) as Promise<void>,
+      hide: () => ipc.invoke(IpcChannel.windowHide) as Promise<void>,
       isMaximized: () => ipc.invoke(IpcChannel.windowIsMaximized) as Promise<boolean>,
       onMaximizedChange: (listener) => listen<[boolean]>(IpcChannel.windowMaximizedChanged, listener),
     },

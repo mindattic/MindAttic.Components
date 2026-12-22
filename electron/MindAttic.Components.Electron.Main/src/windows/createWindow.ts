@@ -21,12 +21,15 @@ export interface CreateWindowOptions extends WindowOptions {
  * `show` is false).
  */
 export function createWindow(options: CreateWindowOptions): BrowserWindow {
-  const placement = options.states.placement(options.key, {
-    width: options.width ?? 1280,
-    height: options.height ?? 800,
-  });
+  const size = { width: options.width ?? 1280, height: options.height ?? 800 };
+  const placement = options.states.placement(options.key, size);
+  const fixed = options.resizable === false;
   const window = new BrowserWindow({
     ...placement.bounds,
+    ...(fixed ? { ...size, resizable: false, maximizable: false } : {}),
+    ...(options.center ? { x: undefined, y: undefined, center: true } : {}),
+    alwaysOnTop: options.alwaysOnTop ?? false,
+    skipTaskbar: options.skipTaskbar ?? false,
     title: options.title,
     minWidth: options.minWidth ?? 640,
     minHeight: options.minHeight ?? 400,
@@ -43,9 +46,9 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
   forwardMaximizedChanges(window);
   if (options.show === false) {
     // maximize() would show a hidden window, so a saved maximized state waits for the first show.
-    if (placement.maximized) window.once("show", () => { window.maximize(); });
+    if (placement.maximized && !fixed) window.once("show", () => { window.maximize(); });
   } else window.once("ready-to-show", () => {
-    if (placement.maximized) window.maximize();
+    if (placement.maximized && !fixed) window.maximize();
     window.show();
   });
   void window.loadURL(options.url);

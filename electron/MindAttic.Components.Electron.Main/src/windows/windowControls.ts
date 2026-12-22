@@ -19,7 +19,7 @@ export function senderWindow(event: IpcMainInvokeEvent, origin: string): Browser
 }
 
 /**
- * Serves the preload's window channels (minimize, maximize or restore, close, isMaximized) and app channels (info,
+ * Serves the preload's window channels (minimize, maximize or restore, close, show, hide, isMaximized) and app channels (info,
  * quit) for every window of the app. Call once.
  */
 export function registerWindowControls(origin: string): void {
@@ -34,6 +34,16 @@ export function registerWindowControls(origin: string): void {
   });
   ipcMain.handle(IpcChannel.windowClose, (event) => {
     senderWindow(event, origin).close();
+  });
+  ipcMain.handle(IpcChannel.windowShow, (event, raw: unknown) => {
+    const window = senderWindow(event, origin);
+    if (raw && typeof raw === "object" && (raw as Record<string, unknown>).center === true) window.center();
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
+  ipcMain.handle(IpcChannel.windowHide, (event) => {
+    senderWindow(event, origin).hide();
   });
   ipcMain.handle(IpcChannel.windowIsMaximized, (event) => senderWindow(event, origin).isMaximized());
   ipcMain.handle(IpcChannel.appInfo, (event): AppInfo => {

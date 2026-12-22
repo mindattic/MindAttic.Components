@@ -42,6 +42,10 @@ export const IpcChannel = {
   windowToggleMaximize: 'mindattic:window:toggleMaximize',
   /** invoke(): close the calling window. */
   windowClose: 'mindattic:window:close',
+  /** invoke(ShowWindowOptions): show, restore and focus the calling window. */
+  windowShow: 'mindattic:window:show',
+  /** invoke(): hide the calling window; its page keeps running. */
+  windowHide: 'mindattic:window:hide',
   /** invoke() → boolean: whether the calling window is maximized. */
   windowIsMaximized: 'mindattic:window:isMaximized',
   /** Main → renderer (maximized: boolean): sent when the window is maximized or restored. */
@@ -73,6 +77,8 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.windowMinimize,
   IpcChannel.windowToggleMaximize,
   IpcChannel.windowClose,
+  IpcChannel.windowShow,
+  IpcChannel.windowHide,
   IpcChannel.windowIsMaximized,
   IpcChannel.dialogOpenFile,
   IpcChannel.dialogSaveFile,

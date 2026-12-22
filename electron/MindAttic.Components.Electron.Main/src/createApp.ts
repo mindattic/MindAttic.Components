@@ -214,6 +214,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     create: (key, url, size) => {
       const window = createWindow({
         ...resolved.window,
+        // A tray app's modal is its main window only: windows opened on a route are ordinary ones.
+        ...(key === MAIN_WINDOW_KEY ? {} : { alwaysOnTop: false, skipTaskbar: false, resizable: true, center: false }),
         ...size,
         show: key === MAIN_WINDOW_KEY ? mode.show : true,
         title: resolved.window?.title ?? resolved.title,
