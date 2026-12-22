@@ -1,9 +1,11 @@
 import { pointerFrom, type PointerHandlers, type ViewportDrag } from "./pointer.js";
-import type { ViewportCore } from "./ViewportCore.js";
+import type { ViewportControls, ViewportCore } from "./ViewportCore.js";
 
 export interface InputSettings extends PointerHandlers {
   /** Zoom toward what is under the pointer instead of the orbit's centre. */
   readonly zoomToPointer: boolean;
+  readonly controls: ViewportControls;
+  readonly onFlySpeedChange?: ((speed: number) => void) | undefined;
 }
 
 const LINE_PX = 40;
@@ -18,10 +20,19 @@ export function wheelFactor(event: { readonly deltaY: number; readonly deltaMode
   return Math.exp(Math.max(-300, Math.min(300, px)) * 0.0015);
 }
 
+type CameraDrag = "orbit" | "pan" | "look" | "none";
+
+/** What a drag the app left alone does to the camera. */
+export function cameraDrag(controls: ViewportControls, button: number, shift: boolean): CameraDrag {
+  if (button === 1) return "pan";
+  if (controls === "fly") return button === 2 ? "look" : "none";
+  return button === 2 || shift ? "pan" : "orbit";
+}
+
 interface Press {
   readonly id: number;
   readonly button: number;
-  readonly pan: boolean;
+  readonly camera: CameraDrag;
   /** The app's, when it took the press; otherwise the camera's. */
   readonly drag: ViewportDrag | undefined;
   x: number;
@@ -31,7 +42,8 @@ interface Press {
 
 /**
  * The mouse on a viewport. The app is offered each main-button press first (`onPress`); one it leaves turns the camera:
- * left-drag orbits, right- or middle-drag (or Shift with left) pans, the wheel zooms. Escape cancels the app's drag.
+ * left-drag orbits, right- or middle-drag (or Shift with left) pans, the wheel zooms; flying, right-drag looks round,
+ * middle-drag pans and the wheel sets the speed. Escape cancels the app's drag.
  * Returns the function that takes the listeners off again.
  */
 export function attachInput(core: ViewportCore, host: HTMLElement, settings: () => InputSettings): () => void {
@@ -43,6 +55,7 @@ export function attachInput(core: ViewportCore, host: HTMLElement, settings: () 
   const release = (): Press | undefined => {
     const was = press;
     press = undefined;
+    canvas.style.cursor = "";
     if (was && canvas.hasPointerCapture(was.id)) canvas.releasePointerCapture(was.id);
     return was;
   };
@@ -55,7 +68,9 @@ export function attachInput(core: ViewportCore, host: HTMLElement, settings: () 
     host.focus({ preventScroll: true });
     const { pointerId: id, button, clientX: x, clientY: y } = event;
     const drag = button === 0 ? settings().onPress?.(pointerFrom(core, event)) : undefined;
-    press = { id, button, pan: button !== 0 || event.shiftKey, drag, x, y, moved: false };
+    const camera = cameraDrag(settings().controls, button, event.shiftKey);
+    press = { id, button, camera, drag, x, y, moved: false };
+    if (camera === "look") canvas.style.cursor = "none";
     canvas.setPointerCapture(id);
   };
   const move = (event: PointerEvent) => {
@@ -71,8 +86,7 @@ export function attachInput(core: ViewportCore, host: HTMLElement, settings: () 
     press.x = event.clientX;
     press.y = event.clientY;
     if (press.drag) press.drag.onMove?.(pointerFrom(core, event));
-    else if (press.pan) core.pan(dx, dy);
-    else core.orbit(dx, dy);
+    else if (press.camera !== "none") core[press.camera](dx, dy);
   };
   const up = (event: PointerEvent) => {
     if (press?.id !== event.pointerId || press.button !== event.button) return;
@@ -102,10 +116,16 @@ export function attachInput(core: ViewportCore, host: HTMLElement, settings: () 
     "wheel",
     (event) => {
       event.preventDefault();
-      core.zoom(wheelFactor(event), settings().zoomToPointer ? core.pointAt(event) : undefined);
+      const { controls, zoomToPointer, onFlySpeedChange } = settings();
+      const factor = wheelFactor(event);
+      // Wheel up is closer in orbit and faster in flight.
+      if (controls === "fly") onFlySpeedChange?.(core.scaleFlySpeed(1 / factor));
+      else core.zoom(factor, zoomToPointer ? core.pointAt(event) : undefined);
     },
     { signal, passive: false },
   );
+  host.addEventListener("keyup", (event) => { core.flyKey(event.code, false, event.shiftKey, event.ctrlKey); }, { signal });
+  host.addEventListener("blur", () => { core.releaseKeys(); }, { signal });
   window.addEventListener("keydown", escape, { signal, capture: true });
   return () => {
     cancel();

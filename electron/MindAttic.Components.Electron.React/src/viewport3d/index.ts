@@ -5,7 +5,7 @@
  */
 export * as THREE from "three";
 export { Viewport3D, type Viewport3DProps, type Viewport3DHandle, type ViewportLabel } from "./Viewport3D.js";
-export type { InsetCorner, InsetSpec, MoveOptions, ProjectedPoint, ViewportPoint } from "./ViewportCore.js";
+export type { InsetCorner, InsetSpec, MoveOptions, ProjectedPoint, ViewportControls, ViewportPoint } from "./ViewportCore.js";
 export {
   THREE_QUARTER,
   boundsOf,

@@ -24,6 +24,7 @@ import {
   type FovAxis,
   type FrameOptions,
 } from "./camera.js";
+import { FlyMotion, flyInput, flySpeed, isFlyKey, lookView, MAX_FLY_SPEED, MIN_FLY_SPEED } from "./fly.js";
 import { createLights, DEFAULT_LIGHTS, type LightRig } from "./lights.js";
 import { pickHits } from "./pick.js";
 import type { PickOptions } from "./pointer.js";
@@ -59,6 +60,12 @@ export interface MoveOptions {
   /** Eases there over this many ms. Default 0; always 0 when the system asks for reduced motion. */
   readonly ms?: number;
 }
+
+/**
+ * How the camera moves: `"orbit"` turns about the model; `"fly"` moves freely with W A S D and Q / E and looks round with
+ * the right button.
+ */
+export type ViewportControls = "orbit" | "fly";
 
 const ORBIT_PER_PIXEL = MathUtils.degToRad(0.4);
 const INSET_FOV = 40;
@@ -108,6 +115,13 @@ export class ViewportCore {
   private everyFrame: ((seconds: number) => void) | undefined;
   private move: { from: CameraView; to: CameraView; start: number; ms: number } | undefined;
   private whenSized: (() => void) | undefined;
+  private controls: ViewportControls = "orbit";
+  private readonly flight = new FlyMotion();
+  private readonly heldKeys = new Set<string>();
+  private boost = false;
+  private fine = false;
+  private flyPace = 1;
+  private flyFloor = -Infinity;
 
   constructor(private readonly host: HTMLElement) {
     this.canvas = document.createElement("canvas");
@@ -209,6 +223,55 @@ export class ViewportCore {
     if (view) this.setView(view, options);
   }
 
+  setControls(controls: ViewportControls): void {
+    if (controls === this.controls) return;
+    this.controls = controls;
+    this.releaseKeys();
+    this.flight.stop();
+    const models = boundsOf(this.content.children);
+    if (controls !== "orbit" || models.isEmpty()) return;
+    // Orbit turns about the target: put it beside the models, not wherever the flight left it.
+    const { position, target } = this.view();
+    const look = target.sub(position).normalize();
+    const along = models.getCenter(new Vector3()).sub(position).dot(look);
+    const least = models.getSize(new Vector3()).length() * 0.05;
+    this.setView({ position, target: position.clone().addScaledVector(look, Math.max(along, least, 1e-3)) });
+  }
+
+  /** The lowest the fly camera goes; undefined for no floor. */
+  setFlyFloor(height: number | undefined): void {
+    this.flyFloor = height ?? -Infinity;
+  }
+
+  /** Multiplies the fly speed, within its limits, and answers the new multiplier. */
+  scaleFlySpeed(factor: number): number {
+    this.flyPace = MathUtils.clamp(this.flyPace * factor, MIN_FLY_SPEED, MAX_FLY_SPEED);
+    return this.flyPace;
+  }
+
+  /** A key went down or came up while the view has the keys; false when flying doesn't use it. */
+  flyKey(code: string, down: boolean, boost: boolean, fine: boolean): boolean {
+    if (this.controls !== "fly") return false;
+    this.boost = boost;
+    this.fine = fine;
+    if (!isFlyKey(code)) return false;
+    if (down) this.heldKeys.add(code);
+    else this.heldKeys.delete(code);
+    if (down) this.move = undefined;
+    this.requestRender();
+    return true;
+  }
+
+  /** The view lost the keys: nothing stays held. */
+  releaseKeys(): void {
+    this.heldKeys.clear();
+  }
+
+  /** Looks round from where the camera stands. */
+  look(dx: number, dy: number): void {
+    this.setView(lookView(this.view(), dx, dy));
+  }
+
   /** Turns the model with a pointer that moved `dx`, `dy` px. */
   orbit(dx: number, dy: number): void {
     this.setView(orbitView(this.view(), -dx * ORBIT_PER_PIXEL, -dy * ORBIT_PER_PIXEL));
@@ -285,8 +348,9 @@ export class ViewportCore {
     const seconds = this.lastTick === 0 ? 0 : Math.min((now - this.lastTick) / 1000, 0.1);
     this.everyFrame?.(seconds);
     this.stepMove(now);
+    this.stepFlight(seconds);
     this.draw();
-    const moving = this.everyFrame !== undefined || this.move !== undefined;
+    const moving = this.everyFrame !== undefined || this.move !== undefined || this.heldKeys.size > 0 || this.flight.moving;
     this.lastTick = moving ? now : 0;
     if (moving) this.requestRender();
   };
@@ -301,6 +365,24 @@ export class ViewportCore {
       target: move.from.target.clone().lerp(move.to.target, eased),
     });
     if (t === 1) this.move = undefined;
+  }
+
+  private stepFlight(seconds: number): void {
+    if (seconds === 0 || (this.heldKeys.size === 0 && !this.flight.moving)) return;
+    const { position } = this.camera;
+    let speed = flySpeed(3, 0);
+    let nearest = Infinity;
+    for (const object of this.content.children) {
+      const box = boundsOf([object]);
+      if (box.isEmpty()) continue;
+      const distance = box.distanceToPoint(position);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      const { x, y, z } = box.getSize(new Vector3());
+      speed = flySpeed(distance, Math.max(x, y, z));
+    }
+    const input = flyInput(this.heldKeys, this.boost, this.fine);
+    this.applyView(this.flight.step(this.view(), input, speed * this.flyPace, seconds, this.flyFloor));
   }
 
   private applyView(view: CameraView): void {

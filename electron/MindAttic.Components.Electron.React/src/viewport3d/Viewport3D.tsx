@@ -14,9 +14,9 @@ import { Vector3 as Vec3 } from "three";
 import { cx } from "../cx.js";
 import type { CameraView, FovAxis, FrameOptions } from "./camera.js";
 import { DEFAULT_LIGHTS, type LightRig } from "./lights.js";
-import { attachInput, viewKey } from "./orbitInput.js";
+import { attachInput, viewKey } from "./input.js";
 import type { PickOptions, PointerHandlers } from "./pointer.js";
-import { ViewportCore, type InsetSpec, type MoveOptions, type ProjectedPoint, type ViewportPoint } from "./ViewportCore.js";
+import { ViewportCore, type InsetSpec, type MoveOptions, type ProjectedPoint, type ViewportControls, type ViewportPoint } from "./ViewportCore.js";
 
 /** Text or controls that stay by a point of the scene at a readable size, e.g. a model's name under it. */
 export interface ViewportLabel {
@@ -64,9 +64,19 @@ export interface Viewport3DProps extends Omit<ComponentPropsWithRef<"div">, "chi
   readonly fov?: number;
   /** Which way `fov` is measured. Default "vertical". */
   readonly fovAxis?: FovAxis;
+  /**
+   * `"orbit"` (default) turns about the model. `"fly"` moves freely while the view has the keys: W A S D along and across
+   * the view, E up, Q or C down, Shift faster, Ctrl slower, right-drag looks round and the wheel sets the speed, which
+   * also follows the distance to the nearest object.
+   */
+  readonly controls?: ViewportControls;
+  /** The lowest the fly camera goes, e.g. just above a floor at 0. Default: no floor. */
+  readonly flyFloor?: number;
+  /** The wheel changed the fly speed: its multiplier, 1 at first. */
+  readonly onFlySpeedChange?: (speed: number) => void;
   /** Zoom toward what is under the pointer instead of the orbit's centre. Default false. */
   readonly zoomToPointer?: boolean;
-  /** The arrow keys orbit, + and - zoom, Home shows everything. Default true. A key `onKeyDown` prevented is left alone. */
+  /** In orbit, the arrow keys orbit, + and - zoom, Home shows everything. Default true. A key `onKeyDown` prevented is left alone. */
   readonly keyboard?: boolean;
   /** A small second view that turns with the camera; see `axisTriad`. */
   readonly inset?: InsetSpec;
@@ -93,6 +103,9 @@ export function Viewport3D({
   background,
   fov = 40,
   fovAxis = "vertical",
+  controls = "orbit",
+  flyFloor,
+  onFlySpeedChange,
   zoomToPointer = false,
   keyboard = true,
   inset,
@@ -112,7 +125,7 @@ export function Viewport3D({
   const core = useRef<ViewportCore | null>(null);
   const labelElements = useRef(new Map<string, HTMLDivElement>());
   const [error, setError] = useState<string>();
-  const now = { zoomToPointer, labels, onFrame, onPress, onTap, onDoubleTap, onHover };
+  const now = { controls, onFlySpeedChange, zoomToPointer, labels, onFrame, onPress, onTap, onDoubleTap, onHover };
   const latest = useRef(now);
   latest.current = now;
 
@@ -145,6 +158,8 @@ export function Viewport3D({
   }, []);
 
   useLayoutEffect(() => core.current?.setFov(fov, fovAxis), [fov, fovAxis]);
+  useLayoutEffect(() => core.current?.setControls(controls), [controls]);
+  useLayoutEffect(() => core.current?.setFlyFloor(flyFloor), [flyFloor]);
   useLayoutEffect(() => core.current?.setLights(lights), [lights]);
   useLayoutEffect(() => core.current?.setObjects(objects), [objects]);
   useLayoutEffect(() => core.current?.setOverlay(overlay), [overlay]);
@@ -176,8 +191,11 @@ export function Viewport3D({
 
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
-    if (!keyboard || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.target === host.current && core.current && viewKey(core.current, event.key, event.shiftKey)) event.preventDefault();
+    const view = core.current;
+    if (!view || event.target !== host.current || event.defaultPrevented || event.altKey || event.metaKey) return;
+    if (controls === "fly") {
+      if (view.flyKey(event.code, true, event.shiftKey, event.ctrlKey)) event.preventDefault();
+    } else if (keyboard && !event.ctrlKey && viewKey(view, event.key, event.shiftKey)) event.preventDefault();
   };
 
   return (
