@@ -20,6 +20,7 @@ import { AppWindows, MAIN_WINDOW_KEY } from "./windows/appWindows.js";
 import { createWindow } from "./windows/createWindow.js";
 import { registerDialogs } from "./windows/dialogs.js";
 import { isTrustedSender, registerWindowControls } from "./windows/windowControls.js";
+import { resolveMainWindowMode } from "./windows/windowMode.js";
 import { WindowStateStore } from "./windows/windowState.js";
 
 export interface MindAtticApp {
@@ -81,6 +82,7 @@ function whenRunning(supervisor: BackendSupervisor): Promise<void> {
  */
 export async function createApp(options: CreateAppOptions): Promise<MindAtticApp | undefined> {
   const resolved = resolveOptions(options);
+  const mode = resolveMainWindowMode(resolved.window);
   let mainWindow: BrowserWindow | undefined;
   let deepLinks: DeepLinkRouter | undefined;
   const onSecondInstance = (argv: readonly string[], workingDirectory: string): void => {
@@ -88,7 +90,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     launch.relay(argv);
     resolved.onSecondInstance?.(argv, workingDirectory);
   };
-  if (!acquireSingleInstance(() => mainWindow, onSecondInstance)) return undefined;
+  if (!acquireSingleInstance(() => mainWindow, onSecondInstance, mode.showOnSecondInstance)) return undefined;
 
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
   const launch = new LaunchHost({ mapping: resolved.launch ?? {}, origin, getWindow: () => mainWindow });
@@ -213,6 +215,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       const window = createWindow({
         ...resolved.window,
         ...size,
+        show: key === MAIN_WINDOW_KEY ? mode.show : true,
         title: resolved.window?.title ?? resolved.title,
         key,
         url,
@@ -240,8 +243,17 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       return window;
     },
   });
+  let quitting = false;
+  app.on("before-quit", () => { quitting = true; });
   const open = (): BrowserWindow => {
     const window = windows.open(MAIN_WINDOW_KEY);
+    if (mode.hideOnClose) {
+      window.on("close", (event) => {
+        if (quitting) return;
+        event.preventDefault();
+        window.hide();
+      });
+    }
     window.on("closed", () => {
       if (mainWindow === window) mainWindow = undefined;
     });
@@ -253,7 +265,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     mainWindow ??= open();
   });
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+    if (mode.quitOnAllClosed && process.platform !== "darwin") app.quit();
   });
 
   return {

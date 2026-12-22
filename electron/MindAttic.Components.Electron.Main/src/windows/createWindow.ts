@@ -17,7 +17,8 @@ export interface CreateWindowOptions extends WindowOptions {
 
 /**
  * Opens a secure window at its saved placement and zoom (or centered at the default size), keeps that placement
- * saved, tells its renderer when it is maximized or restored, and shows it once the first paint is ready.
+ * saved, tells its renderer when it is maximized or restored, and shows it once the first paint is ready (unless
+ * `show` is false).
  */
 export function createWindow(options: CreateWindowOptions): BrowserWindow {
   const placement = options.states.placement(options.key, {
@@ -40,7 +41,10 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
   });
   options.states.track(options.key, window);
   forwardMaximizedChanges(window);
-  window.once("ready-to-show", () => {
+  if (options.show === false) {
+    // maximize() would show a hidden window, so a saved maximized state waits for the first show.
+    if (placement.maximized) window.once("show", () => { window.maximize(); });
+  } else window.once("ready-to-show", () => {
     if (placement.maximized) window.maximize();
     window.show();
   });

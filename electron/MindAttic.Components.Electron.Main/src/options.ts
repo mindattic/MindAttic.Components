@@ -23,6 +23,16 @@ export interface WindowOptions {
   /** Frameless window for a renderer that draws its own title bar. Default: false. */
   readonly frameless?: boolean;
   readonly backgroundColor?: string;
+  /**
+   * Whether the main window is shown once its first paint is ready. False starts a tray app: the window stays hidden
+   * until something shows it, and the app keeps running with no visible window. Default: true.
+   */
+  readonly show?: boolean;
+  /**
+   * Whether closing the main window hides it and keeps the app running until it quits (the preload's `app.quit()` or
+   * a `quit` menu role). Default: false.
+   */
+  readonly hideOnClose?: boolean;
 }
 
 export interface CreateAppOptions {

@@ -9,6 +9,7 @@ import { zoom } from "./zoom.js";
 
 const off: ShellCapabilities = {
   windowControls: false,
+  nativeFrame: false,
   nativeMenus: false,
   fileDialogs: false,
   deepLinks: false,
