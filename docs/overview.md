@@ -118,12 +118,12 @@ Merge the theme once, in `App.xaml`:
 | `MaChip` | A small outlined pill `Border` around any content (a word, a glyph and a word, a link button): `MaControlBorder` outline unless you set `BorderBrush` to a state colour. Base a style on it for state triggers; for a plain glyph and word use `Controls.MaBadge` |
 | `MaPillChoice` | A `ListBox` as a wrapping row of single-choice pills; the chosen one fills with `MaAccent` |
 | `MaPillToggle` | A `ToggleButton` pill, filled with `MaAccent` while on |
-| `MaStatCard`, `MaSmallStat` | Stat tiles on `MaTileButton` (value over caption); the small one has no size of its own and reads its tooltip as help text |
+| `MaStatCard`, `MaSmallStat` | `Controls.MaButton` presets: stat tiles on `MaTileButton` (value over caption); the small one has no size of its own and reads its tooltip as help text |
 | `MaToolButton` | A `ctl:MaButton` preset: 34x30 icon-font toolbar button |
 | `MaButton` | A `ctl:MaButton` preset: bordered command button |
 | `MaPrimaryButton` | A `ctl:MaButton` preset: the one emphasized action; re-key `MaAccentHover` / set `Background` for a brand colour |
 | `MaTextButton` | A `ctl:MaButton` preset: borderless dialog button; content is centred unless you set `HorizontalContentAlignment` / `VerticalContentAlignment` (e.g. `Left` for a fill-width link) |
-| `MaTileButton` + `MaTileSubtitle` | Launcher tile; re-key `MaTileHover` for a brand colour |
+| `MaTileButton` + `MaTileSubtitle` | Launcher tile, a `Controls.MaButton` preset (`<ctl:MaButton Style=...>`, not `<Button>`); re-key `MaTileHover` for a brand colour |
 | `MaTextBox` | Dark single-line text box; `Controls.MaTextBox.Placeholder` shows muted text while it's empty |
 | `MaTextArea` | Multi-line `MaTextBox` (Enter adds a line, wraps, top-aligned) whose thin scroll bars show when the text overflows |
 | `MaCombo` (+ `MaComboItem`) | Themed `ComboBox`: `MaSurface` box with a chevron, `MaChrome` drop-down with a thin scroll bar, `MaFocus` outline on keyboard focus; `IsEditable` works too |
@@ -163,8 +163,8 @@ Merge the theme once, in `App.xaml`:
 | `MaListCard`, `MaRowCard`, `MaAccentCard`, `MaInsetCard` | `Border` cards for list items: `MaCard` without its margin (the list owns the gaps), a dense 10,8 row, a padding-less card led by an `MaAccentBar`, and a sunk `MaChrome` panel inside a card |
 | `MaAccentBar`, `MaVeil`, `MaSidePane`, `MaStatusBar`, `MaDivider`, `MaCover` | `Border` parts: a 5px left colour bar, an 82% `MaSurface` veil over a locked card, a side pane with a left rule, a status bar with a top rule, a 1px rule, a full-window `MaChrome` cover (loader) |
 | `MaStatValue` | A stat tile's 24px SemiBold value with tabular figures |
-| `Controls.MaTile.IsSelected` / `SelectedBrush` | On any `MaTileButton`-based tile (`MaStatCard`, `MaSmallStat`, `MaAccentTile`): a 2px outline in `SelectedBrush` (`MaFocus` by default) and "Selected" as its UI Automation item status |
-| `Controls.MaAccentTile` | An `MaTileButton` tile with a 4px bar down its left edge in its own `Accent` (`AccentWidth`); free content padded inside the bar |
+| `Controls.MaTile.IsSelected` / `SelectedBrush` | On any tile (`MaTileButton`, `MaStatCard`, `MaSmallStat`, `MaAccentTile`): a 2px outline in `SelectedBrush` (`MaFocus` by default) and "Selected" as its UI Automation item status |
+| `Controls.MaAccentTile` | A `Button` with `MaTileButton`'s look and a 4px bar down its left edge in its own `Accent` (`AccentWidth`); free content padded inside the bar |
 | `Controls.MaPicker` + `Controls.MaPickerItem` | A themed `ComboBox` for choosing a person or login: each option and the closed box show the name, an optional leading `MaStatusLight` and a muted trailing text, bound with `StatusMemberPath` / `StatusLabelMemberPath` / `TrailingMemberPath` (or set on direct `MaPickerItem`s); `Placeholder` while nothing is chosen; `SelectedStatus` / `SelectedTrailing` read the choice. Keyboard and automation come from `ComboBox` |
 | `Controls.MaPanel` (+ `MaPanelInset`, `MaPanelNestedInset`) | A titled content container: optional `Title` header (`TitleTemplate` for non-text), a light-gray rule under it (`ShowDivider`), content set in by `ContentInset`; nests, with opt-in `IsCollapsible` / `IsExpanded` (chevron, `Expanded` / `Collapsed`). See [Panels](#panels) |
 | `Controls.MaPanelGroup` (+ `MaPanelDropIndicator`) | A vertical stack of `MaPanel`s: `MaPanelGroup.FillsRemainingSpace` panels share the leftover height; `MaPanelGroup.IsDraggable` panels reorder by a header grip or Alt+Up/Down, `OrderChanged` reports it and `Order` / `ApplyOrder` save and restore it by `MaPanelGroup.PanelKey`. See [Panels](#panels) |
@@ -238,12 +238,12 @@ A dashboard page can be built from library pieces only (M.COMP-T52): a `MaBodySc
     </DockPanel>
 </Border>
 <!-- a stat that filters the page while chosen -->
-<Button Style="{StaticResource MaSmallStat}" ctl:MaTile.IsSelected="{Binding IsWaitingFocus}" ctl:MaTile.SelectedBrush="{DynamicResource MaWarn}">
+<ctl:MaButton Style="{StaticResource MaSmallStat}" ctl:MaTile.IsSelected="{Binding IsWaitingFocus}" ctl:MaTile.SelectedBrush="{DynamicResource MaWarn}">
     <StackPanel>
         <TextBlock Text="{Binding WaitingCount}" Style="{StaticResource MaStatValue}" Foreground="{DynamicResource MaWarn}" />
         <TextBlock Text="Need you" Style="{StaticResource MaTileSubtitle}" />
     </StackPanel>
-</Button>
+</ctl:MaButton>
 ```
 
 `Controls.MaPicker` chooses one of several people or logins, e.g. who a ticket is assigned to. Each option, and the chosen one in the closed box, shows its name (`DisplayMemberPath`), an optional `MaStatusLight` (`StatusMemberPath`: an `MaStatus` or its word, with `StatusLabelMemberPath` for the light's words) and a muted trailing text (`TrailingMemberPath`, e.g. "23% left", "week 97%"); a view model's changes show live. List `MaPickerItem`s (`Status`, `StatusLabel`, `Trailing`, `TrailingForeground`) instead for fixed options. It is a `ComboBox`: Tab stops on it once, Up/Down/Home/End change the choice while it's closed, Alt+Down or F4 opens it, typing a name jumps to it, Enter takes and Esc cancels. A screen reader sees a combo box (expand/collapse, selection) whose options are named by their display member, with "status, trailing" (e.g. "Good, 23% left") as each option's item status and the chosen option's as the picker's own. The chosen option is SemiBold with an `MaAccent` bar, the highlighted one `MaHover`, the focused one outlined in `MaFocus`.

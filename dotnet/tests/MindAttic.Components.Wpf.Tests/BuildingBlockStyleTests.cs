@@ -87,7 +87,7 @@ public sealed class BuildingBlockStyleTests
     [Test]
     public void Stat_tiles_are_tile_buttons_with_the_focus_ring_and_the_small_one_speaks_its_tooltip() => Sta(() =>
     {
-        var small = new Button { Content = "12", ToolTip = "Twelve agents working" };
+        var small = new Controls.MaButton { Content = "12", ToolTip = "Twelve agents working" };
         var window = Show(small, "MaSmallStat");
         try
         {

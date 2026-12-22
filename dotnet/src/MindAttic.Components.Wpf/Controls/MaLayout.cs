@@ -341,12 +341,12 @@ public static class MaScrollArea
 }
 
 /// <summary>
-/// A tile's chosen state (M.COMP-T52), for every tile on <c>MaTileButton</c>: <c>MaStatCard</c>, <c>MaSmallStat</c> and
+/// A tile's chosen state (M.COMP-T52), for every tile: <c>MaTileButton</c>, <c>MaStatCard</c>, <c>MaSmallStat</c> and
 /// <see cref="MaAccentTile"/>. While <see cref="IsSelectedProperty"/> is true the tile is outlined 2px in
 /// <see cref="SelectedBrushProperty"/> (<c>MaFocus</c> by default; e.g. <c>MaWarn</c> on the "Need you" stat while it
 /// filters the page) and its UI Automation item status is "Selected", so the state is never colour alone.
 /// <code>
-/// &lt;Button Style="{StaticResource MaSmallStat}" ctl:MaTile.IsSelected="{Binding IsWaitingFocus}" ctl:MaTile.SelectedBrush="{DynamicResource MaWarn}" /&gt;
+/// &lt;ctl:MaButton Style="{StaticResource MaSmallStat}" ctl:MaTile.IsSelected="{Binding IsWaitingFocus}" ctl:MaTile.SelectedBrush="{DynamicResource MaWarn}" /&gt;
 /// </code>
 /// </summary>
 public static class MaTile

@@ -6,7 +6,7 @@ using System.Windows.Media;
 namespace MindAttic.Components.Wpf.Controls;
 
 /// <summary>
-/// A tile with a coloured bar down its left edge (M.COMP-T52): an <c>MaTileButton</c> (a bordered <c>MaSurface</c> card
+/// A tile with a coloured bar down its left edge (M.COMP-T52): an <c>MaTileButton</c>-like tile (a bordered <c>MaSurface</c> card
 /// that fills with <c>MaTileHover</c> on hover, the focus ring on keyboard focus) whose 4px bar is drawn in its own
 /// <see cref="Accent"/>, e.g. one colour per state or per person. Its content is free (a title over an
 /// <c>MaTileSubtitle</c>, a trailing count), padded by <c>Padding</c> inside the bar.

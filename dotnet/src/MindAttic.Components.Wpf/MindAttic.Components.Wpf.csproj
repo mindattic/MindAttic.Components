@@ -42,6 +42,9 @@
          longer a stock Button. MaToggleIcon, DropdownMenu.PinnedButton and MaMessageBox.Buttons are MaButtons; MaButton
          gains Disabled* colours, FocusedStrokeThickness, HoverOpacity and BorderLayout (M.COMP-T256). MaVirtualList, a self-scrolling,
          virtualizing row list, and MaList.MaxItemWidth; first consumer is Orchestrator's queue (M.COMP-T55). -->
+    <!-- Also 52.0.0: MaTileButton, MaStatCard and MaSmallStat are Controls.MaButton presets with no template of their own;
+         use them on a ctl:MaButton (a Button with one of them throws). MaButton gains PressedOpacity and
+         RecognizesAccessKey (M.COMP-T257). -->
     <Version>52.0.0</Version>
     <Authors>MindAttic</Authors>
     <Company>MindAttic</Company>

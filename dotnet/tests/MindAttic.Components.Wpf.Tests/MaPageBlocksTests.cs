@@ -327,7 +327,7 @@ public sealed class MaPageBlocksTests
     public void A_selected_tile_is_outlined_in_its_selected_brush_and_reads_Selected() => Sta(h =>
     {
         var tile = new MaAccentTile { Content = "Repo" };
-        var stat = new Button { Style = h.Style("MaSmallStat"), Content = "3" };
+        var stat = new MaButton { Style = h.Style("MaSmallStat"), Content = "3" };
         h.Show(tile);
         h.Show(stat);
         Assert.That(tile.BorderThickness, Is.EqualTo(new Thickness(1)));
@@ -339,6 +339,7 @@ public sealed class MaPageBlocksTests
         Assert.That(tile.BorderBrush, Is.SameAs(h.Window.FindResource("MaFocus")));
         Assert.That(tile.BorderThickness, Is.EqualTo(new Thickness(2)));
         Assert.That(stat.BorderBrush, Is.SameAs(h.Window.FindResource("MaWarn")));
+        Assert.That(stat.StrokeThickness, Is.EqualTo(2d));
         Assert.That(UIElementAutomationPeer.CreatePeerForElement(tile).GetItemStatus(), Is.EqualTo(MaTile.SelectedStatus));
 
         MaTile.SetIsSelected(tile, false);

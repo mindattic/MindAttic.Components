@@ -50,7 +50,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaTileButton_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "Agents", Style = (Style)h.Window.FindResource("MaTileButton"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -66,7 +66,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaStatCard_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "12", Style = (Style)h.Window.FindResource("MaStatCard"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -82,7 +82,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaSmallStat_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "12", Style = (Style)h.Window.FindResource("MaSmallStat"), HorizontalAlignment = HorizontalAlignment.Left,
         });

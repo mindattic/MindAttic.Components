@@ -144,48 +144,36 @@
     <!-- A large launcher-style tile: content (usually a title plus a MaTileSubtitle) on a bordered
          card that fills with MaTileHover on hover. ctl:MaTile.IsSelected outlines it 2px in
          ctl:MaTile.SelectedBrush (MaFocus unless set) for a chosen tile, e.g. a stat filtering the page
-         (M.COMP-T52); every tile style below is based on it, so they all have it. -->
-    <Style x:Key="MaTileButton" TargetType="{x:Type Button}">
+         (M.COMP-T52); every tile style below has it too. A Controls.MaButton preset: property values only, so use it
+         on a ctl:MaButton, not a Button (M.COMP-T257). -->
+    <Style x:Key="MaTileButton" TargetType="{x:Type ctl:MaButton}">
         <Setter Property="Height" Value="64" />
         <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="FocusedStrokeThickness" Value="2" />
+        <Setter Property="BorderLayout" Value="True" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Background" Value="{DynamicResource MaSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource MaText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MaControlBorder}" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaTileHover}" />
+        <Setter Property="HoverBorderBrush" Value="{DynamicResource MaTileHover}" />
+        <Setter Property="HoverForeground" Value="{DynamicResource MaOnAccent}" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="PressedOpacity" Value="0.85" />
+        <Setter Property="DisabledOpacity" Value="1" />
+        <Setter Property="RecognizesAccessKey" Value="False" />
         <Setter Property="ctl:MaTile.SelectedBrush" Value="{DynamicResource MaFocus}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Padding" Value="16,0,0,0" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource MaTileHover}" />
-                            <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource MaTileHover}" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaOnAccent}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Shell" Property="Opacity" Value="0.85" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource MaFocus}" />
-                            <Setter TargetName="Shell" Property="BorderThickness" Value="2" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
         <Style.Triggers>
             <Trigger Property="ctl:MaTile.IsSelected" Value="True">
                 <Setter Property="BorderBrush" Value="{Binding Path=(ctl:MaTile.SelectedBrush), RelativeSource={RelativeSource Self}}" />
-                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="StrokeThickness" Value="2" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -196,7 +184,7 @@
         <Setter Property="Foreground" Value="{DynamicResource MaMuted}" />
         <Setter Property="FontSize" Value="11" />
         <Style.Triggers>
-            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ButtonBase}}" Value="True">
                 <Setter Property="Foreground" Value="{DynamicResource MaOnAccent}" />
             </DataTrigger>
         </Style.Triggers>
@@ -283,7 +271,7 @@
 
     <!-- A stat tile: MaTileButton sized for a big value over a caption (a summary card a click acts
          on, e.g. filtering to that group), with the focus ring. -->
-    <Style x:Key="MaStatCard" TargetType="{x:Type Button}" BasedOn="{StaticResource MaTileButton}">
+    <Style x:Key="MaStatCard" TargetType="{x:Type ctl:MaButton}" BasedOn="{StaticResource MaTileButton}">
         <Setter Property="Height" Value="Auto" />
         <Setter Property="MinHeight" Value="74" />
         <Setter Property="MinWidth" Value="150" />
@@ -295,7 +283,7 @@
     <!-- MaStatCard's small variant: no size or margin of its own (the panel holding a row of them
          sizes each and the gaps), and its tooltip doubles as its accessible help text, so a
          keyboard or screen-reader user gets what a mouse user reads on hover. -->
-    <Style x:Key="MaSmallStat" TargetType="{x:Type Button}" BasedOn="{StaticResource MaStatCard}">
+    <Style x:Key="MaSmallStat" TargetType="{x:Type ctl:MaButton}" BasedOn="{StaticResource MaStatCard}">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="14,0,16,0" />
@@ -1886,11 +1874,18 @@
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
-    <!-- Implicit: every Controls.MaAccentTile. MaTileButton (hover fill, focus outline, ctl:MaTile.IsSelected) with a
+    <!-- Implicit: every Controls.MaAccentTile. MaTileButton's look (hover fill, focus outline, ctl:MaTile.IsSelected) with a
          4px bar in its Accent (PART_AccentBar, AccentWidth) down the left edge and its content padded inside it. No
          width or margin of its own (an MaTileList sizes and spaces the tiles); at least 64px tall. -->
-    <Style TargetType="{x:Type ctl:MaAccentTile}" BasedOn="{StaticResource MaTileButton}">
+    <Style TargetType="{x:Type ctl:MaAccentTile}">
         <Setter Property="Accent" Value="{DynamicResource MaAccent}" />
+        <Setter Property="Background" Value="{DynamicResource MaSurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource MaText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MaControlBorder}" />
+        <Setter Property="ctl:MaTile.SelectedBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Height" Value="Auto" />
         <Setter Property="MinHeight" Value="64" />
         <Setter Property="Margin" Value="0" />
@@ -1931,6 +1926,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="ctl:MaTile.IsSelected" Value="True">
+                <Setter Property="BorderBrush" Value="{Binding Path=(ctl:MaTile.SelectedBrush), RelativeSource={RelativeSource Self}}" />
+                <Setter Property="BorderThickness" Value="2" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Implicit: every Controls.MaPicker. Closed, a MaSurface box outlined in MaFieldBorder (MaText on hover, 2px

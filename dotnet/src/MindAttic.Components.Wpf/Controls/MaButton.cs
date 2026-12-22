@@ -45,6 +45,11 @@ public class MaButton : ToggleButton
     /// <summary>Identifies the <see cref="StrokeThickness"/> property.</summary>
     public static readonly DependencyProperty StrokeThicknessProperty = Visual(nameof(StrokeThickness), typeof(double), 1.0);
 
+    /// <summary>Identifies the <see cref="PressedOpacity"/> property.</summary>
+    public static readonly DependencyProperty PressedOpacityProperty = Visual(nameof(PressedOpacity), typeof(double), 1.0);
+    /// <summary>Identifies the <see cref="RecognizesAccessKey"/> property.</summary>
+    public static readonly DependencyProperty RecognizesAccessKeyProperty = Visual(nameof(RecognizesAccessKey), typeof(bool), true);
+
     /// <summary>Identifies the <see cref="HoverBackground"/> property.</summary>
     public static readonly DependencyProperty HoverBackgroundProperty = State(nameof(HoverBackground));
     /// <summary>Identifies the <see cref="HoverBorderBrush"/> property.</summary>
@@ -175,6 +180,12 @@ public class MaButton : ToggleButton
     /// <summary>True: the border takes space around the padding and the fill stays inside it, as with a WPF <c>Border</c>
     /// (<see cref="MaShapeBorder.BorderLayout"/>). False (default): the border is drawn over the padding's edge.</summary>
     public bool BorderLayout { get => (bool)GetValue(BorderLayoutProperty); set => SetValue(BorderLayoutProperty, value); }
+
+    /// <summary>Opacity of the frame and content while the button is held down (default 1: no change).</summary>
+    public double PressedOpacity { get => (double)GetValue(PressedOpacityProperty); set => SetValue(PressedOpacityProperty, value); }
+
+    /// <summary>True (default): an underscore in text content marks its access key. False: it shows as typed.</summary>
+    public bool RecognizesAccessKey { get => (bool)GetValue(RecognizesAccessKeyProperty); set => SetValue(RecognizesAccessKeyProperty, value); }
 
     /// <summary>Background while the pointer is over the button; null keeps <c>Background</c>.</summary>
     public Brush? HoverBackground { get => (Brush?)GetValue(HoverBackgroundProperty); set => SetValue(HoverBackgroundProperty, value); }
@@ -400,11 +411,13 @@ public class MaButton : ToggleButton
     private void UpdateStateCore()
     {
         var on = IsChecked == true;
-        var hover = IsMouseOver;
+        // Read through the property system, so the button sees exactly the values a style trigger would.
+        var hover = (bool)GetValue(IsMouseOverProperty);
+        var focused = (bool)GetValue(IsKeyboardFocusedProperty);
         var off = !IsEnabled;
         SetValue(EffectiveBackgroundKey, Pick(off ? DisabledBackground : null, IsPressed ? PressedBackground : null, on ? CheckedBackground : null, hover ? HoverBackground : null, Background));
-        SetValue(EffectiveBorderBrushKey, Pick(off ? DisabledBorderBrush : null, on ? CheckedBorderBrush : null, IsKeyboardFocused ? FocusedBorderBrush : null, hover ? HoverBorderBrush : null, BorderBrush));
-        SetValue(EffectiveStrokeThicknessKey, IsKeyboardFocused && !double.IsNaN(FocusedStrokeThickness) ? FocusedStrokeThickness : StrokeThickness);
+        SetValue(EffectiveBorderBrushKey, Pick(off ? DisabledBorderBrush : null, on ? CheckedBorderBrush : null, focused ? FocusedBorderBrush : null, hover ? HoverBorderBrush : null, BorderBrush));
+        SetValue(EffectiveStrokeThicknessKey, focused && !double.IsNaN(FocusedStrokeThickness) ? FocusedStrokeThickness : StrokeThickness);
         CoerceValue(ForegroundProperty);
         SetValue(EffectiveForegroundKey, Foreground);
         SetValue(EffectiveAccentKey, AccentWhen switch
@@ -420,7 +433,7 @@ public class MaButton : ToggleButton
     {
         var b = (MaButton)d;
         var on = b.IsChecked == true;
-        return Pick(b.IsEnabled ? null : b.DisabledForeground, on ? b.CheckedForeground : null, b.IsMouseOver ? b.HoverForeground : null, baseValue as Brush) ?? baseValue;
+        return Pick(b.IsEnabled ? null : b.DisabledForeground, on ? b.CheckedForeground : null, (bool)b.GetValue(IsMouseOverProperty) ? b.HoverForeground : null, baseValue as Brush) ?? baseValue;
     }
 
     private static Brush? Pick(params Brush?[] choices) => choices.FirstOrDefault(c => c is not null);
