@@ -79,6 +79,7 @@
       the UI thread is blocked.
       Page building blocks: MaBodyScroll/MaPaneScroll scroll areas whose bar sits inside the right gutter
       (MaScrollArea.Gutter), MaList/MaRowList/MaTileList ItemsControl lists on MaStackPanel/MaTileGrid,
+      MaGridHeader/MaGridRow, the header and row styles of a ListView's GridView,
       MaListCard/MaRowCard/MaAccentCard/MaInsetCard cards, MaAccentBar/MaVeil/MaSidePane/MaStatusBar/
       MaDivider/MaCover borders, the MaStatValue text, MaTile.IsSelected for chosen tiles, MaAccentTile
       (a tile with a left bar in its own Accent) and MaPicker, a drop-down for choosing a person or login
