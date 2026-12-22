@@ -17,10 +17,11 @@ namespace MindAttic.Components.Wpf.Controls;
 /// </code>
 /// The list owns the gaps, so its items carry no margin of their own: use the margin-less card styles
 /// (<c>MaListCard</c>, <c>MaRowCard</c>, <c>MaAccentCard</c>) in its item template, not <c>MaCard</c>.
+/// These build every item; a long list is an <see cref="MaVirtualList"/>.
 /// </summary>
 public static class MaList
 {
-    /// <summary>The gap between two items (two rows of <c>MaRowList</c>, two columns of <c>MaTileList</c>).</summary>
+    /// <summary>The gap between two items (two rows of <c>MaRowList</c> or <see cref="MaVirtualList"/>, two columns of <c>MaTileList</c>).</summary>
     public static readonly DependencyProperty SpacingProperty = DependencyProperty.RegisterAttached(
         "Spacing", typeof(double), typeof(MaList), new FrameworkPropertyMetadata(0d));
 
@@ -32,6 +33,10 @@ public static class MaList
     /// flows the tiles at their own widths like a <see cref="WrapPanel"/>.</summary>
     public static readonly DependencyProperty MinItemWidthProperty = DependencyProperty.RegisterAttached(
         "MinItemWidth", typeof(double), typeof(MaList), new FrameworkPropertyMetadata(double.NaN));
+
+    /// <summary><see cref="MaVirtualList"/>'s widest row: its rows fill the width up to this, on the left (no limit by default).</summary>
+    public static readonly DependencyProperty MaxItemWidthProperty = DependencyProperty.RegisterAttached(
+        "MaxItemWidth", typeof(double), typeof(MaList), new FrameworkPropertyMetadata(double.PositiveInfinity));
 
     /// <summary><c>MaTileList</c>: every row as tall as the tallest tile.</summary>
     public static readonly DependencyProperty UniformRowsProperty = DependencyProperty.RegisterAttached(
@@ -47,6 +52,8 @@ public static class MaList
     public static void SetRowSpacing(DependencyObject o, double value) => o.SetValue(RowSpacingProperty, value);
     public static double GetMinItemWidth(DependencyObject o) => (double)o.GetValue(MinItemWidthProperty);
     public static void SetMinItemWidth(DependencyObject o, double value) => o.SetValue(MinItemWidthProperty, value);
+    public static double GetMaxItemWidth(DependencyObject o) => (double)o.GetValue(MaxItemWidthProperty);
+    public static void SetMaxItemWidth(DependencyObject o, double value) => o.SetValue(MaxItemWidthProperty, value);
     public static bool GetUniformRows(DependencyObject o) => (bool)o.GetValue(UniformRowsProperty);
     public static void SetUniformRows(DependencyObject o, bool value) => o.SetValue(UniformRowsProperty, value);
     public static bool GetBalanced(DependencyObject o) => (bool)o.GetValue(BalancedProperty);

@@ -1609,6 +1609,37 @@
         <Setter Property="ctl:MaList.Spacing" Value="8" />
     </Style>
 
+    <!-- Implicit: every Controls.MaVirtualList (M.COMP-T55). MaRowList for a long list: it scrolls itself in an
+         MaBodyScroll (ctl:MaScrollArea.Gutter) and builds only the rows near the viewport, recycling them. Rows are
+         ctl:MaList.Spacing apart (8) and at most ctl:MaList.MaxItemWidth wide. Needs a bounded height. -->
+    <Style TargetType="{x:Type ctl:MaVirtualList}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ctl:MaList.Spacing" Value="8" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <ctl:MaVirtualStackPanel HorizontalAlignment="Left"
+                                             Spacing="{Binding Path=(ctl:MaList.Spacing), RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
+                                             MaxWidth="{Binding Path=(ctl:MaList.MaxItemWidth), RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ctl:MaVirtualList}">
+                    <!-- Transparent, not null, so the wheel scrolls over the gutters and gaps too. -->
+                    <ScrollViewer Style="{StaticResource MaBodyScroll}" CanContentScroll="True" Background="Transparent"
+                                  ctl:MaScrollArea.Gutter="{TemplateBinding ctl:MaScrollArea.Gutter}">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- A wrap of tiles in an MaTileGrid, 10px apart both ways (ctl:MaList.Spacing / RowSpacing). With
          ctl:MaList.MinItemWidth the tiles sit in equal columns that fill the width (UniformRows, Balanced too);
          without, they flow at their own widths and wrap. Use MaListCard / MaAccentCard / MaAccentTile items. -->

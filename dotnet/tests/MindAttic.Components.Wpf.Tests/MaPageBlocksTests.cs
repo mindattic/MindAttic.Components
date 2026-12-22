@@ -83,6 +83,79 @@ public sealed class MaPageBlocksTests
     });
 
     [Test]
+    public void A_virtual_list_builds_only_the_rows_near_its_viewport() => Sta(h =>
+    {
+        var list = VirtualList(Enumerable.Range(0, 761));
+        h.Show(list);
+
+        var panel = VirtualPanel(list);
+        Assert.That(list.Focusable, Is.False);
+        Assert.That(panel.Children.Count, Is.InRange(5, 40));
+        Assert.That(panel.ScrollOwner.ScrollableHeight, Is.GreaterThan(20000));
+
+        panel.ScrollOwner.ScrollToEnd();
+        h.Pump();
+        Assert.That(list.ItemContainerGenerator.ContainerFromIndex(760), Is.Not.Null);
+        Assert.That(list.ItemContainerGenerator.ContainerFromIndex(0), Is.Null);
+        Assert.That(panel.Children.Count, Is.InRange(5, 40));
+        Assert.That(Top(list, 760) - Top(list, 759), Is.EqualTo(28d).Within(0.01));
+    });
+
+    [Test]
+    public void A_virtual_list_keeps_its_spacing_between_rows_when_the_first_row_changes() => Sta(h =>
+    {
+        var items = new System.Collections.ObjectModel.ObservableCollection<int> { 1, 2, 3 };
+        var list = VirtualList(items);
+        h.Show(list);
+        void Rows(double gap)
+        {
+            h.Pump();
+            var tops = Enumerable.Range(0, items.Count).Select(i => Row(list, i).TranslatePoint(default, list).Y);
+            Assert.That(tops, Is.EqualTo(Enumerable.Range(0, items.Count).Select(i => i * (20 + gap))));
+        }
+
+        Rows(8);
+        items.Insert(0, 0);
+        Rows(8);
+        items.RemoveAt(0);
+        Rows(8);
+        items.Move(0, 2);
+        Rows(8);
+        MaList.SetSpacing(list, 3);
+        Rows(3);
+        Assert.That(VirtualPanel(list).ScrollOwner.ExtentHeight, Is.EqualTo(66d)); // no gap after the last
+    });
+
+    [Test]
+    public void A_virtual_lists_rows_fill_its_width_up_to_the_max_item_width_on_the_left() => Sta(h =>
+    {
+        var list = VirtualList(Enumerable.Range(0, 3));
+        list.Width = 400;
+        MaScrollArea.SetGutter(list, new Thickness(10, 0, 10, 0));
+        h.Show(list);
+        Assert.That(Row(list, 0).ActualWidth, Is.EqualTo(380d));
+
+        MaList.SetMaxItemWidth(list, 250);
+        h.Pump();
+        Assert.That(Row(list, 0).ActualWidth, Is.EqualTo(250d));
+        Assert.That(Row(list, 0).TranslatePoint(default, list).X, Is.EqualTo(10d));
+    });
+
+    private static MaVirtualList VirtualList(System.Collections.IEnumerable items) => new()
+    {
+        Height = 200,
+        ItemsSource = items,
+        ItemTemplate = Template(typeof(Border), Border.HeightProperty, 20d),
+    };
+
+    private static MaVirtualStackPanel VirtualPanel(MaVirtualList list) =>
+        (MaVirtualStackPanel)VisualTreeHelper.GetParent(list.ItemContainerGenerator.ContainerFromIndex(0));
+
+    /// <summary>A built row's own element, inside the container that carries the gap.</summary>
+    private static FrameworkElement Row(MaVirtualList list, int index) =>
+        (FrameworkElement)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(index), 0);
+
+    [Test]
     public void A_tile_list_with_a_min_item_width_fills_the_row_with_equal_columns() => Sta(h =>
     {
         var list = new ItemsControl

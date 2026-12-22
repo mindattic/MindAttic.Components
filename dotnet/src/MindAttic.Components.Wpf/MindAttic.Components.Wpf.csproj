@@ -40,7 +40,8 @@
          Electron frameless window's do (M.COMP-T649). -->
     <!-- 52.0.0: MaToolButton, MaTextButton, MaButton and MaPrimaryButton are MaButton presets: they style ctl:MaButton, no
          longer a stock Button. MaToggleIcon, DropdownMenu.PinnedButton and MaMessageBox.Buttons are MaButtons; MaButton
-         gains Disabled* colours, FocusedStrokeThickness, HoverOpacity and BorderLayout (M.COMP-T256). -->
+         gains Disabled* colours, FocusedStrokeThickness, HoverOpacity and BorderLayout (M.COMP-T256). MaVirtualList, a self-scrolling,
+         virtualizing row list, and MaList.MaxItemWidth; first consumer is Orchestrator's queue (M.COMP-T55). -->
     <Version>52.0.0</Version>
     <Authors>MindAttic</Authors>
     <Company>MindAttic</Company>
@@ -79,6 +80,7 @@
       the UI thread is blocked.
       Page building blocks: MaBodyScroll/MaPaneScroll scroll areas whose bar sits inside the right gutter
       (MaScrollArea.Gutter), MaList/MaRowList/MaTileList ItemsControl lists on MaStackPanel/MaTileGrid,
+      MaVirtualList (a long list that scrolls itself and builds only the rows near the viewport),
       MaGridHeader/MaGridRow, the header and row styles of a ListView's GridView,
       MaListCard/MaRowCard/MaAccentCard/MaInsetCard cards, MaAccentBar/MaVeil/MaSidePane/MaStatusBar/
       MaDivider/MaCover borders, the MaStatValue text, MaTile.IsSelected for chosen tiles, MaAccentTile

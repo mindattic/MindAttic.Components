@@ -157,7 +157,8 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
   so that I stop keeping my own combo style.
 - **S6.1.2 Chip style** — M.COMP-T202 — MS-10. Tickets Desktop drops its last local styles.
 #### F6.2 Lists and grids — M.COMP-T250 — MS-10
-- **S6.2.1 Virtualizing list** — M.COMP-T55 — MS-10. Given a list of 761 rows, then only the visible rows are built.
+- **S6.2.1 Virtualizing list** — M.COMP-T55 — built (`MaVirtualList`). Given a list of 761 rows, then only the
+  rows near the viewport are built.
 - **S6.2.2 Drag-reorder rows** — M.COMP-T200 — MS-10.
 - **S6.2.3 GridView styles** — M.COMP-T201 — built (`MaGridHeader`, `MaGridRow`).
 #### F6.3 Menus — M.COMP-T251 — MS-10
