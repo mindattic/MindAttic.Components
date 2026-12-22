@@ -157,6 +157,7 @@ Merge the theme once, in `App.xaml`:
 | `MaBodyScroll`, `MaPaneScroll` (+ `Controls.MaScrollArea.Gutter`) | A page body's / side pane's `ScrollViewer`: vertical only, not a tab stop, content padded by the gutter (24,0,24,16 / 20,16,20,20); while the bar shows it sits inside the right gutter instead of pushing the content in |
 | `MaList`, `MaRowList`, `MaTileList` (+ `Controls.MaList.*`) | `ItemsControl` lists, not tab stops: plain vertical, vertical rows 8px apart, and a wrap of tiles 10px apart (equal columns with `MaList.MinItemWidth`, else a flow); `MaList.Spacing` / `RowSpacing` / `UniformRows` / `Balanced` tune them |
 | `Controls.MaVirtualList` | `MaRowList` for a long list: scrolls itself in an `MaBodyScroll` (`MaScrollArea.Gutter`) and builds only the rows near the viewport, recycling them; `MaList.Spacing` (8) and `MaList.MaxItemWidth` tune it. Give it a bounded height (a `*` row, not a `StackPanel` or another scroll view), or it builds every row |
+| `Controls.MaRowList.AllowReorder` / `Reordered` | On a `MaRowList` (or any vertical `ItemsControl`): rows reorder by drag or Alt+Up/Down. `MaRowList.MoveItem` makes the same move from code, e.g. a move-up button |
 | `Controls.MaStackPanel`, `Controls.MaTileGrid` | The lists' panels: a stack with a `Spacing`, and equal-column / flowing tiles (`MinItemWidth`, `Spacing`, `RowSpacing`, `UniformRows`, `Balanced`); `MaTileGrid` also works on its own (a row of stat tiles) |
 | `MaGridHeader`, `MaGridRow` | A `ListView` with a `GridView`: `MaGridHeader` (its `ColumnHeaderContainerStyle`) is a muted SemiBold column header whose right edge drags to resize, and `MaGridRow` (the list's `ItemContainerStyle`) a row with hover, selected and `MaFocus` keyboard outlines. For a spoken row name, base a style on `MaGridRow` that binds `AutomationProperties.Name` |
 | `MaListCard`, `MaRowCard`, `MaAccentCard`, `MaInsetCard` | `Border` cards for list items: `MaCard` without its margin (the list owns the gaps), a dense 10,8 row, a padding-less card led by an `MaAccentBar`, and a sunk `MaChrome` panel inside a card |
@@ -192,6 +193,15 @@ settings.Theme = MaTheme.Current.ToString();  // to save, e.g. from MaToggleIcon
 ```
 
 A theme toggle switches the nearest dictionary that carries the theme (`MaTheme.ScopeOf`): usually the Application's. Set `ctl:MaWindow.ThemedTitleBar="True"` instead of `DarkTitleBar` so the caption follows too.
+
+`ctl:MaRowList.AllowReorder="True"` lets the user reorder a vertical list (M.COMP-T200). Drag a row past the system threshold and a ghost follows the pointer, with an `MaPanelDropIndicator` line at the slot it would take; the list scrolls while the pointer is near the edge of its scroll area, and Esc cancels. A press on a control inside the row (a button, text box, slider) stays with that control, while a row that is itself one button both clicks and drags. Alt+Up / Alt+Down moves the row that has the focus and announces its new position; a row with nothing focusable in it becomes a tab stop. Name each row with `AutomationProperties.Name` on the root of its template.
+
+The list moves the item in its `Items` or in a writable `IList` source such as an `ObservableCollection`, then raises `Reordered` (`Item`, `OldIndex`, `NewIndex`). For a read-only or fixed-size source, or a sorted, filtered or grouped view, `IsApplied` is false and the host makes the move itself. For people who can't drag (WCAG 2.5.7), give rows move buttons that call `MaRowList.MoveItem(list, from, to)`.
+
+```xml
+<ItemsControl Style="{StaticResource MaRowList}" ItemsSource="{Binding Queue}"
+              ctl:MaRowList.AllowReorder="True" ctl:MaRowList.Reordered="OnQueueReordered" />
+```
 
 A dashboard page can be built from library pieces only (M.COMP-T52): a `MaBodyScroll` body, `MaRowList` / `MaTileList` lists of `MaListCard` / `MaRowCard` / `MaAccentCard` items, `MaAccentTile` tiles and `MaStatValue` stats. The lists own the gaps, so their items carry no margin; a list is never a tab stop (its items are). Set a scroll area's `ctl:MaScrollArea.Gutter`, not its `Padding`, which the style computes from it.
 
