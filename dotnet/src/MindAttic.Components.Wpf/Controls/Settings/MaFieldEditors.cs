@@ -171,7 +171,7 @@ public static class MaFieldEditors
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var box = TextEditor(context, StringValue);
         AutomationProperties.SetName(box, context.Label);
-        var browse = new Button { Content = "Browse…" };
+        var browse = new MaButton { Content = "Browse…" };
         browse.SetResourceReference(FrameworkElement.StyleProperty, "MaTextButton");
         AutomationProperties.SetName(browse, "Browse for " + context.Label);
         Grid.SetColumn(browse, 1);
@@ -268,7 +268,7 @@ internal sealed class EntryList : StackPanel
         _context = context;
         _columns = columns;
         Children.Add(_rows);
-        var add = new Button { Content = addText, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+        var add = new MaButton { Content = addText, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
         add.SetResourceReference(StyleProperty, "MaTextButton");
         AutomationProperties.SetName(add, $"{addText} to {context.Label}");
         add.Click += (_, _) =>
@@ -283,7 +283,7 @@ internal sealed class EntryList : StackPanel
 
     public Action? Changed { get; set; }
 
-    public Button AddButton { get; }
+    public MaButton AddButton { get; }
 
     public IEnumerable<string[]> Entries =>
         _rows.Children.OfType<Grid>().Select(g => g.Children.OfType<TextBox>().Select(b => b.Text).ToArray());
@@ -305,7 +305,7 @@ internal sealed class EntryList : StackPanel
             boxes[i] = box;
         }
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var remove = new Button { Content = "" };
+        var remove = new MaButton { Content = "" };
         remove.SetResourceReference(StyleProperty, "MaToolButton");
         AutomationProperties.SetName(remove, "Remove");
         remove.Click += (_, _) =>

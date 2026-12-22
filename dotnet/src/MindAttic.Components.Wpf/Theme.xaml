@@ -60,145 +60,85 @@
          dictionary (M.COMP-T53). MaToggleIcon (IsThemeToggle) and MaWindow.ThemedTitleBar follow it. -->
     <ctl:MaThemeMode x:Key="MaThemeMode">Dark</ctl:MaThemeMode>
 
-    <!-- A 34x34 icon-font button (Segoe Fluent Icons / Segoe MDL2 Assets) with a flat hover highlight
+    <!-- The command buttons are presets of ctl:MaButton, the one button: each only sets its properties, never a
+         template (M.COMP-T256). BorderLayout gives the outline its own space around the padding and keeps the fill
+         inside it, as a Border does, so a transparent outline can turn into a focus ring without moving anything. -->
+
+    <!-- A 34x30 icon-font button (Segoe Fluent Icons / Segoe MDL2 Assets) with a flat hover highlight
          and a dimmed disabled state. Used for toolbar-style icon buttons. -->
-    <Style x:Key="MaToolButton" TargetType="{x:Type Button}">
+    <Style x:Key="MaToolButton" TargetType="{x:Type ctl:MaButton}">
         <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource MaText}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="30" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="4"
-                            BorderBrush="Transparent" BorderThickness="1">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource MaHover}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource MaFocus}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.35" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BorderLayout" Value="True" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaHover}" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="DisabledOpacity" Value="0.35" />
     </Style>
 
-    <!-- A pill-shaped text button (dialog actions: Save / Cancel / Browse...). -->
-    <Style x:Key="MaTextButton" TargetType="{x:Type Button}">
+    <!-- A borderless text button (dialog actions: Save / Cancel / Browse...). -->
+    <Style x:Key="MaTextButton" TargetType="{x:Type ctl:MaButton}">
         <Setter Property="Foreground" Value="{DynamicResource MaText}" />
         <Setter Property="Background" Value="{DynamicResource MaHover}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Padding" Value="14,6" />
         <Setter Property="Margin" Value="6,0,0,0" />
-        <Setter Property="Cursor" Value="Hand" />
         <!-- Centred by default; set HorizontalContentAlignment="Left" for a fill-width text or link button (M.COMP-T36). -->
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}"
-                            BorderBrush="Transparent" BorderThickness="1">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Opacity" Value="0.85" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource MaFocus}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BorderLayout" Value="True" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="HoverOpacity" Value="0.85" />
+        <Setter Property="DisabledOpacity" Value="0.45" />
     </Style>
 
     <!-- A bordered dark button: the general-purpose command button (toolbars, command bars, a
          splash screen's retry). -->
-    <Style x:Key="MaButton" TargetType="{x:Type Button}">
+    <Style x:Key="MaButton" TargetType="{x:Type ctl:MaButton}">
         <Setter Property="Foreground" Value="{DynamicResource MaText}" />
         <Setter Property="Background" Value="{DynamicResource MaSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MaControlBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="16,7" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaHover}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaMuted}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaFocus}" />
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaChrome}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaChromeBorder}" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaDisabledText}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BorderLayout" Value="True" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaHover}" />
+        <Setter Property="HoverBorderBrush" Value="{DynamicResource MaMuted}" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="FocusedStrokeThickness" Value="2" />
+        <Setter Property="DisabledBackground" Value="{DynamicResource MaChrome}" />
+        <Setter Property="DisabledBorderBrush" Value="{DynamicResource MaChromeBorder}" />
+        <Setter Property="DisabledForeground" Value="{DynamicResource MaDisabledText}" />
+        <Setter Property="DisabledOpacity" Value="1" />
     </Style>
 
     <!-- The one emphasized action on a screen. Background and MaAccentHover can be re-keyed by an
          app that needs a brand colour (e.g. a LinkedIn-blue Apply). -->
-    <Style x:Key="MaPrimaryButton" TargetType="{x:Type Button}" BasedOn="{StaticResource MaButton}">
+    <Style x:Key="MaPrimaryButton" TargetType="{x:Type ctl:MaButton}" BasedOn="{StaticResource MaButton}">
         <Setter Property="Foreground" Value="{DynamicResource MaOnAccent}" />
         <Setter Property="Background" Value="{DynamicResource MaAccent}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MaAccentBorder}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaAccentHover}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaOnAccent}" />
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaAccentDisabled}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaAccentDisabled}" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaOnAccentDisabled}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaAccentHover}" />
+        <Setter Property="HoverBorderBrush" Value="{x:Null}" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaOnAccent}" />
+        <Setter Property="DisabledBackground" Value="{DynamicResource MaAccentDisabled}" />
+        <Setter Property="DisabledBorderBrush" Value="{DynamicResource MaAccentDisabled}" />
+        <Setter Property="DisabledForeground" Value="{DynamicResource MaOnAccentDisabled}" />
     </Style>
 
     <!-- A large launcher-style tile: content (usually a title plus a MaTileSubtitle) on a bordered
@@ -1059,7 +999,7 @@
                                             Padding="20,12">
                                         <ContentPresenter Content="{TemplateBinding Footer}" HorizontalAlignment="Right" />
                                     </Border>
-                                    <Button x:Name="PART_CloseButton" Grid.Row="0" Style="{StaticResource MaToolButton}" Content="&#xE711;"
+                                    <ctl:MaButton x:Name="PART_CloseButton" Grid.Row="0" Style="{StaticResource MaToolButton}" Content="&#xE711;"
                                             FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
                                             AutomationProperties.Name="Close" ToolTip="Close" />
                                 </Grid>
@@ -1364,7 +1304,7 @@
                         <DockPanel>
                             <Border x:Name="AccentStripe" DockPanel.Dock="Left" Width="4" Background="{TemplateBinding Accent}"
                                     CornerRadius="5,0,0,5" />
-                            <Button x:Name="PART_DismissButton" DockPanel.Dock="Right" Style="{StaticResource MaToolButton}"
+                            <ctl:MaButton x:Name="PART_DismissButton" DockPanel.Dock="Right" Style="{StaticResource MaToolButton}"
                                     Content="&#xE711;" FontSize="10" VerticalAlignment="Top" Margin="0,4,4,0" ToolTip="Dismiss"
                                     AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, StringFormat='Dismiss: {0}'}" />
                             <Button x:Name="PART_OpenButton" Cursor="Hand" FocusVisualStyle="{x:Null}"

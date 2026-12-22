@@ -81,7 +81,7 @@ public sealed class MaShapeBorder : Decorator
     /// <summary>Identifies the <see cref="Stroke"/> property.</summary>
     public static readonly DependencyProperty StrokeProperty = Register(nameof(Stroke), typeof(Brush), null, render: true);
     /// <summary>Identifies the <see cref="StrokeThickness"/> property.</summary>
-    public static readonly DependencyProperty StrokeThicknessProperty = Register(nameof(StrokeThickness), typeof(double), 1.0, render: true, outline: true);
+    public static readonly DependencyProperty StrokeThicknessProperty = Register(nameof(StrokeThickness), typeof(double), 1.0, render: true, outline: true, measure: true);
     /// <summary>Identifies the <see cref="CornerRadius"/> property.</summary>
     public static readonly DependencyProperty CornerRadiusProperty = Register(nameof(CornerRadius), typeof(double), 4.0, render: true, outline: true);
     /// <summary>Identifies the <see cref="Chamfer"/> property.</summary>
@@ -112,6 +112,16 @@ public sealed class MaShapeBorder : Decorator
     /// to the shape, chamfer, radius, slant and stroke, and is removed when turned off or the child is swapped.
     /// </summary>
     public bool ClipToShape { get => (bool)GetValue(ClipToShapeProperty); set => SetValue(ClipToShapeProperty, value); }
+
+    /// <summary>Identifies the <see cref="BorderLayout"/> property.</summary>
+    public static readonly DependencyProperty BorderLayoutProperty = Register(nameof(BorderLayout), typeof(bool), false, render: true, measure: true);
+
+    /// <summary>
+    /// Lays out and paints the stroke as a WPF <c>Border</c> does: the stroke takes space around the padding (so a thicker
+    /// one grows the frame), and a Rectangle, Rounded or Pill fill stays inside it instead of running under it. Off by
+    /// default: the stroke is drawn over the padding's edge and takes no space.
+    /// </summary>
+    public bool BorderLayout { get => (bool)GetValue(BorderLayoutProperty); set => SetValue(BorderLayoutProperty, value); }
 
     /// <summary>The frame's outline.</summary>
     public MaShape Shape { get => (MaShape)GetValue(ShapeProperty); set => SetValue(ShapeProperty, value); }
@@ -146,10 +156,36 @@ public sealed class MaShapeBorder : Decorator
     /// <summary>Space between the frame and the child.</summary>
     public Thickness Padding { get => (Thickness)GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
+    /// <summary>The space around the child: the padding, plus the stroke with <see cref="BorderLayout"/>.</summary>
+    private Thickness Inset()
+    {
+        var pad = Padding;
+        if (!BorderLayout)
+        {
+            return pad;
+        }
+
+        var t = BorderStroke();
+        return new Thickness(pad.Left + t, pad.Top + t, pad.Right + t, pad.Bottom + t);
+    }
+
+    /// <summary>The stroke's thickness, on whole device pixels under layout rounding (as a <c>Border</c> rounds its own).</summary>
+    private double BorderStroke()
+    {
+        var t = Math.Max(0, StrokeThickness);
+        if (!UseLayoutRounding)
+        {
+            return t;
+        }
+
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        return Math.Round(t * scale) / scale;
+    }
+
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size constraint)
     {
-        var pad = Padding;
+        var pad = Inset();
         Child?.Measure(new Size(
             Math.Max(0, constraint.Width - pad.Left - pad.Right),
             Math.Max(0, constraint.Height - pad.Top - pad.Bottom)));
@@ -160,7 +196,7 @@ public sealed class MaShapeBorder : Decorator
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size arrangeSize)
     {
-        var pad = Padding;
+        var pad = Inset();
         Child?.Arrange(new Rect(
             pad.Left,
             pad.Top,
@@ -240,6 +276,9 @@ public sealed class MaShapeBorder : Decorator
         var pen = Stroke is null || t <= 0 ? null : new Pen(Stroke, t);
         switch (Shape)
         {
+            case MaShape.Rectangle or MaShape.Rounded or MaShape.Pill when BorderLayout:
+                DrawAsBorder(drawingContext, w, h);
+                break;
             case MaShape.Rectangle when pen is null:
                 drawingContext.DrawRectangle(Fill, null, new Rect(0, 0, w, h));
                 break;
@@ -258,6 +297,28 @@ public sealed class MaShapeBorder : Decorator
         }
 
         DrawAccent(drawingContext, w, h);
+    }
+
+    /// <summary>Paints exactly what a <c>Border</c> with a uniform thickness and radius does: the stroke, then the fill inside it.</summary>
+    private void DrawAsBorder(DrawingContext dc, double w, double h)
+    {
+        var t = BorderStroke();
+        var r = Shape switch
+        {
+            MaShape.Rounded => CornerRadius,
+            MaShape.Pill => h / 2,
+            _ => 0,
+        };
+        if (Stroke is not null && t > 0)
+        {
+            dc.DrawRoundedRectangle(null, new Pen(Stroke, t), new Rect(t / 2, t / 2, Math.Max(0, w - t), Math.Max(0, h - t)), r, r);
+        }
+
+        if (Fill is not null && w > 2 * t && h > 2 * t)
+        {
+            var inner = Math.Max(0, r - t / 2);
+            dc.DrawRoundedRectangle(Fill, null, new Rect(t, t, w - 2 * t, h - 2 * t), inner, inner);
+        }
     }
 
     /// <summary>
@@ -372,10 +433,11 @@ public sealed class MaShapeBorder : Decorator
         }
     }
 
-    /// <summary><paramref name="outline"/>: the property changes the outline, so a ClipToShape clip is rebuilt (re-arranged) too.</summary>
-    private static DependencyProperty Register(string name, Type type, object? fallback, bool render, bool outline = false) =>
+    /// <summary><paramref name="outline"/>: the property changes the outline, so a ClipToShape clip is rebuilt (re-arranged) too; <paramref name="measure"/>: it can also change the frame's size.</summary>
+    private static DependencyProperty Register(string name, Type type, object? fallback, bool render, bool outline = false, bool measure = false) =>
         DependencyProperty.Register(name, type, typeof(MaShapeBorder), new FrameworkPropertyMetadata(
             fallback,
             (render ? FrameworkPropertyMetadataOptions.AffectsRender : FrameworkPropertyMetadataOptions.AffectsMeasure)
+            | (measure ? FrameworkPropertyMetadataOptions.AffectsMeasure : FrameworkPropertyMetadataOptions.None)
             | (outline ? FrameworkPropertyMetadataOptions.AffectsArrange : FrameworkPropertyMetadataOptions.None)));
 }

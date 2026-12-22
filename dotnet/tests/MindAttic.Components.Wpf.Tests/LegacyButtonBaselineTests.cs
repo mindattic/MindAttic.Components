@@ -18,7 +18,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaButton_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "Retry", Style = (Style)h.Window.FindResource("MaButton"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -34,7 +34,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaPrimaryButton_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "Apply", Style = (Style)h.Window.FindResource("MaPrimaryButton"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -146,7 +146,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaToolButton_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "", Style = (Style)h.Window.FindResource("MaToolButton"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -162,7 +162,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaTextButton_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var button = h.Show(new Button
+        var button = h.Show(new MaButton
         {
             Content = "Save", Style = (Style)h.Window.FindResource("MaTextButton"), HorizontalAlignment = HorizontalAlignment.Left,
         });

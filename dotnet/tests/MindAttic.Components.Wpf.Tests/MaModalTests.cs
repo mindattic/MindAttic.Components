@@ -37,7 +37,7 @@ public sealed class MaModalTests
         h.Pump();
         var backdrop = (Border)h.Modal.Template.FindName(MaModal.PartBackdrop, h.Modal);
         var card = (Border)h.Modal.Template.FindName(MaModal.PartCard, h.Modal);
-        var close = (Button)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
+        var close = (MaButton)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
         var title = (TextBlock)h.Modal.Template.FindName("TitleText", h.Modal);
         var footer = (Border)h.Modal.Template.FindName("FooterArea", h.Modal);
 
@@ -82,7 +82,7 @@ public sealed class MaModalTests
         Assert.That(h.Modal.IsKeyboardFocusWithin, Is.True);
 
         // ...and Tab cycles: past the last stop (the close button) it wraps to the first.
-        var close = (Button)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
+        var close = (MaButton)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
         close.Focus();
         close.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
         Assert.That(Keyboard.FocusedElement, Is.SameAs(h.Inside));
@@ -117,7 +117,7 @@ public sealed class MaModalTests
     {
         h.Modal.IsOpen = true;
         h.Pump();
-        var close = (Button)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
+        var close = (MaButton)h.Modal.Template.FindName(MaModal.PartCloseButton, h.Modal);
         close.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, close));
         Assert.That(h.Modal.IsOpen, Is.False);
     });

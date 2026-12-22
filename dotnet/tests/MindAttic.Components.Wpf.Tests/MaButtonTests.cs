@@ -77,6 +77,39 @@ public sealed class MaButtonTests
     });
 
     [Test]
+    public void The_command_button_styles_are_presets_without_a_template([Values("MaToolButton", "MaTextButton", "MaButton", "MaPrimaryButton")] string key) => StaHost.Run(h =>
+    {
+        for (var style = (Style)h.Window.FindResource(key); style is not null; style = style.BasedOn)
+        {
+            Assert.That(style.TargetType, Is.EqualTo(typeof(MaButton)));
+            Assert.That(style.Setters.OfType<Setter>().Select(s => s.Property), Has.No.Member(System.Windows.Controls.Control.TemplateProperty));
+        }
+    });
+
+    [Test]
+    public void BorderLayout_gives_the_stroke_its_own_space() => StaHost.Run(h =>
+    {
+        var over = h.Show(new MaButton { HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10), StrokeThickness = 3 });
+        var laidOut = h.Show(new MaButton { HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10), StrokeThickness = 3, BorderLayout = true });
+        Assert.That(laidOut.ActualWidth, Is.EqualTo(over.ActualWidth + 6).Within(1e-6));
+        Assert.That(laidOut.ActualHeight, Is.EqualTo(over.ActualHeight + 6).Within(1e-6));
+    });
+
+    [Test]
+    public void Disabled_brushes_win_while_disabled() => StaHost.Run(h =>
+    {
+        var b = h.Show(new MaButton
+        {
+            Background = Brushes.Red, BorderBrush = Brushes.Red, Foreground = Brushes.Red,
+            DisabledBackground = Brushes.Gray, DisabledBorderBrush = Brushes.Gray, DisabledForeground = Brushes.Gray,
+        });
+        b.IsEnabled = false;
+        Assert.That(new[] { b.EffectiveBackground, b.EffectiveBorderBrush, b.Foreground }, Is.All.EqualTo(Brushes.Gray));
+        b.IsEnabled = true;
+        Assert.That(new[] { b.EffectiveBackground, b.EffectiveBorderBrush, b.Foreground }, Is.All.EqualTo(Brushes.Red));
+    });
+
+    [Test]
     public void Disabled_fades_to_DisabledOpacity_and_back() => StaHost.Run(h =>
     {
         var b = h.Show(Make());

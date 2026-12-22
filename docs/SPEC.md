@@ -143,7 +143,7 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
   legacy button style in every state, light and dark, plus a comparison helper, so that I can prove each conversion
   is pixel-perfect.
 #### F5.2 Button presets — M.COMP-T248 — MS-10
-- **S5.2.1 Command button presets** — M.COMP-T256 — MS-10. `MaToolButton`, `MaTextButton`, the `MaButton` style and
+- **S5.2.1 Command button presets** — M.COMP-T256 — built. `MaToolButton`, `MaTextButton`, the `MaButton` style and
   `MaPrimaryButton` set `MaButton` properties and have no template of their own. Acceptance: each render matches its
   baseline.
 - **S5.2.2 Tile and stat presets** — M.COMP-T257 — MS-10.

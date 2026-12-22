@@ -27,7 +27,7 @@ public sealed class MaToastTests
         var card = (Border)toast.Template.FindName("Card", toast);
         var stripe = (Border)toast.Template.FindName("AccentStripe", toast);
         var open = (Button)toast.Template.FindName(MaToast.PartOpenButton, toast);
-        var dismiss = (Button)toast.Template.FindName(MaToast.PartDismissButton, toast);
+        var dismiss = (MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast);
 
         Assert.That(card.Background, Is.EqualTo(h.Window.FindResource("MaSurface")));
         Assert.That(card.BorderBrush, Is.SameAs(red));
@@ -80,7 +80,7 @@ public sealed class MaToastTests
         Assert.That(opened, Is.EqualTo("repo"));
         Assert.That(clicks, Is.EqualTo(1));
 
-        ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
+        ClickButton((MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast));
         Assert.That(dismissed, Is.EqualTo("gone"));
         Assert.That(toast.Visibility, Is.EqualTo(Visibility.Visible)); // the command owns removal
     });
@@ -91,7 +91,7 @@ public sealed class MaToastTests
         var toast = new MaToast { Title = "Saved" };
         h.Root.Children.Add(toast);
         h.Pump();
-        ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
+        ClickButton((MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast));
         Assert.That(toast.Visibility, Is.EqualTo(Visibility.Collapsed));
     });
 
@@ -102,7 +102,7 @@ public sealed class MaToastTests
         h.Root.Children.Add(toast);
         h.Pump();
         var open = (Button)toast.Template.FindName(MaToast.PartOpenButton, toast);
-        var dismiss = (Button)toast.Template.FindName(MaToast.PartDismissButton, toast);
+        var dismiss = (MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast);
         Assert.That(AutomationProperties.GetName(open), Is.EqualTo("All quiet"));
         Assert.That(AutomationProperties.GetHelpText(open), Is.EqualTo("Nothing is working in any CLI."));
         Assert.That(AutomationProperties.GetName(dismiss), Is.EqualTo("Dismiss: All quiet"));
@@ -144,7 +144,7 @@ public sealed class MaToastTests
         var toast = FindAll<MaToast>(host).Single();
         ClickButton((Button)toast.Template.FindName(MaToast.PartOpenButton, toast));
         Assert.That(opened, Is.SameAs(note));
-        ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
+        ClickButton((MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast));
         Assert.That(dismissed, Is.SameAs(note));
         h.Pump();
         Assert.That(FindAll<MaToast>(host), Is.Empty);
@@ -156,7 +156,7 @@ public sealed class MaToastTests
         var items = new ObservableCollection<Note> { new("A", "", null), new("B", "", null) };
         var host = h.AddHost(items);
         var first = FindAll<MaToast>(host).First();
-        ClickButton((Button)first.Template.FindName(MaToast.PartDismissButton, first));
+        ClickButton((MaButton)first.Template.FindName(MaToast.PartDismissButton, first));
         h.Pump();
         Assert.That(items.Select(n => n.Title), Is.EqualTo(["B"]));
         Assert.That(FindAll<MaToast>(host), Has.Exactly(1).Items);
@@ -201,7 +201,7 @@ public sealed class MaToastTests
         host.Items.Add(toast);
         h.Pump();
         Assert.That(host.LastAnnouncement, Is.EqualTo("Direct. item"));
-        ClickButton((Button)toast.Template.FindName(MaToast.PartDismissButton, toast));
+        ClickButton((MaButton)toast.Template.FindName(MaToast.PartDismissButton, toast));
         Assert.That(host.Items, Is.Empty);
     });
 

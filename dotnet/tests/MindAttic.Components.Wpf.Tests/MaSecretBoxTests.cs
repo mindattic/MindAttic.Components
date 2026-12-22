@@ -60,7 +60,7 @@ public sealed class MaSecretBoxTests
     public void Reveal_takes_a_click_and_a_second_click_masks_it_and_empties_the_plain_buffer() => StaHost.Run(h =>
     {
         var (box, _) = Make(h);
-        var reveal = Part<Button>(box, MaSecretBox.PartReveal);
+        var reveal = Part<MaButton>(box, MaSecretBox.PartReveal);
         var revealed = Part<TextBox>(box, MaSecretBox.PartRevealed);
         var masked = Part<PasswordBox>(box, MaSecretBox.PartMasked);
 
@@ -86,7 +86,7 @@ public sealed class MaSecretBoxTests
         // sometimes hid the reveal before the first assert ran: M.COMP-T180), short enough to keep the test quick.
         box.RevealTimeout = TimeSpan.FromSeconds(1);
 
-        h.Click(Part<Button>(box, MaSecretBox.PartReveal));
+        h.Click(Part<MaButton>(box, MaSecretBox.PartReveal));
         Assert.That(box.IsRevealed, Is.True);
         Assert.That(h.PumpUntil(() => !box.IsRevealed, TimeSpan.FromSeconds(10)), Is.True);
         Assert.That(Part<TextBox>(box, MaSecretBox.PartRevealed).Text, Is.EqualTo(""));
@@ -215,7 +215,7 @@ public sealed class MaSecretBoxTests
         Assert.That(box.ClipboardTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
         box.ClipboardTimeout = TimeSpan.FromMilliseconds(80);
 
-        h.Click(Part<Button>(box, MaSecretBox.PartCopy));
+        h.Click(Part<MaButton>(box, MaSecretBox.PartCopy));
         Assert.That(clipboard.Text, Is.EqualTo(Canary));
         Assert.That(h.PumpUntil(() => clipboard.Text is null), Is.True);
         Assert.That(clipboard.Clears, Is.EqualTo(1));
@@ -239,7 +239,7 @@ public sealed class MaSecretBoxTests
     {
         var (box, clipboard) = Make(h, null);
         Assert.That(box.HasValue, Is.False);
-        Assert.That(Part<Button>(box, MaSecretBox.PartCopy).IsEnabled, Is.False);
+        Assert.That(Part<MaButton>(box, MaSecretBox.PartCopy).IsEnabled, Is.False);
         Assert.That(box.CopyToClipboard(), Is.False);
         Assert.That(clipboard.Text, Is.Null);
         Assert.That(Part<TextBlock>(box, MaSecretBox.PartPlaceholder).Visibility, Is.EqualTo(Visibility.Visible));

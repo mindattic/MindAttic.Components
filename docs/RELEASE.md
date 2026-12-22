@@ -63,8 +63,7 @@ The complete product, including what comes after this milestone (MS-111 web pack
 - nuget.org metadata and `dotnet/tools/push-wpf-nugetorg.ps1` are in place (M.COMP-T173).
 - `MaCheck` themed CheckBox (094d538), full-width `MaSeparator` (a40cfd8), `MaPicker`, `MaTree`, `MaPanel` /
   `MaPanelGroup` with drag reorder, `MaSlider`, `MaTabControl` sidebar mode are shipped.
-- Still open: legacy button styles carry their own templates (`MaToolButton`, `MaTextButton`, `MaButton` style,
-  `MaPrimaryButton`, `MaPillChoice`, `MaPillToggle`, `MaPinToggle`); Wpf.Tests is xUnit; there is no CI workflow
+- Still open: legacy button styles carry their own templates (`MaPillChoice`, `MaPillToggle`, `MaPinToggle`); Wpf.Tests is xUnit; there is no CI workflow
   that runs tests.
 
 ## 7. Decision record

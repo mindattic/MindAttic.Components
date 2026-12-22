@@ -23,7 +23,7 @@ internal sealed class CollectionEditor : StackPanel
         _itemName = ManifestJson.Str(context.Field, "itemName") is { Length: > 0 } n ? n : "item";
         Children.Add(_items);
 
-        var add = new Button { Content = "Add " + _itemName, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+        var add = new MaButton { Content = "Add " + _itemName, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
         add.SetResourceReference(StyleProperty, "MaTextButton");
         AutomationProperties.SetName(add, $"Add {_itemName} to {context.Label}");
         add.Click += (_, _) => Add();
@@ -33,7 +33,7 @@ internal sealed class CollectionEditor : StackPanel
         Rebuild();
     }
 
-    public Button AddButton { get; }
+    public MaButton AddButton { get; }
 
     public string FieldName => _context.FieldName;
 
@@ -136,13 +136,13 @@ internal sealed class CollectionEditor : StackPanel
             _title.SetResourceReference(TextBlock.ForegroundProperty, "MaText");
             header.Children.Add(_title);
 
-            EditButton = new Button { Content = "Edit" };
+            EditButton = new MaButton { Content = "Edit" };
             EditButton.SetResourceReference(StyleProperty, "MaTextButton");
             EditButton.Click += (_, _) => { if (IsOpen) Close(); else Open(); };
             Grid.SetColumn(EditButton, 1);
             header.Children.Add(EditButton);
 
-            RemoveButton = new Button { Content = "Remove" };
+            RemoveButton = new MaButton { Content = "Remove" };
             RemoveButton.SetResourceReference(StyleProperty, "MaTextButton");
             RemoveButton.Click += (_, _) => _owner.Remove(_index);
             Grid.SetColumn(RemoveButton, 2);
@@ -153,8 +153,8 @@ internal sealed class CollectionEditor : StackPanel
             RefreshTitle();
         }
 
-        public Button EditButton { get; }
-        public Button RemoveButton { get; }
+        public MaButton EditButton { get; }
+        public MaButton RemoveButton { get; }
         public string Title => _title.Text;
         public bool IsOpen => _body is { Visibility: Visibility.Visible };
 

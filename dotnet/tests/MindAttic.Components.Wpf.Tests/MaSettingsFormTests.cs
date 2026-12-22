@@ -258,12 +258,12 @@ public sealed class MaSettingsFormTests
         var folder = c.Editor<Grid>("dataFolder");
         var box = folder.Children.OfType<TextBox>().Single();
         Assert.That(box.Text, Is.EqualTo(@"C:\Data"));
-        c.H.Click(folder.Children.OfType<Button>().Single());
+        c.H.Click(folder.Children.OfType<MaButton>().Single());
         Assert.That(requests[0], Is.EqualTo(new MaPathRequest(P + ":dataFolder", true, null, @"C:\Data")));
         Assert.That(c.Doc["dataFolder"]!.GetValue<string>(), Is.EqualTo(@"D:\Data"));
 
         var exe = c.Editor<Grid>("exe");
-        c.H.Click(exe.Children.OfType<Button>().Single());
+        c.H.Click(exe.Children.OfType<MaButton>().Single());
         Assert.That(requests[1], Is.EqualTo(new MaPathRequest(P + ":exe", false, "Executables|*.exe", "")));
         Assert.That(c.Json("exe"), Is.EqualTo("<missing>"));
         exe.Children.OfType<TextBox>().Single().Text = @"C:\tools\x.exe";
@@ -277,14 +277,14 @@ public sealed class MaSettingsFormTests
         TextBox[] Boxes() => StaHost.Descendants<TextBox>(list).ToArray();
         Assert.That(Boxes().Select(b => b.Text), Is.EqualTo(["SPY"]));
 
-        c.H.Click(StaHost.Descendants<Button>(list).Single(b => (string)b.Content == "Add item"));
+        c.H.Click(StaHost.Descendants<MaButton>(list).Single(b => (string)b.Content == "Add item"));
         Boxes()[1].Text = "QQQ";
         Assert.That(c.Json("symbols"), Is.EqualTo("""["SPY","QQQ"]"""));
 
         Boxes()[0].Text = "IWM";
         Assert.That(c.Json("symbols"), Is.EqualTo("""["IWM","QQQ"]"""));
 
-        c.H.Click(StaHost.Descendants<Button>(list).First(b => AutomationProperties.GetName(b) == "Remove"));
+        c.H.Click(StaHost.Descendants<MaButton>(list).First(b => AutomationProperties.GetName(b) == "Remove"));
         Assert.That(c.Json("symbols"), Is.EqualTo("""["QQQ"]"""));
         foreach (var n in c.Changed) Assert.That(n, Is.EqualTo(P + ":symbols"));
     });
@@ -296,7 +296,7 @@ public sealed class MaSettingsFormTests
         TextBox[] Boxes() => StaHost.Descendants<TextBox>(editor).ToArray();
         Assert.That(Boxes().Select(b => b.Text), Is.EqualTo(["es", "ES=F"]));
 
-        c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add entry"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).Single(b => (string)b.Content == "Add entry"));
         Assert.That(c.Form.Validate().Single().Message, Is.EqualTo("Every entry needs a key"));
         Boxes()[2].Text = "nq";
         Boxes()[3].Text = "NQ=F";
@@ -309,7 +309,7 @@ public sealed class MaSettingsFormTests
         Assert.That(c.Row("aliases").Error, Is.Null);
         Assert.That(c.Json("aliases"), Is.EqualTo("""{"es":"ES=F","ym":"NQ=F"}"""));
 
-        c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Remove"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).First(b => AutomationProperties.GetName(b) == "Remove"));
         Assert.That(c.Json("aliases"), Is.EqualTo("""{"ym":"NQ=F"}"""));
     });
 
@@ -346,7 +346,7 @@ public sealed class MaSettingsFormTests
         Assert.That(titles, Is.EqualTo(["Alpha", "Profile 2"]));
         Assert.That(c.Form.FindRow(P + ":profiles:0:name"), Is.Null);
 
-        c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Edit Alpha"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).First(b => AutomationProperties.GetName(b) == "Edit Alpha"));
         var name = c.Form.FindRow(P + ":profiles:0:name")!;
         Assert.That(((TextBox)name.Editor).Text, Is.EqualTo("Alpha"));
         ((TextBox)name.Editor).Text = "Beta";
@@ -354,7 +354,7 @@ public sealed class MaSettingsFormTests
         Assert.That(c.Changed, Is.EqualTo([P + ":profiles:0:name"]));
         Assert.That(StaHost.Descendants<TextBlock>(editor).Any(t => t.Text == "Beta"), Is.True);
 
-        c.H.Click(StaHost.Descendants<Button>(editor).First(b => AutomationProperties.GetName(b) == "Edit Profile 2"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).First(b => AutomationProperties.GetName(b) == "Edit Profile 2"));
         var enabled = c.Form.FindRow(P + ":profiles:1:enabled")!;
         Assert.That(((CheckBox)enabled.Editor).IsChecked, Is.True); // missing in the item: the field default
         ((CheckBox)enabled.Editor).IsChecked = false;
@@ -365,14 +365,14 @@ public sealed class MaSettingsFormTests
     public void Collection_add_appends_a_copy_of_itemDefault_and_opens_it() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
-        c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add profile"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).Single(b => (string)b.Content == "Add profile"));
         Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"New profile","enabled":true}]"""));
         Assert.That(c.Changed, Is.EqualTo([P + ":profiles"]));
         var name = c.Form.FindRow(P + ":profiles:0:name")!;
         Assert.That(name.IsVisible, Is.True);
 
         ((TextBox)name.Editor).Text = "Swing";
-        c.H.Click(StaHost.Descendants<Button>(editor).Single(b => (string)b.Content == "Add profile"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).Single(b => (string)b.Content == "Add profile"));
         Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"Swing","enabled":true},{"name":"New profile","enabled":true}]"""));
     });
 
@@ -380,11 +380,11 @@ public sealed class MaSettingsFormTests
     public void Collection_remove_drops_the_item_and_renumbers_the_rest() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
-        c.H.Click(StaHost.Descendants<Button>(editor).Single(b => AutomationProperties.GetName(b) == "Remove A"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).Single(b => AutomationProperties.GetName(b) == "Remove A"));
         Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"B"},{"name":"C"}]"""));
         Assert.That(c.Changed, Is.EqualTo([P + ":profiles"]));
 
-        c.H.Click(StaHost.Descendants<Button>(editor).Single(b => AutomationProperties.GetName(b) == "Edit C"));
+        c.H.Click(StaHost.Descendants<MaButton>(editor).Single(b => AutomationProperties.GetName(b) == "Edit C"));
         ((TextBox)c.Form.FindRow(P + ":profiles:1:name")!.Editor).Text = "C2";
         Assert.That(c.Json("profiles"), Is.EqualTo("""[{"name":"B"},{"name":"C2"}]"""));
     }, """{ "profiles": [ { "name": "A" }, { "name": "B" }, { "name": "C" } ] }""");
@@ -528,7 +528,7 @@ public sealed class MaSettingsFormTests
     public void ScrollTo_reopens_a_closed_item_whose_rows_were_built() => Run(c =>
     {
         var editor = c.Row("profiles").Editor;
-        var edit = StaHost.Descendants<Button>(editor).Single(b => AutomationProperties.GetName(b) == "Edit A");
+        var edit = StaHost.Descendants<MaButton>(editor).Single(b => AutomationProperties.GetName(b) == "Edit A");
         c.H.Click(edit);
         c.H.Click(edit);
         var row = c.Form.FindRow(P + ":profiles:0:name")!;

@@ -29,7 +29,7 @@ namespace MindAttic.Components.Wpf.Controls;
 public class MaMessageBox : Window
 {
     private readonly MessageBoxResult _escapeResult;
-    private readonly List<Button> _buttons = [];
+    private readonly List<MaButton> _buttons = [];
 
     /// <summary>Builds the box without showing it; <see cref="Show(string, string, MessageBoxButton,
     /// MessageBoxImage, MessageBoxResult)"/> is the usual entry point.</summary>
@@ -74,7 +74,7 @@ public class MaMessageBox : Window
         foreach (var result in results)
         {
             var isDefault = result == DefaultResult;
-            var button = new Button
+            var button = new MaButton
             {
                 Content = Label(result),
                 Tag = result,
@@ -83,7 +83,6 @@ public class MaMessageBox : Window
                 Margin = new Thickness(_buttons.Count == 0 ? 0 : 8, 0, 0, 0),
             };
             button.SetResourceReference(StyleProperty, isDefault ? "MaPrimaryButton" : "MaButton");
-            button.FocusVisualStyle = null; // the MaButton styles draw their own focus border
             AutomationProperties.SetName(button, result.ToString());
             button.Click += (_, _) => Choose(result);
             _buttons.Add(button);
@@ -149,7 +148,7 @@ public class MaMessageBox : Window
     public MessageBoxResult Result { get; private set; }
 
     /// <summary>The buttons, in order (each one's <c>Tag</c> is its <see cref="MessageBoxResult"/>).</summary>
-    public IReadOnlyList<Button> Buttons => _buttons;
+    public IReadOnlyList<MaButton> Buttons => _buttons;
 
     /// <summary>The icon element, or null when <see cref="Image"/> is <see cref="MessageBoxImage.None"/>.</summary>
     public FrameworkElement? IconElement { get; }

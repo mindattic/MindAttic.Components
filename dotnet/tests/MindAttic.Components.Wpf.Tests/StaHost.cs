@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -51,7 +52,7 @@ internal sealed class StaHost
     }
 
     /// <summary>Clicks a button the way a user or screen reader does, through its automation Invoke pattern.</summary>
-    public void Click(Button button)
+    public void Click(ButtonBase button)
     {
         var peer = (IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(button).GetPattern(PatternInterface.Invoke);
         peer.Invoke();

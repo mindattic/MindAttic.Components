@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MindAttic.Components.Wpf.Controls;
 using NUnit.Framework;
 
 namespace MindAttic.Components.Wpf.Tests;
@@ -47,9 +48,9 @@ public sealed class MaTextButtonTests
 
     // ---- harness ----
 
-    private static (Window, Button) Show(Action<Button>? configure)
+    private static (Window, MaButton) Show(Action<MaButton>? configure)
     {
-        var button = new Button { Content = "short", HorizontalAlignment = HorizontalAlignment.Stretch, Width = 400 };
+        var button = new MaButton { Content = "short", HorizontalAlignment = HorizontalAlignment.Stretch, Width = 400 };
         var window = OffScreenWindow.Create(600, 200, new Grid { Children = { button } });
         button.Style = (Style)window.FindResource("MaTextButton");
         configure?.Invoke(button);
@@ -58,13 +59,13 @@ public sealed class MaTextButtonTests
         return (window, button);
     }
 
-    private static ContentPresenter Presenter(Button button)
+    private static ContentPresenter Presenter(MaButton button)
     {
         button.ApplyTemplate();
         return Find<ContentPresenter>(button) ?? throw new InvalidOperationException("no ContentPresenter");
     }
 
-    private static double LeftOffset(Button button, ContentPresenter presenter) =>
+    private static double LeftOffset(MaButton button, ContentPresenter presenter) =>
         presenter.TransformToAncestor(button).Transform(new Point(0, 0)).X;
 
     private static T? Find<T>(DependencyObject root) where T : DependencyObject

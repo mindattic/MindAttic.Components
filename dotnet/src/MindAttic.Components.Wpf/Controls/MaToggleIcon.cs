@@ -24,12 +24,13 @@ namespace MindAttic.Components.Wpf.Controls;
 /// Theme.xaml: an <c>MaToolButton</c>.
 /// </para>
 /// </summary>
-public class MaToggleIcon : Button
+public class MaToggleIcon : MaButton
 {
     /// <summary>Segoe Fluent Icons / MDL2 glyphs: the sun (shown in dark mode) and the moon (shown in light mode).</summary>
     public const string SunGlyph = "", MoonGlyph = "";
 
-    public static readonly DependencyProperty IsCheckedProperty = DependencyProperty.Register(
+    // Its own two-way bool, not ToggleButton's: the icon says the state, so the frame never looks checked.
+    public static new readonly DependencyProperty IsCheckedProperty = DependencyProperty.Register(
         nameof(IsChecked), typeof(bool), typeof(MaToggleIcon),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnShownChanged));
 
@@ -73,7 +74,8 @@ public class MaToggleIcon : Button
     public static readonly RoutedEvent ThemeChangedEvent = EventManager.RegisterRoutedEvent(
         nameof(ThemeChanged), RoutingStrategy.Bubble, typeof(EventHandler<MaThemeChangedEventArgs>), typeof(MaToggleIcon));
 
-    public bool IsChecked { get => (bool)GetValue(IsCheckedProperty); set => SetValue(IsCheckedProperty, value); }
+    /// <summary>Which of the two states it is in.</summary>
+    public new bool IsChecked { get => (bool)GetValue(IsCheckedProperty); set => SetValue(IsCheckedProperty, value); }
 
     /// <summary>The icon while unchecked.</summary>
     public string OffGlyph { get => (string)GetValue(OffGlyphProperty); set => SetValue(OffGlyphProperty, value); }
@@ -173,7 +175,7 @@ public class MaToggleIcon : Button
 
     /// <summary>A button named for what a click does ("Switch to dark theme"), not its glyph; <c>AutomationProperties.Name</c>
     /// wins. A theme switch's help text names the theme in force.</summary>
-    private sealed class MaToggleIconAutomationPeer(MaToggleIcon owner) : ButtonAutomationPeer(owner)
+    private sealed class MaToggleIconAutomationPeer(MaToggleIcon owner) : MaButtonAutomationPeer(owner)
     {
         protected override string GetClassNameCore() => nameof(MaToggleIcon);
 

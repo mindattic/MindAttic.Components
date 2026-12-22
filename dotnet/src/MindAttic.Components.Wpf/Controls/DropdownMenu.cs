@@ -50,7 +50,7 @@ public sealed class DropdownMenu
         foreach (var action in _actions())
         {
             if (!_isPinned(action.Id)) continue;
-            var button = new Button
+            var button = new MaButton
             {
                 Style = (Style)_trigger.FindResource("MaToolButton"),
                 Content = action.Icon,
@@ -66,8 +66,8 @@ public sealed class DropdownMenu
     /// <summary>The pinned button for <paramref name="actionId"/>, if it's currently pinned and
     /// rendered — for callers that need to keep one button's live state in sync (an icon or color
     /// that changes while the dropdown is closed, e.g. a record button while recording).</summary>
-    public Button? PinnedButton(string actionId) =>
-        _pinnedHost?.Children.OfType<Button>().FirstOrDefault(b => Equals(b.Tag, actionId));
+    public MaButton? PinnedButton(string actionId) =>
+        _pinnedHost?.Children.OfType<MaButton>().FirstOrDefault(b => Equals(b.Tag, actionId));
 
     private void Open()
     {

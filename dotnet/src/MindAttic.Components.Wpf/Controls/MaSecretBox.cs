@@ -54,8 +54,8 @@ public class MaSecretBox : FrameworkElement
     private readonly PasswordBox _masked = new() { Name = PartMasked };
     private readonly RevealedSecretBox _revealed = new() { Name = PartRevealed };
     private readonly TextBlock _placeholder = new() { Name = PartPlaceholder, Text = "Not set" };
-    private readonly Button _reveal = new() { Name = PartReveal, Content = RevealGlyph };
-    private readonly Button _copy = new() { Name = PartCopy, Content = CopyGlyph };
+    private readonly MaButton _reveal = new() { Name = PartReveal, Content = RevealGlyph };
+    private readonly MaButton _copy = new() { Name = PartCopy, Content = CopyGlyph };
     private readonly DispatcherTimer _hideTimer;
     private readonly DispatcherTimer _clipboardTimer;
     private IMaSecretClipboard _clipboard = MaSecretClipboard.System;

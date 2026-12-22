@@ -24,9 +24,9 @@ public enum MaAccentWhen
 /// different property values; a new look is new values (or a Style that sets them), never a new template.
 /// <list type="bullet">
 /// <item>Frame: <see cref="Shape"/> (none, rectangle, rounded, pill, chamfer, trapezoid, parallelogram),
-/// <see cref="Chamfer"/>, <see cref="CornerRadius"/>, <see cref="Slant"/>, <see cref="StrokeThickness"/>.</item>
-/// <item>Colours per state: Background/BorderBrush/Foreground, then Hover*, Pressed*, Focused*, Checked*
-/// overrides (unset means "keep the normal one"). Precedence: pressed, then checked, then focused, then hover.</item>
+/// <see cref="Chamfer"/>, <see cref="CornerRadius"/>, <see cref="Slant"/>, <see cref="StrokeThickness"/>, <see cref="BorderLayout"/>.</item>
+/// <item>Colours per state: Background/BorderBrush/Foreground, then Hover*, Pressed*, Focused*, Checked*, Disabled*
+/// overrides (unset means "keep the normal one"). Precedence: disabled, then pressed, then checked, then focused, then hover.</item>
 /// <item>Accent: <see cref="AccentBrush"/> on an <see cref="AccentEdge"/>, shown <see cref="AccentWhen"/>.</item>
 /// <item>Behaviour: a plain button by default; <see cref="IsToggle"/> makes it a toggle, and a
 /// <see cref="GroupName"/> makes it one of a set where exactly one is checked (tabs, nav).</item>
@@ -62,6 +62,20 @@ public class MaButton : ToggleButton
     /// <summary>Identifies the <see cref="CheckedForeground"/> property.</summary>
     public static readonly DependencyProperty CheckedForegroundProperty = State(nameof(CheckedForeground));
 
+    /// <summary>Identifies the <see cref="DisabledBackground"/> property.</summary>
+    public static readonly DependencyProperty DisabledBackgroundProperty = State(nameof(DisabledBackground));
+    /// <summary>Identifies the <see cref="DisabledBorderBrush"/> property.</summary>
+    public static readonly DependencyProperty DisabledBorderBrushProperty = State(nameof(DisabledBorderBrush));
+    /// <summary>Identifies the <see cref="DisabledForeground"/> property.</summary>
+    public static readonly DependencyProperty DisabledForegroundProperty = State(nameof(DisabledForeground));
+
+    /// <summary>Identifies the <see cref="BorderLayout"/> property.</summary>
+    public static readonly DependencyProperty BorderLayoutProperty = Visual(nameof(BorderLayout), typeof(bool), false);
+    /// <summary>Identifies the <see cref="FocusedStrokeThickness"/> property.</summary>
+    public static readonly DependencyProperty FocusedStrokeThicknessProperty = Visual(nameof(FocusedStrokeThickness), typeof(double), double.NaN);
+    /// <summary>Identifies the <see cref="HoverOpacity"/> property.</summary>
+    public static readonly DependencyProperty HoverOpacityProperty = Visual(nameof(HoverOpacity), typeof(double), 1.0);
+
     /// <summary>Identifies the <see cref="AccentBrush"/> property.</summary>
     public static readonly DependencyProperty AccentBrushProperty = State(nameof(AccentBrush));
     /// <summary>Identifies the <see cref="AccentEdge"/> property.</summary>
@@ -95,6 +109,8 @@ public class MaButton : ToggleButton
     private static readonly DependencyPropertyKey EffectiveBorderBrushKey = Effective(nameof(EffectiveBorderBrush));
     private static readonly DependencyPropertyKey EffectiveForegroundKey = Effective(nameof(EffectiveForeground));
     private static readonly DependencyPropertyKey EffectiveAccentKey = Effective(nameof(EffectiveAccent));
+    private static readonly DependencyPropertyKey EffectiveStrokeThicknessKey = DependencyProperty.RegisterReadOnly(
+        nameof(EffectiveStrokeThickness), typeof(double), typeof(MaButton), new FrameworkPropertyMetadata(1.0));
 
     /// <summary>Identifies the <see cref="EffectiveBackground"/> property.</summary>
     public static readonly DependencyProperty EffectiveBackgroundProperty = EffectiveBackgroundKey.DependencyProperty;
@@ -104,6 +120,8 @@ public class MaButton : ToggleButton
     public static readonly DependencyProperty EffectiveForegroundProperty = EffectiveForegroundKey.DependencyProperty;
     /// <summary>Identifies the <see cref="EffectiveAccent"/> property.</summary>
     public static readonly DependencyProperty EffectiveAccentProperty = EffectiveAccentKey.DependencyProperty;
+    /// <summary>Identifies the <see cref="EffectiveStrokeThickness"/> property.</summary>
+    public static readonly DependencyProperty EffectiveStrokeThicknessProperty = EffectiveStrokeThicknessKey.DependencyProperty;
 
     private const string EnterKey = "\r";
     private const string EscapeKey = "\u001b";
@@ -151,6 +169,13 @@ public class MaButton : ToggleButton
     /// <summary>The border's thickness; 0 draws no border.</summary>
     public double StrokeThickness { get => (double)GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
 
+    /// <summary>The border's thickness while the button has keyboard focus; <see cref="double.NaN"/> (default) keeps <see cref="StrokeThickness"/>.</summary>
+    public double FocusedStrokeThickness { get => (double)GetValue(FocusedStrokeThicknessProperty); set => SetValue(FocusedStrokeThicknessProperty, value); }
+
+    /// <summary>True: the border takes space around the padding and the fill stays inside it, as with a WPF <c>Border</c>
+    /// (<see cref="MaShapeBorder.BorderLayout"/>). False (default): the border is drawn over the padding's edge.</summary>
+    public bool BorderLayout { get => (bool)GetValue(BorderLayoutProperty); set => SetValue(BorderLayoutProperty, value); }
+
     /// <summary>Background while the pointer is over the button; null keeps <c>Background</c>.</summary>
     public Brush? HoverBackground { get => (Brush?)GetValue(HoverBackgroundProperty); set => SetValue(HoverBackgroundProperty, value); }
 
@@ -175,6 +200,15 @@ public class MaButton : ToggleButton
     /// <summary>Text colour while checked.</summary>
     public Brush? CheckedForeground { get => (Brush?)GetValue(CheckedForegroundProperty); set => SetValue(CheckedForegroundProperty, value); }
 
+    /// <summary>Background while disabled; null keeps the normal one.</summary>
+    public Brush? DisabledBackground { get => (Brush?)GetValue(DisabledBackgroundProperty); set => SetValue(DisabledBackgroundProperty, value); }
+
+    /// <summary>Border while disabled; null keeps the normal one.</summary>
+    public Brush? DisabledBorderBrush { get => (Brush?)GetValue(DisabledBorderBrushProperty); set => SetValue(DisabledBorderBrushProperty, value); }
+
+    /// <summary>Text colour while disabled; null keeps the normal one.</summary>
+    public Brush? DisabledForeground { get => (Brush?)GetValue(DisabledForegroundProperty); set => SetValue(DisabledForegroundProperty, value); }
+
     /// <summary>The accent's brush (a strip, bar or chamfer ticks, per <see cref="AccentEdge"/>).</summary>
     public Brush? AccentBrush { get => (Brush?)GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
 
@@ -186,6 +220,9 @@ public class MaButton : ToggleButton
 
     /// <summary>The accent's thickness in pixels.</summary>
     public double AccentThickness { get => (double)GetValue(AccentThicknessProperty); set => SetValue(AccentThicknessProperty, value); }
+
+    /// <summary>Opacity while the pointer is over the button (default 1).</summary>
+    public double HoverOpacity { get => (double)GetValue(HoverOpacityProperty); set => SetValue(HoverOpacityProperty, value); }
 
     /// <summary>Opacity while disabled (default 0.38).</summary>
     public double DisabledOpacity { get => (double)GetValue(DisabledOpacityProperty); set => SetValue(DisabledOpacityProperty, value); }
@@ -213,6 +250,9 @@ public class MaButton : ToggleButton
 
     /// <summary>The accent brush when the accent should show right now, else null.</summary>
     public Brush? EffectiveAccent => (Brush?)GetValue(EffectiveAccentProperty);
+
+    /// <summary>The border thickness for the current state (what the template draws).</summary>
+    public double EffectiveStrokeThickness => (double)GetValue(EffectiveStrokeThicknessProperty);
 
     /// <inheritdoc/>
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
@@ -361,8 +401,10 @@ public class MaButton : ToggleButton
     {
         var on = IsChecked == true;
         var hover = IsMouseOver;
-        SetValue(EffectiveBackgroundKey, Pick(IsPressed ? PressedBackground : null, on ? CheckedBackground : null, hover ? HoverBackground : null, Background));
-        SetValue(EffectiveBorderBrushKey, Pick(on ? CheckedBorderBrush : null, IsKeyboardFocused ? FocusedBorderBrush : null, hover ? HoverBorderBrush : null, BorderBrush));
+        var off = !IsEnabled;
+        SetValue(EffectiveBackgroundKey, Pick(off ? DisabledBackground : null, IsPressed ? PressedBackground : null, on ? CheckedBackground : null, hover ? HoverBackground : null, Background));
+        SetValue(EffectiveBorderBrushKey, Pick(off ? DisabledBorderBrush : null, on ? CheckedBorderBrush : null, IsKeyboardFocused ? FocusedBorderBrush : null, hover ? HoverBorderBrush : null, BorderBrush));
+        SetValue(EffectiveStrokeThicknessKey, IsKeyboardFocused && !double.IsNaN(FocusedStrokeThickness) ? FocusedStrokeThickness : StrokeThickness);
         CoerceValue(ForegroundProperty);
         SetValue(EffectiveForegroundKey, Foreground);
         SetValue(EffectiveAccentKey, AccentWhen switch
@@ -371,14 +413,14 @@ public class MaButton : ToggleButton
             MaAccentWhen.Checked when on => AccentBrush,
             _ => null,
         });
-        SetCurrentValue(OpacityProperty, IsEnabled ? 1.0 : DisabledOpacity);
+        SetCurrentValue(OpacityProperty, off ? DisabledOpacity : hover ? HoverOpacity : 1.0);
     }
 
     private static object CoerceForeground(DependencyObject d, object baseValue)
     {
         var b = (MaButton)d;
         var on = b.IsChecked == true;
-        return Pick(on ? b.CheckedForeground : null, b.IsMouseOver ? b.HoverForeground : null, baseValue as Brush) ?? baseValue;
+        return Pick(b.IsEnabled ? null : b.DisabledForeground, on ? b.CheckedForeground : null, b.IsMouseOver ? b.HoverForeground : null, baseValue as Brush) ?? baseValue;
     }
 
     private static Brush? Pick(params Brush?[] choices) => choices.FirstOrDefault(c => c is not null);
@@ -394,7 +436,7 @@ public class MaButton : ToggleButton
 }
 
 /// <summary>UI Automation peer for <see cref="MaButton"/>: Invoke always, Toggle only for toggles and groups.</summary>
-public sealed class MaButtonAutomationPeer(MaButton owner) : ToggleButtonAutomationPeer(owner), IInvokeProvider
+public class MaButtonAutomationPeer(MaButton owner) : ToggleButtonAutomationPeer(owner), IInvokeProvider
 {
     private MaButton Button => (MaButton)Owner;
 
