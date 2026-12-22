@@ -13,7 +13,7 @@ kit ([docs/electron/ARCHITECTURE.md](../../docs/electron/ARCHITECTURE.md) sectio
   the page's switch shows each state in dark and light side by side.
 
 Pages (`src/renderer/pages`): Home, Buttons, Inputs, Navigation, Layout, Overlays, Markdown, Terminal, Charts,
-Notifications (with LogView), Grids and Docking. The Gallery also contributes the Gallery settings section (dark and
+Notifications (with LogView), Grids, Docking and 3D (its models in `src/renderer/public/models`). The Gallery also contributes the Gallery settings section (dark and
 light side by side) and the commands Send a test notification and Clear notifications.
 
 The demo backend (`contract.ts`) also serves `demo.answer` (a markdown answer streamed as `answer.chunk` events),

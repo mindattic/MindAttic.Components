@@ -248,3 +248,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The 3D page: a row of switches over a view with a height of its own. */
+.gallery-viewport {
+  display: grid;
+  width: 100%;
+  gap: var(--ma-space-3);
+}
+
+.gallery-viewport__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ma-space-4);
+}
+
+.gallery-viewport__view {
+  height: 22rem;
+}

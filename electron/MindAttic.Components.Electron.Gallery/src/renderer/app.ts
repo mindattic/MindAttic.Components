@@ -26,6 +26,7 @@ export const app = defineApp({
     }),
     lazyPage({ id: "grids", title: "Grids", icon: "", order: 100, load: () => import("./pages/Grids") }),
     lazyPage({ id: "docking", title: "Docking", icon: "", order: 110, load: () => import("./pages/Docking") }),
+    lazyPage({ id: "viewport-3d", title: "3D", icon: "\uE809", order: 115, load: () => import("./pages/Viewport3D") }),
     lazyPage({ id: "stable-ids", title: "Stable ids", icon: "\uE9D5", order: 120, load: () => import("./pages/StableIds") }),
   ],
   commands: [
