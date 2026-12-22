@@ -154,9 +154,9 @@ never change bytes, and every image is recorded. After adding or *deliberately* 
 
 ## CI
 
-`ci.workflow.example.yml` is a ready-to-copy GitHub Actions workflow (kept here, **not** under `.github/`; copy it to
-`.github/workflows/` at the MindAttic.Components root to enable it): it checks out MindAttic.Components and, the four site repos under one folder (`SITES_ROOT`), runs `assets` + `sites` in local mode on every push, and `test:live` + `test:cdn` on a schedule and
-after a release. Local-mode runs need no network beyond installing npm packages.
+`.github/workflows/ci.yml` at the MindAttic.Components root runs this suite in local mode on every push to `main`, with the
+four site repos checked out beside this one. `ci.workflow.example.yml` (not active) also shows `test:live` + `test:cdn` on a
+schedule and after a release. Local-mode runs need no network beyond installing npm packages.
 
 ## Layout of this folder
 

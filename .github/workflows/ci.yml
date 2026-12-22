@@ -1,0 +1,152 @@
+# The green build a publish needs (M.COMP-T203): every push to main runs the .NET tests of the whole solution,
+# the web package Playwright suite and the web parity check, on Windows.
+#
+# Every repo is checked out side by side under the workspace, as on a developer machine, so
+# ../MindAttic.Components, ../mindattic.com and the other sibling paths resolve. All of them are public.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: dotnet test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # web/** is compared byte for byte, and the other checkouts must not differ from what the CDN serves.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          path: MindAttic.Components
+
+      # MindAttic.Log is not on nuget.org, so the version Electron.Host references is packed from source into the
+      # LocalNuGet feed nuget.config names. Move the ref when that PackageReference changes (4.0.0 here).
+      - uses: actions/checkout@v4
+        with:
+          repository: mindattic/MindAttic.Log
+          ref: cd9b4c2698fa6ca2b351c8833cd4befc7b7ce6da
+          path: MindAttic.Log
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Fill the LocalNuGet feed
+        run: |
+          New-Item -ItemType Directory -Force C:\LocalNuGet | Out-Null
+          dotnet pack MindAttic.Log/MindAttic.Log/MindAttic.Log.csproj -c Release -o C:\LocalNuGet
+
+      # The solution includes the MAUI package and its samples.
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+
+      - name: Test
+        working-directory: MindAttic.Components
+        run: dotnet test MindAttic.Components.slnx -c Release --logger trx
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: dotnet-test-results
+          path: MindAttic.Components/**/TestResults/*.trx
+          if-no-files-found: ignore
+
+  web-package:
+    name: Web package Playwright suite
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+
+      # Full history: the suite and the site build read the newest V<n> release tag.
+      - uses: actions/checkout@v4
+        with: { path: MindAttic.Components, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/mindattic.com, path: mindattic.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/ryandebraal.com, path: ryandebraal.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/mindatticcares.com, path: mindatticcares.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/Hyperspace, path: Hyperspace }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MindAttic.Components/web/tests/package/package-lock.json
+
+      - name: Install
+        working-directory: MindAttic.Components/web/tests/package
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      - name: Test (local mode)
+        working-directory: MindAttic.Components/web/tests/package
+        env:
+          PW_CHANNEL: chromium
+        run: npm run test:local
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            MindAttic.Components/web/tests/package/playwright-report
+            MindAttic.Components/web/tests/package/test-results
+          if-no-files-found: ignore
+
+  web-parity:
+    name: Web parity (${{ matrix.site }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [mindattic.com, ryandebraal.com, mindatticcares.com, Hyperspace]
+    steps:
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with: { path: MindAttic.Components, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with:
+          repository: mindattic/${{ matrix.site }}
+          path: ${{ matrix.site }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MindAttic.Components/web/tests/parity/package-lock.json
+
+      - name: Install
+        working-directory: MindAttic.Components/web/tests/parity
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      # The page as the site has it against the same page rebuilt from this commit's components. --refactor:
+      # markup may differ (a site not yet redeployed), pixels, computed styles and resources may not.
+      - name: Parity
+        working-directory: MindAttic.Components
+        run: |
+          $built = Join-Path $env:RUNNER_TEMP 'candidate.htm'
+          node web/build/build-sites.mjs ${{ matrix.site }} --out $built
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node web/tests/parity/parity.mjs ${{ matrix.site }} ../${{ matrix.site }}/index.htm $built --refactor
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: parity-${{ matrix.site }}
+          path: MindAttic.Components/web/tests/parity/out
+          if-no-files-found: ignore
