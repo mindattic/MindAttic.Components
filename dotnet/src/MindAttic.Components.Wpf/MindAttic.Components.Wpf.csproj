@@ -110,7 +110,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
-    <PackageReference Include="MindAttic.Components.WebView2.Host" Version="2.2.1" />
+    <!-- M.COMP-T681: a project reference, so a checkout builds on a machine whose C:\LocalNuGet lacks the host (it is
+         not on nuget.org). The package still depends on MindAttic.Components.WebView2.Host at that project's version,
+         so publish a new host version before the Wpf package that takes it. -->
+    <ProjectReference Include="..\MindAttic.Components.WebView2.Host\MindAttic.Components.WebView2.Host.csproj" />
     <InternalsVisibleTo Include="MindAttic.Components.Wpf.Tests" />
   </ItemGroup>
 
