@@ -65,7 +65,7 @@ part of the supported URLs; a test fails if a site links to `assets/archive/`.
 3. Commit the asset(s) and `assets-manifest.json` together.
 4. Run `MindAttic.Deploy`'s linked deploy (`npm run deploy -- --uiux`): it tags MindAttic.Components with
    the next whole-number tag, pins it in all four sites (commit `Pin MindAttic.Components V<n>` in
-   MindAttic.Web), pushes both repos and the tag, checks every asset on the CDN and uploads the sites.
+   each site's repo), pushes every repo and the tag, checks every asset on the CDN and uploads the sites.
    **Never move or reuse a tag.**
 
 `web\tools\build-asset-manifest.ps1 -Verify` fails if the manifest is stale — use it in CI (the linked

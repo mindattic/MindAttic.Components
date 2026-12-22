@@ -3,7 +3,7 @@
 # NOT active: it lives under web/tests/package/ on purpose. To enable it, copy it to
 # .github/workflows/web-tests.yml at the MindAttic.Components root after reviewing the secrets/permissions below.
 #
-#  * push / pull_request  -> LOCAL mode: assets + sites. The sites come from a MindAttic.Web checkout beside this one
+#  * push / pull_request  -> LOCAL mode: assets + sites. The sites come from their own repos, checked out under one folder
 #                            (SITES_ROOT), and the CDN is answered from this web/ working tree, so no tag has
 #                            to exist and no live site is touched.
 #  * schedule / release   -> LIVE mode: the real sites + the real jsDelivr tag (cdn + sites + assets).
@@ -27,11 +27,17 @@ jobs:
     name: Local (assets + sites)
     runs-on: ubuntu-latest
     steps:
-      # The package (this repo, full history + tags) and, in sites/, the MindAttic.Web repo that holds every site.
+      # The package (this repo, full history + tags) and, under sites/, the four site repos.
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/checkout@v4
-        with: { repository: mindattic/MindAttic.Web, path: sites }
+        with: { repository: mindattic/mindattic.com, path: sites/mindattic.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/ryandebraal.com, path: sites/ryandebraal.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/mindatticcares.com, path: sites/mindatticcares.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/Hyperspace, path: sites/Hyperspace }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -66,7 +72,13 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/checkout@v4
-        with: { repository: mindattic/MindAttic.Web, path: sites }
+        with: { repository: mindattic/mindattic.com, path: sites/mindattic.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/ryandebraal.com, path: sites/ryandebraal.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/mindatticcares.com, path: sites/mindatticcares.com }
+      - uses: actions/checkout@v4
+        with: { repository: mindattic/Hyperspace, path: sites/Hyperspace }
       - uses: actions/setup-node@v4
         with:
           node-version: 22

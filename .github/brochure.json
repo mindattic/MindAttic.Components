@@ -52,11 +52,11 @@
   "stack": ["HTML", "CSS", "JavaScript", "jsDelivr", "C#", ".NET 10", "WPF", "Unity 6"],
   "ecosystem": {
     "text": [
-      "MindAttic.Components is the look of the whole family. The four MindAttic.Web sites, MindAttic.Psst's legal pages and Tutor are built from its web package; MindAttic.Orchestrator, the MindAttic.Tickets desktop app, MindAttic.Launcher, the MindAttic.Vault desktop app and the MechWarrior 5 Save Editor take their WPF controls from it; and Unity.Multiplayer and Unity.Cursory build their menus with its Unity package.",
+      "MindAttic.Components is the look of the whole family. The four MindAttic sites, MindAttic.Psst's legal pages and Tutor are built from its web package; MindAttic.Orchestrator, the MindAttic.Tickets desktop app, MindAttic.Launcher, the MindAttic.Vault desktop app and the MechWarrior 5 Save Editor take their WPF controls from it; and Unity.Multiplayer and Unity.Cursory build their menus with its Unity package.",
       "Web releases go out through MindAttic.Deploy's linked deploy, which tags this repo, pins every site to the tag and checks the CDN byte for byte before uploading."
     ],
     "related": [
-      { "name": "MindAttic.Web", "text": "The four sites built from the web package" },
+      { "name": "mindattic.com", "text": "One of the four sites built from the web package" },
       { "name": "MindAttic.Orchestrator", "text": "A WPF app built on the control library" },
       { "name": "MindAttic.Tickets", "text": "Its desktop app uses the WPF package" },
       { "name": "Unity.Multiplayer", "text": "Its front end uses the Unity package" },

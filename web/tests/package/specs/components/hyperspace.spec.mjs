@@ -1,10 +1,10 @@
 // Hyperspace component: the shape library, the Hyperspace Reader, and the Hyperspace page that builds its
 // gallery from the library.
 //
-// The page lives in the Hyperspace folder of MindAttic.Web (SITES_ROOT/Hyperspace) and is opened as a local file, the way
+// The page lives in the Hyperspace repo (SITES_ROOT/Hyperspace) and is opened as a local file, the way
 // its README says it must keep working. Its pinned jsDelivr URL for hyperspace.js is answered from this working
 // tree (so the test passes before the tag is published); three.js is fetched from its CDN because the gallery
-// needs it and MindAttic.Web does not carry a copy; Google Fonts are blocked (the page falls back to system fonts).
+// needs it and the Hyperspace repo does not carry a copy; Google Fonts are blocked (the page falls back to system fonts).
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

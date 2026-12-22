@@ -27,7 +27,7 @@ Optional: `pip install fonttools brotli` enables the deep font check (the struct
 
 | Command | What it does |
 |---|---|
-| `npm test` / `npm run test:local` | Everything, **local mode** (default). Sites come from their folders in the MindAttic.Web checkout next to this one; every `cdn.jsdelivr.net/gh/mindattic/MindAttic.Components@<tag>/web/**` request is answered from *this working tree*, so it passes before a tag exists and fails loudly if a referenced file is missing. No other network. |
+| `npm test` / `npm run test:local` | Everything, **local mode** (default). Sites come from their own repos, checked out next to this one; every `cdn.jsdelivr.net/gh/mindattic/MindAttic.Components@<tag>/web/**` request is answered from *this working tree*, so it passes before a tag exists and fails loudly if a referenced file is missing. No other network. |
 | `npm run test:live` | Everything against the **real sites and real CDN** (no interception). |
 | `npm run test:assets` | Package tests only (no browser, ~2 s). |
 | `npm run test:sites` | Site tests only (needs Chrome, ~20 s). |
@@ -41,7 +41,7 @@ Environment variables:
 - `TEST_MODE=live` — test the real sites and the real CDN instead of local copies.
 - `SHARED_TAG=V3` — the tag every site must pin. Default: the highest whole-number `V<n>` tag of this repo (the tag the site
   build pins into every page by default), else `V1`.
-- `SITES_ROOT=<dir>` — where the site folders live (default: a MindAttic.Web checkout next to this MindAttic.Components
+- `SITES_ROOT=<dir>` — where the site folders live (default: the folder that holds the site repos and this MindAttic.Components
   checkout). Point it at a folder of older page copies to prove a check catches a regression.
 - `PW_CHANNEL` — `chrome` (default), `msedge` or `chromium`.
 - `PW_OUTPUT_DIR=<dir>` — where traces/screenshots go (default `test-results/`). Playwright empties this folder at
@@ -108,7 +108,7 @@ several times; every shape draws something onto a canvas in the browser. **Hyper
 moves the Dimensional Threshold bar, changes its readouts, scrolls and advances the details span, shows five
 readouts and the UNRESOLVED flag, draws on its scope; `close()` freezes the readouts, prints the power-down line,
 folds the window and removes its DOM; `ttl` and `closeAll()` work; reduced motion holds still; without the
-library `show()` returns null. **Hyperspace page** (the `Hyperspace` folder of MindAttic.Web, opened as a local file, skipped
+library `show()` returns null. **Hyperspace page** (the Hyperspace repo, opened as a local file, skipped
 if absent): it pins the library to a whole-number tag whose file exists here, and its explorers draw and its
 gallery boots to Ready both from the pinned CDN URL (answered from this tree) and from the
 `../../MindAttic.Components/web/` fallback (CDN answering 404). three.js is fetched from its real CDN for the gallery; Google Fonts are blocked.
@@ -155,7 +155,7 @@ never change bytes, and every image is recorded. After adding or *deliberately* 
 ## CI
 
 `ci.workflow.example.yml` is a ready-to-copy GitHub Actions workflow (kept here, **not** under `.github/`; copy it to
-`.github/workflows/` at the MindAttic.Components root to enable it): it checks out MindAttic.Components and, beside it, MindAttic.Web (`SITES_ROOT`), runs `assets` + `sites` in local mode on every push, and `test:live` + `test:cdn` on a schedule and
+`.github/workflows/` at the MindAttic.Components root to enable it): it checks out MindAttic.Components and, the four site repos under one folder (`SITES_ROOT`), runs `assets` + `sites` in local mode on every push, and `test:live` + `test:cdn` on a schedule and
 after a release. Local-mode runs need no network beyond installing npm packages.
 
 ## Layout of this folder

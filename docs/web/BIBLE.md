@@ -36,7 +36,7 @@ tag of MindAttic.Components and spliced into the hand-made pages that use them b
 - **Marker-block contract.** Every splice is bounded by `BEGIN/END MINDATTIC.COMPONENTS:<MARKER>` comments;
   only what is between the markers is regenerated ([MAU-LAW-2](#MAU-LAW-2)).
 - **One shared asset backend.** The four sites (`mindattic.com`, `ryandebraal.com`, `mindatticcares.com`,
-  `Hyperspace`), sibling folders in the MindAttic.Web repo, embed no binary assets; each references fonts,
+  `Hyperspace`), each a sibling repo, embed no binary assets; each references fonts,
   art and components by tag-pinned jsDelivr URL
   (`https://cdn.jsdelivr.net/gh/mindattic/MindAttic.Components@V<n>/web/<path>`), all pinned to the same tag
   by `MindAttic.Deploy`'s linked deploy ([MAU-LAW-7](#MAU-LAW-7)). Layout, naming and quality rules are in
@@ -108,10 +108,10 @@ tag of MindAttic.Components and spliced into the hand-made pages that use them b
 
   | Entry | Target | Blocks | Run by |
   |---|---|---|---|
-  | `mindattic.com` | `../../MindAttic.Web/mindattic.com/index.htm` | FONTS, BUTTON, CAPTUREDEMO, CYBERSPACE | the site's linked-deploy `preDeploy` hook |
-  | `Hyperspace` | `../../MindAttic.Web/Hyperspace/index.htm` | BUTTON | the same |
-  | `ryandebraal.com` | `../../MindAttic.Web/ryandebraal.com/index.htm` | FONTS, the UI components, THEMES-CSS, THEMES-JS | the same |
-  | `mindatticcares.com` | `../../MindAttic.Web/mindatticcares.com/index.htm` | FONTS, VIDEOEMBED, HASHPAGES, CAPTUREDEMO | the same |
+  | `mindattic.com` | `../../mindattic.com/index.htm` | FONTS, BUTTON, CAPTUREDEMO, CYBERSPACE | the site's linked-deploy `preDeploy` hook |
+  | `Hyperspace` | `../../Hyperspace/index.htm` | BUTTON | the same |
+  | `ryandebraal.com` | `../../ryandebraal.com/index.htm` | FONTS, the UI components, THEMES-CSS, THEMES-JS | the same |
+  | `mindatticcares.com` | `../../mindatticcares.com/index.htm` | FONTS, VIDEOEMBED, HASHPAGES, CAPTUREDEMO | the same |
   | `MindAttic.Psst` | `privacy.htm`, `terms.htm` | OUTFITFONT (base64, inline) | by hand |
   | `Tutor` | `Tutor/Tutor.Blazor/wwwroot/app.css` (+ scripts copied to `wwwroot/js/`) | USERLOGIN, USERCIRCLE, USERTIMEOUT | by hand |
 
@@ -130,10 +130,10 @@ tag of MindAttic.Components and spliced into the hand-made pages that use them b
 - **CDN delivery** — implicit; jsDelivr serves any path at a pinned `@Vn` tag of MindAttic.Components (no
   infra here).
 - **release** — `MindAttic.Deploy`'s linked deploy (`npm run deploy -- --uiux`, or `--site` for any of the
-  four sites): preflight (MindAttic.Components and MindAttic.Web clean, on `main`, not behind origin;
+  four sites): preflight (MindAttic.Components and the four site repos clean, on `main`, not behind origin;
   manifest current), pick the next tag of MindAttic.Components, rewrite the pins in the four site pages, run
   each site's `build-sites.ps1 -Tag <tag>` hook and stamp each page, commit "Pin MindAttic.Components V<n>"
-  in MindAttic.Web, tag MindAttic.Components' `HEAD`, push both repos and the tag, verify every used asset on
+  in each site's repo, tag MindAttic.Components' `HEAD`, push every repo and the tag, verify every used asset on
   jsDelivr byte for byte, then upload ryandebraal.com, mindatticcares.com, Hyperspace and mindattic.com.
   When `HEAD` already carries the latest tag and the pins match, that tag is reused.
 - **asset manifest** (`tools/build-asset-manifest.ps1`, `-Verify` fails if stale) — regenerates
@@ -267,6 +267,6 @@ A feature is **done** (✅) only when:
 - **`Vn` tag** — a whole-number release tag of MindAttic.Components; immutable once published
   ([MAU-LAW-6](#MAU-LAW-6)).
 - **Linked deploy** — `MindAttic.Deploy`'s release flow that tags MindAttic.Components and pins that tag in
-  the four sites together, in one MindAttic.Web commit.
+  the four sites together, with one pin commit in each site repo.
 - **Asset manifest** — `assets-manifest.json`; the generated, verifiable list of every served asset.
 - **`assets/archive/`** — kept-but-unserved files ([MAU-LAW-7](#MAU-LAW-7)).

@@ -3,7 +3,7 @@
 The `web/` folder of MindAttic.Components is the source of truth for shared front-end content (it replaced
 MindAttic.Web.Shared, a folder of the MindAttic.Web repo). Content reaches its consumers two ways:
 
-1. **jsDelivr CDN** — every file is served at a versioned URL. The CDN consumers are the four sites (`mindattic.com`, `ryandebraal.com`, `mindatticcares.com`, `Hyperspace`, folders of the MindAttic.Web repo), pinned to one whole-number tag by `MindAttic.Deploy`'s linked deploy.
+1. **jsDelivr CDN** — every file is served at a versioned URL. The CDN consumers are the four sites (`mindattic.com`, `ryandebraal.com`, `mindatticcares.com`, `Hyperspace`, each its own repo), pinned to one whole-number tag by `MindAttic.Deploy`'s linked deploy.
 2. **Site build** (`web/build/build-sites.mjs`, configured in `web/sites.json`) — splices component source into the marker blocks of hand-made files: the four site pages, the `MindAttic.Psst` legal pages and Tutor's `wwwroot`.
 
 ## Pipeline 1 — jsDelivr CDN (runtime)
@@ -40,11 +40,11 @@ Paths are case-sensitive on GitHub: the `web/` prefix and its lowercase folders 
 
 **Cutting a release:** you normally do not tag by hand. `MindAttic.Deploy`'s linked deploy (`npm run deploy -- --uiux`, or `--site` with any of the four sites) does it:
 
-1. Preflight: MindAttic.Components and MindAttic.Web are clean, on `main`, not behind origin, and `web/assets-manifest.json` is current; the package tests (`web/tests/package`, `npm run test:local`) pass.
+1. Preflight: MindAttic.Components and the four site repos are clean, on `main`, not behind origin, and `web/assets-manifest.json` is current; the package tests (`web/tests/package`, `npm run test:local`) pass.
 2. Picks the next whole-number tag of MindAttic.Components.
 3. Rewrites the pins in the four site pages to that tag, runs each site's `preDeploy` hook (`web/build/build-sites.ps1 -Site <site> -Tag <tag>`) and stamps each page's Last Updated line. A hook that changes MindAttic.Components aborts the deploy: the tag must be the package exactly as committed.
-4. Commits the page changes in MindAttic.Web as "Pin MindAttic.Components V<n>" and tags MindAttic.Components' `HEAD`.
-5. Pushes MindAttic.Components (`main` and the tag) and MindAttic.Web (`main`).
+4. Commits the page changes in each site's repo as "Pin MindAttic.Components V<n>" and tags MindAttic.Components' `HEAD`.
+5. Pushes MindAttic.Components (`main` and the tag) and the four site repos (`main`).
 6. Verifies every asset the sites use on jsDelivr at that tag, byte for byte.
 7. FTPs ryandebraal.com, mindatticcares.com, Hyperspace and mindattic.com, in that order.
 

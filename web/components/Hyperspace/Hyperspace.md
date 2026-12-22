@@ -29,7 +29,7 @@ No build step and no CSS file: load the scripts from jsDelivr like SacredGeometr
 
 `hyperspace.js` must load before anything that uses `window.Hyperspace`. The Reader looks the library
 up when `show()` is called and returns `null` if it is missing. The Hyperspace page loads the library
-first from the CDN, with a fallback to `../../MindAttic.Components/web/` (a MindAttic.Components checkout next to MindAttic.Web) for local development.
+first from the CDN, with a fallback to `../MindAttic.Components/web/` (a MindAttic.Components checkout next to the Hyperspace repo) for local development.
 
 ---
 
@@ -204,6 +204,6 @@ Hyperspace page.
 
 Adding shapes: append records to `RAW` under a `// ===== ROW n` comment (declaration order is gallery
 order; the hall grows a row per ten shapes on its own). Then update `COUNT` in `hyperspace.spec.mjs`, and
-the count in the Hyperspace page's gallery intro, MindAttic.Web's `Hyperspace/README.md`,
+the count in the Hyperspace page's gallery intro, the Hyperspace repo's `README.md`,
 `docs/web/BIBLE.md`, `docs/web/USER_STORIES.md` and `docs/web/data/components.json` here. A new family
 needs a colour that keeps the Palette guarantees; the spec checks them.

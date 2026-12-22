@@ -3,7 +3,7 @@
   "cdnBase": "https://cdn.jsdelivr.net/gh/mindattic/MindAttic.Components@{tag}/web/components",
   "sites": {
     "mindattic.com": {
-      "target": "../../MindAttic.Web/mindattic.com/index.htm",
+      "target": "../../mindattic.com/index.htm",
       "blocks": [
         { "type": "font-faces", "marker": "FONTS", "styleId": "mindattic-fonts-css",
           "faces": ["OutfitFont", "AtticFont"], "variables": true,
@@ -19,13 +19,13 @@
       ]
     },
     "Hyperspace": {
-      "target": "../../MindAttic.Web/Hyperspace/index.htm",
+      "target": "../../Hyperspace/index.htm",
       "blocks": [
         { "type": "style", "marker": "BUTTON", "id": "mindattic-components-button-css", "css": "Button/button.css" }
       ]
     },
     "ryandebraal.com": {
-      "target": "../../MindAttic.Web/ryandebraal.com/index.htm",
+      "target": "../../ryandebraal.com/index.htm",
       "blocks": [
         { "type": "font-faces", "marker": "FONTS", "styleId": "mindattic-components-outfit-font-css", "faces": ["OutfitFont"] },
         { "type": "style", "marker": "SKIPLINK", "id": "mindattic-components-skip-link-css", "css": "SkipLink/skip-link.css" },
@@ -103,7 +103,7 @@
       ]
     },
     "mindatticcares.com": {
-      "target": "../../MindAttic.Web/mindatticcares.com/index.htm",
+      "target": "../../mindatticcares.com/index.htm",
       "blocks": [
         { "type": "font-faces", "marker": "FONTS", "styleId": "mindattic-components-outfit-font-css", "faces": ["OutfitFont"] },
         { "type": "style", "marker": "VIDEOEMBED-CSS", "id": "mindattic-components-video-embed-css", "css": "VideoEmbed/video-embed.css" },

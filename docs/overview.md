@@ -36,13 +36,13 @@ Prerequisites: Node 22 for the web build and tests, the .NET 10 SDK on Windows f
 ```powershell
 git clone https://github.com/mindattic/MindAttic.Components
 cd MindAttic.Components
-node web/build/build-sites.mjs mindattic.com                       # rewrite ../MindAttic.Web/mindattic.com/index.htm
+node web/build/build-sites.mjs mindattic.com                       # rewrite ../mindattic.com/index.htm
 powershell -File dotnet/tools/publish-wpf.ps1                     # only after the version bump has landed on main
 ```
 
 The first command fills the page's `MINDATTIC.COMPONENTS` marker blocks from `web/components/`; the second packs main's `MindAttic.Components.Wpf.19.0.0.nupkg` into the local NuGet feed (and refuses if that version is already there; see [Building and consuming the .NET package](#building-and-consuming-the-net-package)).
 
-## Web components and the MindAttic.Web sites
+## Web components and the four sites
 
 The sites are hand-made, so a component only replaces part of a page once it is proven to render identically. A component is the base; anything unique to a page stays in that page as local CSS on top of it (mindattic.com's link buttons are the base `Button` plus their own glow and lift).
 
@@ -80,12 +80,12 @@ The rest of the catalog came over from MindAttic.Web.Shared (formerly the MindAt
 
 | Entry | Target (next to this checkout) |
 |---|---|
-| `mindattic.com`, `ryandebraal.com`, `mindatticcares.com`, `Hyperspace` | `../MindAttic.Web/<site>/index.htm` |
+| `mindattic.com`, `ryandebraal.com`, `mindatticcares.com`, `Hyperspace` | `../<site>/index.htm` |
 | `MindAttic.Psst` | `../MindAttic.Psst/privacy.htm` and `terms.htm`: the Outfit font inline as base64 |
 | `Tutor` | `../Tutor/Tutor.Blazor/wwwroot/app.css` (UserLogin, UserCircle, UserTimeout CSS); their scripts copied to `wwwroot/js/` |
 
 ```powershell
-node web/build/build-sites.mjs mindattic.com                                  # rewrites ../MindAttic.Web/mindattic.com/index.htm
+node web/build/build-sites.mjs mindattic.com                                  # rewrites ../mindattic.com/index.htm
 powershell -File web/build/build-sites.ps1 -Site mindattic.com [-Tag V4]      # same, for MindAttic.Deploy's preDeploy hook
 ```
 
@@ -93,7 +93,7 @@ The pages pin the newest `V<n>` tag of this repo (or `-Tag`), so there is no tag
 
 ## Deployment
 
-MindAttic.Deploy's linked deploy (`npm run deploy -- --uiux`) releases a web change: it tags this repo with the next whole-number tag, runs the four sites' builds with that tag, commits "Pin MindAttic.Components V<n>" in MindAttic.Web, pushes both, checks every asset on jsDelivr byte for byte and uploads the sites.
+MindAttic.Deploy's linked deploy (`npm run deploy -- --uiux`) releases a web change: it tags this repo with the next whole-number tag, runs the four sites' builds with that tag, commits "Pin MindAttic.Components V<n>" in each site's repo, pushes both, checks every asset on jsDelivr byte for byte and uploads the sites.
 
 After an OutfitFont change, the `sync-psst` GitHub workflow (`.github/workflows/sync-psst.yml`) rebuilds MindAttic.Psst's `privacy.htm` and `terms.htm` and opens a pull request there; the `MindAttic.Psst` entry can also be run by hand. After a change to the auth visuals, run the `Tutor` entry by hand.
 
@@ -514,7 +514,7 @@ docs/unity/                              The Unity package's guide and screensho
 
 ## Current state
 
-- The web package is live: the four MindAttic.Web sites, MindAttic.Psst and Tutor are built from it.
+- The web package is live: the four sites, MindAttic.Psst and Tutor are built from it.
 - `com.mindattic.components.unity` 1.0.0 is new (M.COMP-T43); Unity.Multiplayer's drop-in front end (UM-T48) and Unity.Cursory's HUD and pause menu (UC-T11) are its first consumers.
 - `MindAttic.Components.Wpf` is at 19.0.0 (every `Mc`-prefixed style key and control class renamed to `Ma`, for MindAttic, e.g. `McButton` -> `MaButton`, `McModal` -> `MaModal`; a breaking rename, so a consumer moves to it on its own schedule by bumping its `PackageReference` and updating its XAML/code, not automatically; 18.0.0 added the shared `Mvvm` helpers and `ZoomLevel`, `MaToolTips.KeepOpen`, `MaHighContrast`, a WCAG AA palette (`MaRec` 4.5:1, `MaFieldBorder` 3:1, `MaOnAccent`) and dynamic palette references throughout; 17.0.0 added `MaSpinner`, a busy ring in `MaAccent` that turns on its own thread so it keeps turning while the UI thread is blocked; 16.0.0 themed every scroll bar: an implicit dark `ScrollBar` based on `MaScrollBar` and a `ScrollViewer` with a `MaChrome` corner; 15.0.0 added `MaMessageBox`, a themed `MessageBox.Show` for prompts with no app window; 14.0.0 added `MaTextBox.Placeholder`, the multi-line `MaTextArea` and `MaScrollBar`; 13.0.0 added the `MaHyperlink` link style, the Orchestrator's ticket-id links; 12.0.0 added `MaToast` / `MaToastHost`, the Orchestrator ToastRow's card and row; 11.0.0 moved in the Orchestrator's own building blocks and its utilization chart, `MaLineChart`) and used by six desktop apps.
 
@@ -536,4 +536,4 @@ docs/unity/                              The Unity package's guide and screensho
 
 This repo has no LICENSE file; all rights reserved. Copyright (c) 2026 MindAttic.
 
-Part of [MindAttic](https://mindattic.com) — see more projects at [github.com/mindattic](https://github.com/mindattic). Related: [MindAttic.Web](https://github.com/mindattic/MindAttic.Web), [MindAttic.Deploy](https://github.com/mindattic/MindAttic.Deploy), [MindAttic.Psst](https://github.com/mindattic/MindAttic.Psst).
+Part of [MindAttic](https://mindattic.com) — see more projects at [github.com/mindattic](https://github.com/mindattic). Related: [mindattic.com](https://github.com/mindattic/mindattic.com), [ryandebraal.com](https://github.com/mindattic/ryandebraal.com), [mindatticcares.com](https://github.com/mindattic/mindatticcares.com), [Hyperspace](https://github.com/mindattic/Hyperspace), [MindAttic.Deploy](https://github.com/mindattic/MindAttic.Deploy), [MindAttic.Psst](https://github.com/mindattic/MindAttic.Psst).

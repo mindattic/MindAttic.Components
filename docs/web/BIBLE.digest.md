@@ -90,7 +90,7 @@ are validated before commit ([ASSETS.md](ASSETS.md)).
 - **`Vn` tag** — a whole-number release tag of MindAttic.Components; immutable once published
   ([MAU-LAW-6](#MAU-LAW-6)).
 - **Linked deploy** — `MindAttic.Deploy`'s release flow that tags MindAttic.Components and pins that tag in
-  the four sites together, in one MindAttic.Web commit.
+  the four sites together, with one pin commit in each site repo.
 - **Asset manifest** — `assets-manifest.json`; the generated, verifiable list of every served asset.
 - **`assets/archive/`** — kept-but-unserved files ([MAU-LAW-7](#MAU-LAW-7)).
 

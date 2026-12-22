@@ -9,9 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** MindAttic.Components' web/ folder: the jsDelivr subpath (cdn.jsdelivr.net/gh/mindattic/MindAttic.Components@<tag>/web/). */
 export const SHARED_ROOT = path.resolve(here, '..', '..', '..');
-/** Directory that holds the site folders (mindattic.com, ryandebraal.com, mindatticcares.com, Hyperspace): a MindAttic.Web
- *  checkout, by default the one next to this MindAttic.Components checkout. */
-export const SITES_ROOT = process.env.SITES_ROOT ? path.resolve(process.env.SITES_ROOT) : path.resolve(SHARED_ROOT, '..', '..', 'MindAttic.Web');
+/** Directory that holds the site folders (mindattic.com, ryandebraal.com, mindatticcares.com, Hyperspace), each its own repo:
+ *  by default the workspace folder that also holds this MindAttic.Components checkout. */
+export const SITES_ROOT = process.env.SITES_ROOT ? path.resolve(process.env.SITES_ROOT) : path.resolve(SHARED_ROOT, '..', '..');
 
 export const TEST_MODE = process.env.TEST_MODE === 'live' ? 'live' : 'local';
 /**
