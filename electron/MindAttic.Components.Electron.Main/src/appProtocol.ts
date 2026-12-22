@@ -1,22 +1,25 @@
+import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { net, protocol, type Session } from "electron";
 import { mediaHeaders } from "./mediaHeaders.js";
+import { parseRange } from "./mediaRange.js";
 
 /** The scheme the built renderer loads from: `app://<name>/index.html`. */
 export const APP_SCHEME = "app";
 
 /**
- * Must run before the app is ready: makes `app://` a standard, secure origin with fetch support. `readFromOtherOrigins`
- * lets pages of another origin fetch from it, which the dev server's page needs for media roots. Electron doesn't check
+ * Must run before the app is ready: makes `app://` a standard, secure origin with fetch support, whose files
+ * `<audio>` and `<video>` can stream. `readFromOtherOrigins` lets pages of another origin fetch from it, which the dev server's page needs for media roots. Electron doesn't check
  * a handled scheme's Access-Control-Allow-Origin, so leave it off in a built app.
  */
 export function registerAppScheme(readFromOtherOrigins = false): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: APP_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: readFromOtherOrigins, codeCache: true },
+      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: readFromOtherOrigins, codeCache: true },
     },
   ]);
 }
@@ -88,12 +91,39 @@ export function resolveMediaPath(media: MediaRoots, requestPath: string): string
   return folder === undefined ? undefined : resolveInside(folder, rest.slice(slash));
 }
 
-async function isFile(path: string): Promise<boolean> {
+/** The size of the file at `path`, or undefined when it is not a file. */
+async function fileSize(path: string): Promise<number | undefined> {
   try {
-    return (await stat(path)).isFile();
+    const stats = await stat(path);
+    return stats.isFile() ? stats.size : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/** Answers a media request: the whole file, or the bytes its Range header asks for, which is how a player seeks. */
+async function serveMedia(request: Request, file: string, readableBy: string | undefined): Promise<Response> {
+  const size = await fileSize(file);
+  if (size === undefined) return new Response("Not found", { status: 404 });
+  const response = await net.fetch(pathToFileURL(file).toString(), { method: request.method });
+  if (!response.ok) return new Response("Not found", { status: 404 });
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(mediaHeaders(readableBy))) headers.set(key, value);
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Content-Length", String(size));
+  // Electron's file: answers ignore Range, so a part of the file is read here.
+  const range = request.method === "GET" ? parseRange(request.headers.get("Range"), size) : undefined;
+  if (range === undefined) return new Response(response.body, { status: response.status, headers });
+  await response.body?.cancel();
+  if (range === "unsatisfiable") {
+    headers.set("Content-Range", `bytes */${String(size)}`);
+    headers.set("Content-Length", "0");
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set("Content-Range", `bytes ${String(range.start)}-${String(range.end)}/${String(size)}`);
+  headers.set("Content-Length", String(range.end - range.start + 1));
+  const part = Readable.toWeb(createReadStream(file, { start: range.start, end: range.end })) as ReadableStream<Uint8Array>;
+  return new Response(part, { status: 206, headers });
 }
 
 export interface AppProtocolOptions {
@@ -122,16 +152,7 @@ export function handleAppProtocol(session: Session, options: AppProtocolOptions)
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       }
       const file = resolveMediaPath(media, url.pathname);
-      if (!file || !(await isFile(file))) return new Response("Not found", { status: 404 });
-      const range = request.headers.get("Range");
-      const response = await net.fetch(pathToFileURL(file).toString(), {
-        method: request.method,
-        ...(range ? { headers: { Range: range } } : {}),
-      });
-      if (!response.ok) return new Response("Not found", { status: 404 });
-      const headers = new Headers(response.headers);
-      for (const [key, value] of Object.entries(mediaHeaders(options.mediaReadableBy))) headers.set(key, value);
-      return new Response(response.body, { status: response.status, headers });
+      return file ? serveMedia(request, file, options.mediaReadableBy) : new Response("Not found", { status: 404 });
     }
     const file = resolveInside(options.rendererDir, url.pathname);
     if (!file) return new Response("Not found", { status: 404 });
