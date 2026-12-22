@@ -84,7 +84,7 @@ export class CallLog {
       };
       const timer = setTimeout(() => {
         this.#waiters.delete(waiter);
-        reject(new Error(`No ${method} call arrived within ${timeoutMs} ms.`));
+        reject(new Error(`No ${method} call arrived within ${String(timeoutMs)} ms.`));
       }, timeoutMs);
       this.#waiters.add(waiter);
     });

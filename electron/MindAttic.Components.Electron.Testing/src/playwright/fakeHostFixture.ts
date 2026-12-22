@@ -101,8 +101,8 @@ export const testWithFakeHost = test.extend<FakeHostFixtureOptions & FakeHostFix
       await host.stop();
     }
   },
-  appEnv: async ({ fakeHost, appEnv }, use) => {
-    void fakeHost;
+  // Naming fakeHost makes Playwright set the host up before the app's environment is used.
+  appEnv: async ({ fakeHost: _fakeHost, appEnv }, use) => {
     await use(appEnv);
   },
 });

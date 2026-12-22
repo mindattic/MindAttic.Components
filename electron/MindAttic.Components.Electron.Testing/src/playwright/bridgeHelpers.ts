@@ -1,4 +1,5 @@
 import { BridgeError, PROTOCOL_VERSION, type HelloResult, type RpcError } from '@mindattic/electron-bridge';
+import type { MindatticBridgeApi } from '@mindattic/electron-bridge/preload';
 import type { Page } from '@playwright/test';
 
 export interface BridgeWaitOptions {
@@ -41,20 +42,21 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
     call(method: string, params: unknown): Promise<unknown>;
     close(): void;
   }
-  const failure = (local: 'timeout' | 'connectionClosed' | 'notConnected', message: string) => ({ local, message });
-  const bridge = (window as unknown as { mindattic?: { bridge?: any } }).mindattic?.bridge;
+  type LocalCode = 'timeout' | 'connectionClosed' | 'notConnected';
+  const failure = (local: LocalCode, message: string) => ({ local, message });
+  // A rejection reason is an Error; the catch below turns it back into the plain `failure` the page can return.
+  const failed = (local: LocalCode, message: string) => Object.assign(new Error(message), { local });
+  const bridge = (window as unknown as { mindattic?: { bridge?: MindatticBridgeApi } }).mindattic?.bridge;
   if (!bridge) {
     return { ok: false, error: failure('notConnected', 'window.mindattic.bridge is missing: does the preload import @mindattic/electron-bridge/preload?') };
   }
-  const store = ((globalThis as any).__mindatticTestRelays ??= new Map<number, Session>()) as Map<number, Session>;
+  const scope = globalThis as typeof globalThis & { __mindatticTestRelays?: Map<number, Session> };
+  const store = (scope.__mindatticTestRelays ??= new Map<number, Session>());
   const deadline = Date.now() + request.timeoutMs;
   const withDeadline = <T>(promise: Promise<T>, what: string): Promise<T> =>
     new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => { reject(failure('timeout', `${what} timed out after ${request.timeoutMs} ms`)); }, Math.max(0, deadline - Date.now()));
-      promise.then(
-        (value) => (clearTimeout(timer), resolve(value)),
-        (error) => (clearTimeout(timer), reject(error)),
-      );
+      const timer = setTimeout(() => { reject(failed('timeout', `${what} timed out after ${String(request.timeoutMs)} ms`)); }, Math.max(0, deadline - Date.now()));
+      void promise.then(resolve, reject).finally(() => { clearTimeout(timer); });
     });
   const waitFor = (session: Session, find: () => Message | undefined, what: string): Promise<Message> =>
     withDeadline(
@@ -66,7 +68,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
             resolve(found);
           } else if (session.closed) {
             session.wake.delete(check);
-            reject(failure('connectionClosed', `the connection closed (${session.closed.code} ${session.closed.reason})`));
+            reject(failed('connectionClosed', `the connection closed (${String(session.closed.code)} ${session.closed.reason})`));
           }
         };
         session.wake.add(check);
@@ -75,7 +77,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
       what,
     );
   const connect = async (capabilities: string[]): Promise<Session> => {
-    const id = (await withDeadline(bridge.open() as Promise<number>, 'opening the relay')) as number;
+    const id = await withDeadline(bridge.open(), 'opening the relay');
     const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>();
     let nextId = 1;
     const session: Session = {
@@ -87,7 +89,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
       call: (method, params) =>
         withDeadline(
           new Promise((resolve, reject) => {
-            if (session.closed) { reject(failure('connectionClosed', `the connection closed (${session.closed.code})`)); return; }
+            if (session.closed) { reject(failed('connectionClosed', `the connection closed (${String(session.closed.code)})`)); return; }
             const requestId = nextId++;
             pending.set(requestId, { resolve, reject });
             bridge.send(id, JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params }));
@@ -105,8 +107,8 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
       if (from !== id) return;
       const message = JSON.parse(text) as Message;
       const waiting = message.id === undefined ? undefined : pending.get(message.id);
-      if (waiting && message.method === undefined) {
-        pending.delete(message.id!);
+      if (message.id !== undefined && waiting && message.method === undefined) {
+        pending.delete(message.id);
         if (message.error) waiting.reject(message.error);
         else waiting.resolve(message.result);
       } else if (message.method !== undefined) {
@@ -117,7 +119,7 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
     const offClose = bridge.onClose((from: number, code: number, reason: string) => {
       if (from !== id) return;
       session.closed = { code, reason };
-      for (const waiting of pending.values()) waiting.reject(failure('connectionClosed', `the connection closed (${code} ${reason})`));
+      for (const waiting of pending.values()) waiting.reject(failed('connectionClosed', `the connection closed (${String(code)} ${reason})`));
       pending.clear();
       session.wake.forEach((check) => { check(); });
     });
@@ -181,10 +183,9 @@ async function relayInPage(request: RelayOp & { readonly protocolVersion: number
         return { ok: false, error: failure('notConnected', 'unknown relay operation') };
     }
   } catch (error) {
-    const known = error as { local?: unknown; code?: unknown; message?: unknown };
-    if (typeof known?.local === 'string' || typeof known?.code === 'number') {
-      return { ok: false, error: error as RelayResult extends { error: infer E } ? E : never };
-    }
+    const known = error as { local?: LocalCode; code?: unknown; message?: unknown } | null | undefined;
+    if (typeof known?.local === 'string') return { ok: false, error: failure(known.local, String(known.message)) };
+    if (typeof known?.code === 'number') return { ok: false, error: error as RpcError };
     return { ok: false, error: failure('notConnected', String(known?.message ?? error)) };
   } finally {
     if (session && !keep) session.close();
@@ -253,7 +254,7 @@ export async function waitForHostEvent<P = Record<string, unknown>>(
     let from = 0;
     for (;;) {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw new BridgeError('timeout', `${method} did not arrive within ${timeoutMs} ms`, { method });
+      if (remaining <= 0) throw new BridgeError('timeout', `${method} did not arrive within ${String(timeoutMs)} ms`, { method });
       const seen = (await relay(page, { op: 'take', listener, method, from, timeoutMs: remaining }, method)) as (P | null)[];
       from += seen.length;
       const match = seen.find((payload): payload is P => payload !== null && (options.predicate?.(payload) ?? true));

@@ -14,7 +14,7 @@ export async function attachScreenshots(testInfo: TestInfo, app: ElectronApplica
   for (const [index, page] of windows.entries()) {
     try {
       const body = await page.screenshot({ timeout: 5_000 });
-      const name = windows.length === 1 ? 'screenshot' : `screenshot-window-${index + 1}`;
+      const name = windows.length === 1 ? 'screenshot' : `screenshot-window-${String(index + 1)}`;
       await testInfo.attach(name, { body, contentType: 'image/png' });
     } catch {
       // The window closed or hung; the consoles and logs still say why.

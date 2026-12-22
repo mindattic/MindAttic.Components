@@ -1,0 +1,9 @@
+{
+  "extends": "@mindattic/electron-build/tsconfig/node",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."]
+}

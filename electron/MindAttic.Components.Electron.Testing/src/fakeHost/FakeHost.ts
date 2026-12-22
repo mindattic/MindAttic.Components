@@ -13,6 +13,8 @@ export interface FakeHostOptions {
   /** When set, `session.hello` must carry it or the socket closes with 4401. */
   readonly token?: string;
   /** Scripted handlers by method name; throw a BridgeError to answer a typed error. */
+  // Each handler declares its own params type, which only `any` admits side by side.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly methods?: Readonly<Record<string, MethodHandler<any>>>;
   /** Initial state by path; each starts at seq 1. */
   readonly state?: Readonly<Record<string, unknown>>;
@@ -59,7 +61,7 @@ export class FakeHost {
 
   constructor(options: FakeHostOptions = {}) {
     this.#options = options;
-    const { methods, state, path, maxFrameBytes, ...host } = options;
+    const { methods, state, path: _path, maxFrameBytes: _maxFrameBytes, ...host } = options;
     this.#host = createNodeHost({ ...host, name: options.name ?? 'Fake.UiHost' });
     for (const [name, handler] of Object.entries(methods ?? {})) this.#host.mapMethod(name, handler);
     for (const [statePath, value] of Object.entries(state ?? {})) this.#host.setState(statePath, value);
@@ -78,7 +80,7 @@ export class FakeHost {
   /** `ws://127.0.0.1:<port>/bridge`. */
   get url(): string {
     if (!this.#server) throw new Error('FakeHost is not started; await start() first.');
-    return `ws://127.0.0.1:${this.#port}${this.#options.path ?? BRIDGE_PATH}`;
+    return `ws://127.0.0.1:${String(this.#port)}${this.#options.path ?? BRIDGE_PATH}`;
   }
 
   /** The token `session.hello` must carry, if any. */
@@ -134,6 +136,8 @@ export class FakeHost {
     this.#host.updateState(path, change);
   }
 
+  // The caller names the type it expects, as on the Bridge's NodeHost.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
   getState<T = unknown>(path: string): T | undefined {
     return this.#host.getState<T>(path);
   }
@@ -246,7 +250,8 @@ function socketTransport(socket: WebSocket): Transport {
       socket.close(CloseCode.unsupportedData, 'binary frame');
       return;
     }
-    const text = data.toString();
+    // Under the default binaryType a message arrives as one Buffer.
+    const text = (data as Buffer).toString();
     if (messages.size === 0) early.push(text);
     else for (const listener of [...messages]) listener(text);
   });

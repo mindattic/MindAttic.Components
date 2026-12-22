@@ -108,8 +108,8 @@ export async function launchApp(options: LaunchAppOptions): Promise<LaunchedApp>
   let windows = 0;
   const watch = (page: Page) => {
     const index = ++windows;
-    page.on('console', (message) => rendererConsole.push(`[window ${index}] ${message.type()}: ${message.text()}`));
-    page.on('pageerror', (error) => rendererConsole.push(`[window ${index}] pageerror: ${error.stack ?? error.message}`));
+    page.on('console', (message) => rendererConsole.push(`[window ${String(index)}] ${message.type()}: ${message.text()}`));
+    page.on('pageerror', (error) => rendererConsole.push(`[window ${String(index)}] pageerror: ${error.stack ?? error.message}`));
   };
   app.windows().forEach(watch);
   app.on('window', watch);
