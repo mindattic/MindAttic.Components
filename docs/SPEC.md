@@ -153,8 +153,8 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 
 ### E6. Consumer parity, no local styles — M.COMP-T245 — MS-10
 #### F6.1 Combo and chip — M.COMP-T249 — MS-10
-- **S6.1.1 MaCombo** — M.COMP-T120 — MS-10. As an app developer, I want a themed ComboBox, so that I stop keeping my
-  own combo style.
+- **S6.1.1 MaCombo** — M.COMP-T120 — built (`MaCombo`, `MaComboItem`). As an app developer, I want a themed ComboBox,
+  so that I stop keeping my own combo style.
 - **S6.1.2 Chip style** — M.COMP-T202 — MS-10. Tickets Desktop drops its last local styles.
 #### F6.2 Lists and grids — M.COMP-T250 — MS-10
 - **S6.2.1 Virtualizing list** — M.COMP-T55 — MS-10. Given a list of 761 rows, then only the visible rows are built.

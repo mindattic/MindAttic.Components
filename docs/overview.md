@@ -126,6 +126,7 @@ Merge the theme once, in `App.xaml`:
 | `MaTileButton` + `MaTileSubtitle` | Launcher tile; re-key `MaTileHover` for a brand colour |
 | `MaTextBox` | Dark single-line text box; `Controls.MaTextBox.Placeholder` shows muted text while it's empty |
 | `MaTextArea` | Multi-line `MaTextBox` (Enter adds a line, wraps, top-aligned) whose thin scroll bars show when the text overflows |
+| `MaCombo` (+ `MaComboItem`) | Themed `ComboBox`: `MaSurface` box with a chevron, `MaChrome` drop-down with a thin scroll bar, `MaFocus` outline on keyboard focus; `IsEditable` works too |
 | `MaScrollBar` (+ `MaScrollBarThumb`) | Thin dark `ScrollBar` on a clear track: `MaControlBorder` thumb, `MaMuted` on hover, `MaText` while dragged, no arrows (the text boxes use it) |
 | `MaProgressBar` | Thin rounded `ProgressBar`: `MaSurface` track, `MaControlBorder` outline, `Foreground` fill; determinate or indeterminate |
 | `MaSlider` (+ `MaSliderThumb`, `MaSliderPage`) | Thin rounded `Slider`, horizontal or vertical: `MaSurface` rail, `Foreground` fill below the value, `MaText` thumb with an `MaFocus` ring on keyboard focus |
@@ -322,6 +323,14 @@ It is 6px tall; set `Height` for a thicker bar.
 ```xml
 <Slider Style="{StaticResource MaSlider}" Maximum="{Binding Duration}" Value="{Binding Position}" />
 <Style TargetType="Slider" BasedOn="{StaticResource MaSlider}" />
+```
+
+`MaCombo` styles a stock `ComboBox`, so selection, keyboard and UI Automation are WPF's own: Up/Down change the choice, Alt+Down or F4 opens the list, Esc closes it. The options use `MaComboItem` (`MaHover` while highlighted; the chosen one is SemiBold with an `MaAccent` bar); base an app's own `ItemContainerStyle` on it. The list grows to `MaxDropDownHeight` (320) and then scrolls. `IsEditable="True"` shows a text box in place of the chosen option. The chevron is drawn in Segoe Fluent Icons, falling back to Segoe MDL2 Assets on Windows 10. It is keyed, not implicit; to choose a person or login with a status light, use `Controls.MaPicker`.
+
+```xml
+<ComboBox Style="{StaticResource MaCombo}" ItemsSource="{Binding StatusChoices}" SelectedItem="{Binding Status}"
+          AutomationProperties.Name="Status" />
+<Style TargetType="ComboBox" BasedOn="{StaticResource MaCombo}" />
 ```
 
 `Controls.MaBadge` is a small outlined pill for a state: set `Foreground` to the state colour and the glyph, the word and the outline all follow it (the outline unless `BorderBrush` is set), so the state reads as a word and a glyph as well as a colour (WCAG 1.4.1). `Glyph` is an icon-font character (Segoe MDL2 Assets by default, `GlyphFontFamily` to change it); leave it empty for a word only. The `MaTag` style is the plain variant: a squarer, neutral-outlined, normal-weight label for a type or category. The glyph is decoration and is left out of the UI Automation tree; the badge reads as text named by its content.
