@@ -27,3 +27,4 @@ export { geometryFromBuffers, wireframe, type MeshBuffers } from "./geometry.js"
 export { loadModel, modelKind, type LoadedModel, type LoadModelOptions, type ModelKind } from "./loadModel.js";
 export { lineUp, placeBeside, type PlaceOptions } from "./lineUp.js";
 export { disposeObject } from "./dispose.js";
+export { renderToPng, type RenderToPngOptions } from "./renderToPng.js";
