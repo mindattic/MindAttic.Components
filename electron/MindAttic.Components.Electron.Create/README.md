@@ -34,7 +34,8 @@ From a kit checkout, run `node electron/MindAttic.Components.Electron.Create/ind
 
 ```text
 package.json                  productName; scripts dev, build, release (mindattic-electron), typecheck, lint, format
-mindattic-electron.config.js  appName, appId, productName, executableName; main bundles the kit packages
+mindattic-electron.config.js  appName, appId, icon, productName, executableName; main bundles the kit packages
+build/icon.ico                a starter icon; replace it with the app's own (a build without an icon fails)
 contract.ts                   defineContract: one method (app.greet) and one state path (app.status)
 src/main/index.ts             createApp({ name, title, protocol, logName, bridgeEndpoint }) over an in-process Node host
                               that implements the contract; with a UiHost, createApp({ ..., backend: { appName,
@@ -63,7 +64,7 @@ app's own `@mindattic/electron-bridge`.
 ## Template placeholders
 
 Every file and folder under `templates/` is copied as text with its placeholders filled, in file contents and in file
-and folder names alike. A placeholder is `__NAME__`: upper-case letters and underscores between double underscores.
+and folder names alike (an `.ico` is copied as it is). A placeholder is `__NAME__`: upper-case letters and underscores between double underscores.
 One that `index.mjs` does not define is left as written.
 
 | Placeholder | Value | Example (`MindAttic.Orchestrator`) |

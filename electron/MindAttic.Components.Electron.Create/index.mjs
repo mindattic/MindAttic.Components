@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // npm create @mindattic/electron-app <App> [options]: writes a new Electron app on the MindAttic kit (README.md).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -162,6 +162,7 @@ function copyTemplate(from, to) {
     const source = join(from, entry.name);
     const destination = join(to, entry.name === '_gitignore' ? '.gitignore' : fill(entry.name));
     if (entry.isDirectory()) copyTemplate(source, destination);
+    else if (entry.name.endsWith('.ico')) copyFileSync(source, destination);
     else writeFileSync(destination, fill(readFileSync(source, 'utf8')));
   }
 }

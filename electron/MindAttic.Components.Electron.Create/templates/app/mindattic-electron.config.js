@@ -4,6 +4,7 @@ export default {
   main: { bundle: [/^@mindattic\//] },
   builder: {
     appId: "__APP_ID__",
+    icon: "build/icon.ico",
     config: { productName: "__PRODUCT__", executableName: "__EXE__" },
   },
 };

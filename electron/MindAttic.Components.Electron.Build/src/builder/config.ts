@@ -31,9 +31,26 @@ export function readAppName(root: string): string {
   return pkg.productName;
 }
 
+/** Throws when `config` names no Windows icon or its file is missing: electron-builder would use Electron's icon silently. */
+function requireIcon(root: string, appName: string, config: Configuration): void {
+  const icon = config.win?.icon ?? config.icon;
+  if (!icon) {
+    throw new Error(
+      `${appName} has no icon, so its exe would show Electron's. Add build/icon.ico to ${root} or set builder.icon in ` +
+        "mindattic-electron.config.js; when builder.config has its own win block, set the icon in it (win.icon).",
+    );
+  }
+  const buildResources = config.directories?.buildResources ?? "build";
+  const candidates = [resolve(root, icon), resolve(root, buildResources, icon)];
+  if (!candidates.some((path) => existsSync(path))) {
+    throw new Error(`${appName}'s icon "${icon}" does not exist; looked for ${candidates.join(" and ")}.`);
+  }
+}
+
 /**
  * electron-builder config for an unpacked Windows build: `<App>.Electron.exe` with dist/ in an asar, the app's icon,
- * and the repo's whole-number version as the package version and the exe's file version.
+ * and the repo's whole-number version as the package version and the exe's file version. Throws when the merged config
+ * has no icon or its file is missing.
  */
 export function builderPreset(options: BuilderPresetOptions = {}): Configuration {
   const root = resolve(options.root ?? process.cwd());
@@ -51,7 +68,9 @@ export function builderPreset(options: BuilderPresetOptions = {}): Configuration
     buildVersion: version.semver,
     win: { target: [{ target: "dir", arch: ["x64"] }], ...(icon ? { icon } : {}) },
   };
-  return { ...preset, ...options.config };
+  const config: Configuration = { ...preset, ...options.config };
+  requireIcon(root, appName, config);
+  return config;
 }
 
 /** Runs electron-builder with the preset and returns the unpacked folder holding `<App>.Electron.exe`. */

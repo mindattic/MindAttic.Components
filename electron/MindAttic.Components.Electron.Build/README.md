@@ -46,7 +46,9 @@ The build is an unpacked Windows x64 folder (`dir` target, no installer) holding
 
 - `<App>` is `appName`, default the app's package.json `productName`.
 - `dist/**` and `package.json` are packed into `resources/app.asar`.
-- The icon is `icon` (relative to the app folder), default `build/icon.ico` when it exists.
+- The icon is `icon` (relative to the app folder), default `build/icon.ico` when it exists. A build whose merged
+  config has no `win.icon` or `icon`, or names a missing file, fails instead of shipping Electron's icon. A `win` block
+  in `config` replaces the preset's, so it carries its own `icon`.
 - `appId` defaults to `com.mindattic.<app name in lower case>`; electron-builder writes to `outDir`, default
   `artifacts/electron-builder` (the unpacked folder is `win-unpacked` inside it).
 - `config` is merged over the preset last.
