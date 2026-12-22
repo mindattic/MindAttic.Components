@@ -162,7 +162,7 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 - **S6.2.2 Drag-reorder rows** — M.COMP-T200 — MS-10.
 - **S6.2.3 GridView styles** — M.COMP-T201 — built (`MaGridHeader`, `MaGridRow`).
 #### F6.3 Menus — M.COMP-T251 — MS-10
-- **S6.3.1 Context menu control** — M.COMP-T59 — MS-10. A themed right-click menu that the Orchestrator's person tab
+- **S6.3.1 Context menu control** — M.COMP-T59 — built (`MaContextMenu`). A themed right-click menu that the Orchestrator's person tab
   (M.ORCH-T797) can switch to.
 - **S6.3.2 Checked dropdown items** — M.COMP-T191 — MS-10. A checkable row shows a check glyph.
 

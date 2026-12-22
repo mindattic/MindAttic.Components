@@ -135,6 +135,7 @@ Merge the theme once, in `App.xaml`:
 | *(implicit)* `ScrollBar`, `ScrollViewer` | Every other scroll bar is `MaScrollBar` on a `MaChrome` track; the corner where two bars meet is `MaChrome` |
 | `Controls.AddressBar` | Back/Forward/Reload(/Home) + URL textbox for a WebView2 pane |
 | `Controls.DropdownMenu` | Pinnable action menu driven by a trigger button |
+| `Controls.MaContextMenu` | Right-click menu with the `DropdownMenu` look: set it as an element's `ContextMenu` and fill it with plain `MenuItem`s (a string `Icon` is an icon-font glyph) and `Separator`s, themed at every depth |
 | `Controls.MaBadge` (+ `MaTag`) | Outlined state pill: optional icon-font glyph and a word in a state colour; `MaTag` is the plain type/category tag |
 | `Controls.MaLineChart` | Percent-over-time line chart: time and percent axes, reference lines, per-point segment colours, a dotted projection; `Compact="True"` draws a thumbnail with no axis text, only the projection label (for a tooltip) |
 | `Controls.MaModal` (+ `MaBackdrop`) | In-window modal dialog: dimmed backdrop, themed card, heading, close button, footer |

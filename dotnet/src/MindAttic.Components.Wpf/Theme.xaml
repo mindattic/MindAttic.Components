@@ -699,8 +699,13 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="Check" Grid.Column="0" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
-                                       Foreground="{DynamicResource MaAccent}" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                           Foreground="{DynamicResource MaAccent}" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                <!-- MenuItem.Icon: a string is an icon-font glyph; no Icon, no gap. -->
+                                <ContentPresenter x:Name="Icon" ContentSource="Icon" TextElement.FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                  Margin="0,0,8,0" VerticalAlignment="Center" />
+                            </StackPanel>
                             <ContentPresenter Grid.Column="1" ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource MaMuted}"
                                        Margin="16,0,0,0" VerticalAlignment="Center" />
@@ -732,6 +737,9 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                         </Trigger>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -749,6 +757,24 @@
         <Setter Property="Background" Value="{DynamicResource MaMuted}" />
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="0,4" />
+    </Style>
+
+    <!-- Implicit: every Controls.MaContextMenu, the MaDropdownMenu shell. Its own resources theme the plain MenuItems
+         and Separators in it, at every depth (a menu looks a Separator's style up by SeparatorStyleKey) (M.COMP-T59). -->
+    <Style TargetType="{x:Type ctl:MaContextMenu}" BasedOn="{StaticResource MaDropdownMenu}">
+        <Style.Resources>
+            <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource MaDropdownMenuItem}" />
+            <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="{x:Type Separator}" BasedOn="{StaticResource MaSeparator}">
+                <!-- The system menu separator's template leaves an icon gutter at the left. -->
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type Separator}">
+                            <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Style.Resources>
     </Style>
 
     <!-- A thin rounded progress bar: a MaSurface track outlined in MaControlBorder, filled in the
