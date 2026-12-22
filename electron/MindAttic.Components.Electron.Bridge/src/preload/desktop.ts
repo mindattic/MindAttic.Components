@@ -73,13 +73,15 @@ export interface MenuModelUpdate {
   readonly appMenu?: readonly MenuItemModel[] | null;
   readonly trayMenu?: readonly MenuItemModel[];
   readonly trayToolTip?: string;
+  /** The command id a double-click on the tray icon sends (source `tray`); null for none. */
+  readonly trayDoubleClick?: string | null;
   /** Named context menus, replaced by name. */
   readonly contextMenus?: Readonly<Record<string, readonly MenuItemModel[]>>;
 }
 
 export type MenuSource = 'app' | 'tray' | 'context';
 
-/** Sent when a menu item with an id is clicked. */
+/** Sent when a menu item with an id is clicked, or the tray icon is double-clicked and has a command for it. */
 export interface MenuCommand {
   readonly id: string;
   readonly source: MenuSource;

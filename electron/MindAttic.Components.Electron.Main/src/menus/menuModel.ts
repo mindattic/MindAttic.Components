@@ -14,6 +14,8 @@ export interface TrayModel {
   readonly icon: string;
   readonly toolTip?: string;
   readonly menu?: readonly MenuItemModel[];
+  /** The command id a double-click on the icon sends. Default: none. */
+  readonly doubleClick?: string;
 }
 
 /** The app's native menus as one declarative model. */
@@ -66,6 +68,11 @@ function text(value: unknown): string | undefined {
 
 function flag(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
+}
+
+/** `raw` when it can be a command id (text of 1 to 512 characters), else undefined. */
+export function commandId(raw: unknown): string | undefined {
+  return raw === "" ? undefined : text(raw);
 }
 
 /**

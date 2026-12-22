@@ -2,13 +2,14 @@ import { Tray } from "electron";
 import { buildMenu, type MenuClickHandler } from "./buildMenu.js";
 import type { MenuItemModel, TrayModel } from "./menuModel.js";
 
-/** The app's tray icon with its menu built from the model. A click on the icon calls `onActivate`. */
+/** The app's tray icon with its menu built from the model. */
 export class AppTray {
   readonly #tray: Tray;
 
-  constructor(model: TrayModel, onClick: MenuClickHandler, onActivate: () => void) {
+  constructor(model: TrayModel, onClick: MenuClickHandler, onActivate: () => void, onDoubleClick: () => void) {
     this.#tray = new Tray(model.icon);
     this.#tray.on("click", onActivate);
+    this.#tray.on("double-click", onDoubleClick);
     this.setToolTip(model.toolTip ?? "");
     this.setMenu(model.menu ?? [], onClick);
   }

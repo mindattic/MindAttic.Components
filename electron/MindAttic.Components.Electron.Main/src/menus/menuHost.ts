@@ -4,6 +4,7 @@ import { senderWindow } from "../windows/windowControls.js";
 import { applyAppMenu, type MenuClickHandler } from "./buildMenu.js";
 import { popupContextMenu } from "./contextMenu.js";
 import {
+  commandId,
   sanitizeMenuItems,
   withChecked,
   type MenuCommand,
@@ -19,6 +20,8 @@ export interface MenuHostOptions {
   /** The renderer's origin: only its main frames may change menus or pop them up. */
   readonly origin: string;
   readonly getWindow: () => BrowserWindow | undefined;
+  /** Whether a click on the tray icon shows the main window. Default: true. */
+  readonly showOnTrayClick?: boolean;
   /** Called for every command, before it reaches the renderer. */
   readonly onCommand?: (command: MenuCommand) => void;
 }
@@ -31,6 +34,7 @@ export interface MenuHostOptions {
 export class MenuHost {
   #appMenu: readonly MenuItemModel[] | null | undefined;
   #trayMenu: readonly MenuItemModel[];
+  #trayDoubleClick: string | undefined;
   #contextMenus: Record<string, readonly MenuItemModel[]>;
   readonly #tray: AppTray | undefined;
 
@@ -38,14 +42,22 @@ export class MenuHost {
     const { model } = options;
     this.#appMenu = model.appMenu === null ? null : model.appMenu && sanitizeMenuItems(model.appMenu);
     this.#trayMenu = sanitizeMenuItems(model.tray?.menu ?? []);
+    this.#trayDoubleClick = commandId(model.tray?.doubleClick);
     this.#contextMenus = {};
     for (const [name, items] of Object.entries(model.contextMenus ?? {})) this.#contextMenus[name] = sanitizeMenuItems(items);
     if (this.#appMenu !== undefined) applyAppMenu(this.#appMenu, this.#handler("app"));
     else if (process.platform !== "darwin") applyAppMenu(null, this.#handler("app"));
     this.#tray = model.tray
-      ? new AppTray({ ...model.tray, menu: this.#trayMenu }, this.#handler("tray"), () => {
-          this.#showWindow();
-        })
+      ? new AppTray(
+          { ...model.tray, menu: this.#trayMenu },
+          this.#handler("tray"),
+          () => {
+            if (options.showOnTrayClick ?? true) this.#showWindow();
+          },
+          () => {
+            if (this.#trayDoubleClick !== undefined) this.#handler("tray")(this.#trayDoubleClick, undefined, undefined);
+          },
+        )
       : undefined;
 
     ipcMain.handle(IpcChannel.menuSetModel, (event, raw: unknown) => {
@@ -71,6 +83,7 @@ export class MenuHost {
     return {
       ...(this.#appMenu !== undefined ? { appMenu: this.#appMenu } : {}),
       trayMenu: this.#trayMenu,
+      ...(this.#trayDoubleClick !== undefined ? { trayDoubleClick: this.#trayDoubleClick } : {}),
       contextMenus: { ...this.#contextMenus },
     };
   }
@@ -85,6 +98,7 @@ export class MenuHost {
       this.#trayMenu = sanitizeMenuItems(update.trayMenu);
       this.#tray?.setMenu(this.#trayMenu, this.#handler("tray"));
     }
+    if (update.trayDoubleClick !== undefined) this.#trayDoubleClick = commandId(update.trayDoubleClick);
     if (typeof update.trayToolTip === "string") this.#tray?.setToolTip(update.trayToolTip);
     if (update.contextMenus && typeof update.contextMenus === "object") {
       for (const [name, items] of Object.entries(update.contextMenus)) this.#contextMenus[name] = sanitizeMenuItems(items);

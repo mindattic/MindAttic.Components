@@ -195,7 +195,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   registerWindowControls(origin);
   registerDialogs(origin);
-  const menus = new MenuHost({ model: resolved.menus ?? {}, origin, getWindow: () => mainWindow });
+  const menus = new MenuHost({ model: resolved.menus ?? {}, origin, getWindow: () => mainWindow, showOnTrayClick: mode.show });
   app.on("will-quit", () => { menus.dispose(); });
   const shortcuts = resolved.shortcuts
     ? new ShortcutHost(
