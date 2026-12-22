@@ -131,7 +131,8 @@ export interface CreateAppOptions {
   /**
    * Local folders the renderer may read by name, served read-only by Main on `app://<name>/media/<root>/<path>`
    * (`{ shots: "D:\\Shots" }` serves `D:\Shots\a\b.png` as `app://<name>/media/shots/a/b.png`): GET and HEAD only,
-   * nothing outside the folder. Never `file://`, never a backend route. Default: none.
+   * nothing outside the folder. The page may show them and read them with fetch(), in dev too. Never `file://`, never
+   * a backend route. Default: none.
    */
   readonly media?: MediaRoots;
   /**

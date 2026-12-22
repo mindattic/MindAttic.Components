@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { net, protocol, type Session } from "electron";
+import { mediaHeaders } from "./mediaHeaders.js";
 
 /** The scheme the built renderer loads from: `app://<name>/index.html`. */
 export const APP_SCHEME = "app";
@@ -11,7 +12,7 @@ export function registerAppScheme(): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: APP_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true },
+      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, codeCache: true },
     },
   ]);
 }
@@ -91,15 +92,6 @@ async function isFile(path: string): Promise<boolean> {
   }
 }
 
-/**
- * Sent with every media file: a file opened as a page gets no script, no plugins and an opaque origin, so a local
- * HTML or SVG file can never act as the app.
- */
-const MEDIA_HEADERS: Readonly<Record<string, string>> = {
-  "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
-  "X-Content-Type-Options": "nosniff",
-};
-
 export interface AppProtocolOptions {
   readonly name: string;
   readonly rendererDir: string;
@@ -107,6 +99,8 @@ export interface AppProtocolOptions {
   readonly headers?: () => Record<string, string>;
   /** Local folders served read-only on `app://<name>/media/<root>/<path>`. Default: none. */
   readonly media?: MediaRoots;
+  /** The dev server's origin, whose pages may read media roots as the built app's own can. Default: no other origin. */
+  readonly mediaReadableBy?: string;
 }
 
 /**
@@ -132,7 +126,7 @@ export function handleAppProtocol(session: Session, options: AppProtocolOptions)
       });
       if (!response.ok) return new Response("Not found", { status: 404 });
       const headers = new Headers(response.headers);
-      for (const [key, value] of Object.entries(MEDIA_HEADERS)) headers.set(key, value);
+      for (const [key, value] of Object.entries(mediaHeaders(options.mediaReadableBy))) headers.set(key, value);
       return new Response(response.body, { status: response.status, headers });
     }
     const file = resolveInside(options.rendererDir, url.pathname);

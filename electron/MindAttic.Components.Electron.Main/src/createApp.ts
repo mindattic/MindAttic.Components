@@ -125,6 +125,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
           ...resolved.csp,
           "img-src": [...(resolved.csp?.["img-src"] ?? []), mediaOrigin],
           "media-src": [...(resolved.csp?.["media-src"] ?? []), mediaOrigin],
+          "connect-src": [...(resolved.csp?.["connect-src"] ?? []), mediaOrigin],
         }
       : (resolved.csp ?? {});
   const policy = buildCsp({ devServerUrl: resolved.devServerUrl, additions: csp });
@@ -133,6 +134,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     rendererDir: resolved.rendererDir,
     headers: () => ({ "Content-Security-Policy": policy }),
     ...(resolved.media ? { media: resolved.media } : {}),
+    ...(resolved.devServerUrl ? { mediaReadableBy: origin } : {}),
   });
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
