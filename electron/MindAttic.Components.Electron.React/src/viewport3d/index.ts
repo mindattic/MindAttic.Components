@@ -17,6 +17,9 @@ export {
   type FovAxis,
   type FrameOptions,
 } from "./camera.js";
+export type { PickOptions, PointerHandlers, ViewportDrag, ViewportPointer } from "./pointer.js";
+export type { HitRank } from "./pick.js";
+export { axisDrag, axisParameter, planeDrag, planeHit, type DragPath } from "./drag.js";
 export { DEFAULT_LIGHTS, createLights, type DirectionalLightSpec, type LightRig } from "./lights.js";
 export { axisTriad, type AxisSpec } from "./axes.js";
 export { arrowGeometry, fireConeGeometry, grid, type GridOptions } from "./shapes.js";

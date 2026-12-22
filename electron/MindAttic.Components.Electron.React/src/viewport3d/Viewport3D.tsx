@@ -9,12 +9,13 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import type { Box3, Object3D, PerspectiveCamera, Ray, Vector3, Vector3Like } from "three";
+import type { Box3, Intersection, Object3D, PerspectiveCamera, Ray, Vector3, Vector3Like } from "three";
 import { Vector3 as Vec3 } from "three";
 import { cx } from "../cx.js";
 import type { CameraView, FovAxis, FrameOptions } from "./camera.js";
 import { DEFAULT_LIGHTS, type LightRig } from "./lights.js";
 import { attachInput, viewKey } from "./orbitInput.js";
+import type { PickOptions, PointerHandlers } from "./pointer.js";
 import { ViewportCore, type InsetSpec, type MoveOptions, type ProjectedPoint, type ViewportPoint } from "./ViewportCore.js";
 
 /** Text or controls that stay by a point of the scene at a readable size, e.g. a model's name under it. */
@@ -37,12 +38,14 @@ export interface Viewport3DHandle {
   requestRender(): void;
   /** The ray from the camera through a viewport point, in world space. */
   rayAt(point: ViewportPoint): Ray | undefined;
+  /** Everything shown under a viewport point, however deep behind other objects, best first. */
+  pick(point: ViewportPoint, options?: PickOptions): Intersection[];
   /** Where a point of the scene shows in the viewport. */
   project(point: Vector3): ProjectedPoint | undefined;
   focus(): void;
 }
 
-export interface Viewport3DProps extends Omit<ComponentPropsWithRef<"div">, "children"> {
+export interface Viewport3DProps extends Omit<ComponentPropsWithRef<"div">, "children">, PointerHandlers {
   readonly handle?: Ref<Viewport3DHandle>;
   /** The view's accessible name. */
   readonly label: string;
@@ -78,7 +81,7 @@ const noLabels: readonly ViewportLabel[] = [];
 /**
  * A 3D view on three.js: the app passes three.js objects (from `@mindattic/electron-react/viewport3d`'s `THREE`, so
  * there is one copy of the library) and the kit draws them, turns them with the mouse and frames them. Left-drag
- * orbits, right- or middle-drag pans, the wheel zooms. Several viewports can stand side by side, up to the browser's
+ * orbits, right- or middle-drag pans, the wheel zooms; `onPress` can take a press over to drag something instead. Several viewports can stand side by side, up to the browser's
  * limit of 16 WebGL contexts in a window. Fills its parent's height.
  */
 export function Viewport3D({
@@ -95,6 +98,10 @@ export function Viewport3D({
   inset,
   labels = noLabels,
   onFrame,
+  onPress,
+  onTap,
+  onDoubleTap,
+  onHover,
   className,
   style,
   onKeyDown,
@@ -105,8 +112,9 @@ export function Viewport3D({
   const core = useRef<ViewportCore | null>(null);
   const labelElements = useRef(new Map<string, HTMLDivElement>());
   const [error, setError] = useState<string>();
-  const latest = useRef({ zoomToPointer, labels, onFrame });
-  latest.current = { zoomToPointer, labels, onFrame };
+  const now = { zoomToPointer, labels, onFrame, onPress, onTap, onDoubleTap, onHover };
+  const latest = useRef(now);
+  latest.current = now;
 
   useLayoutEffect(() => {
     const element = host.current;
@@ -159,6 +167,7 @@ export function Viewport3D({
       frame: (what, options) => core.current?.frame(what, options),
       requestRender: () => core.current?.requestRender(),
       rayAt: (point) => core.current?.rayAt(point),
+      pick: (point, options) => core.current?.pick(point, options) ?? [],
       project: (point) => core.current?.project(point),
       focus: () => host.current?.focus(),
     }),

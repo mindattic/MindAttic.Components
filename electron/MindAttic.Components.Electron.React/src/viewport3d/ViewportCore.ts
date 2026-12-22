@@ -1,4 +1,17 @@
-import { Box3, Group, MathUtils, Object3D, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Ray } from "three";
+import {
+  Box3,
+  Group,
+  MathUtils,
+  Object3D,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Intersection,
+  type Ray,
+} from "three";
 import {
   boundsOf,
   clipPlanes,
@@ -12,6 +25,8 @@ import {
   type FrameOptions,
 } from "./camera.js";
 import { createLights, DEFAULT_LIGHTS, type LightRig } from "./lights.js";
+import { pickHits } from "./pick.js";
+import type { PickOptions } from "./pointer.js";
 
 /** A point in the viewport, in CSS px from its top left corner. */
 export interface ViewportPoint {
@@ -47,6 +62,8 @@ export interface MoveOptions {
 
 const ORBIT_PER_PIXEL = MathUtils.degToRad(0.4);
 const INSET_FOV = 40;
+/** How near a pointer must come to a line or point to hit it. */
+const LINE_HIT_PX = 5;
 
 /** Puts exactly `next` in `group`, leaving the objects already there attached. */
 function syncChildren(group: Group, next: readonly Object3D[]): void {
@@ -228,6 +245,19 @@ export class ViewportCore {
     const ndc = new Vector2((2 * point.x) / Math.max(this.width, 1) - 1, 1 - (2 * point.y) / Math.max(this.height, 1));
     this.raycaster.setFromCamera(ndc, this.camera);
     return this.raycaster.ray.clone();
+  }
+
+  /** Everything shown under a viewport point, however deep behind other objects, best first. */
+  pick(point: ViewportPoint, { rank, objects }: PickOptions = {}): Intersection[] {
+    this.rayAt(point);
+    // Matrices are otherwise brought up to date only by a draw, and an app may have moved something since the last.
+    this.content.updateMatrixWorld();
+    this.overlay.updateMatrixWorld();
+    const distance = this.camera.position.distanceTo(this.target);
+    const perPixel = (2 * distance * Math.tan(MathUtils.degToRad(this.camera.fov) / 2)) / Math.max(this.height, 1);
+    this.raycaster.params.Line.threshold = perPixel * LINE_HIT_PX;
+    this.raycaster.params.Points.threshold = perPixel * LINE_HIT_PX;
+    return pickHits(this.raycaster, objects ?? [...this.content.children, ...this.overlay.children], rank);
   }
 
   project(point: Vector3): ProjectedPoint {

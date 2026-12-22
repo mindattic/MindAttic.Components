@@ -1,11 +1,16 @@
+import { pointerFrom, type PointerHandlers, type ViewportDrag } from "./pointer.js";
 import type { ViewportCore } from "./ViewportCore.js";
 
-export interface InputSettings {
+export interface InputSettings extends PointerHandlers {
   /** Zoom toward what is under the pointer instead of the orbit's centre. */
   readonly zoomToPointer: boolean;
 }
 
 const LINE_PX = 40;
+/** How far a press may wander and still be a tap. */
+const TAP_PX = 4;
+/** How far a press the app took goes before it counts as a move. */
+const DRAG_PX = 2;
 
 /** The factor one wheel event zooms by, whether it reports px, lines or pages. */
 export function wheelFactor(event: { readonly deltaY: number; readonly deltaMode: number }): number {
@@ -13,53 +18,98 @@ export function wheelFactor(event: { readonly deltaY: number; readonly deltaMode
   return Math.exp(Math.max(-300, Math.min(300, px)) * 0.0015);
 }
 
+interface Press {
+  readonly id: number;
+  readonly button: number;
+  readonly pan: boolean;
+  /** The app's, when it took the press; otherwise the camera's. */
+  readonly drag: ViewportDrag | undefined;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+
 /**
- * The mouse on a viewport: left-drag orbits, right- or middle-drag (or Shift with left) pans, the wheel zooms.
+ * The mouse on a viewport. The app is offered each main-button press first (`onPress`); one it leaves turns the camera:
+ * left-drag orbits, right- or middle-drag (or Shift with left) pans, the wheel zooms. Escape cancels the app's drag.
  * Returns the function that takes the listeners off again.
  */
 export function attachInput(core: ViewportCore, host: HTMLElement, settings: () => InputSettings): () => void {
   const { canvas } = core;
-  let drag: { id: number; x: number; y: number; pan: boolean } | undefined;
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let press: Press | undefined;
+
+  const release = (): Press | undefined => {
+    const was = press;
+    press = undefined;
+    if (was && canvas.hasPointerCapture(was.id)) canvas.releasePointerCapture(was.id);
+    return was;
+  };
+  const cancel = () => release()?.drag?.onCancel?.();
 
   const down = (event: PointerEvent) => {
-    if (drag || event.button > 2) return;
-    // Focus by hand: preventDefault below, which stops middle-click autoscroll, would also stop the click's own focus.
+    // Middle-click would start autoscroll.
+    if (event.button === 1) event.preventDefault();
+    if (press || event.button > 2) return;
     host.focus({ preventScroll: true });
-    event.preventDefault();
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: event.button !== 0 || event.shiftKey };
-    canvas.setPointerCapture(event.pointerId);
+    const { pointerId: id, button, clientX: x, clientY: y } = event;
+    const drag = button === 0 ? settings().onPress?.(pointerFrom(core, event)) : undefined;
+    press = { id, button, pan: button !== 0 || event.shiftKey, drag, x, y, moved: false };
+    canvas.setPointerCapture(id);
   };
   const move = (event: PointerEvent) => {
-    if (drag?.id !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    if (drag.pan) core.pan(dx, dy);
+    if (!press) {
+      if (event.buttons === 0) settings().onHover?.(pointerFrom(core, event));
+      return;
+    }
+    if (press.id !== event.pointerId) return;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (!press.moved && Math.hypot(dx, dy) < (press.drag ? DRAG_PX : TAP_PX)) return;
+    press.moved = true;
+    press.x = event.clientX;
+    press.y = event.clientY;
+    if (press.drag) press.drag.onMove?.(pointerFrom(core, event));
+    else if (press.pan) core.pan(dx, dy);
     else core.orbit(dx, dy);
   };
-  const end = (event: PointerEvent) => {
-    if (drag?.id === event.pointerId) drag = undefined;
+  const up = (event: PointerEvent) => {
+    if (press?.id !== event.pointerId || press.button !== event.button) return;
+    const was = release();
+    if (was?.drag) was.drag.onEnd?.(pointerFrom(core, event), was.moved);
+    else if (was?.button === 0 && !was.moved) settings().onTap?.(pointerFrom(core, event));
   };
-  const wheel = (event: WheelEvent) => {
+  const lost = (event: PointerEvent) => {
+    if (press?.id === event.pointerId) cancel();
+  };
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !press?.drag) return;
+    // The key was for the drag: nothing else (a dialog, the app's own Escape) should act on it too.
     event.preventDefault();
-    core.zoom(wheelFactor(event), settings().zoomToPointer ? core.pointAt(event) : undefined);
+    event.stopImmediatePropagation();
+    cancel();
   };
-  const menu = (event: Event) => { event.preventDefault(); };
 
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", end);
-  canvas.addEventListener("lostpointercapture", end);
-  canvas.addEventListener("wheel", wheel, { passive: false });
-  canvas.addEventListener("contextmenu", menu);
+  canvas.addEventListener("pointerdown", down, { signal });
+  canvas.addEventListener("pointermove", move, { signal });
+  canvas.addEventListener("pointerup", up, { signal });
+  canvas.addEventListener("lostpointercapture", lost, { signal });
+  canvas.addEventListener("pointerleave", () => { if (!press) settings().onHover?.(undefined); }, { signal });
+  canvas.addEventListener("dblclick", (event) => { settings().onDoubleTap?.(pointerFrom(core, event)); }, { signal });
+  canvas.addEventListener("contextmenu", (event) => { event.preventDefault(); }, { signal });
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      core.zoom(wheelFactor(event), settings().zoomToPointer ? core.pointAt(event) : undefined);
+    },
+    { signal, passive: false },
+  );
+  window.addEventListener("keydown", escape, { signal, capture: true });
   return () => {
-    canvas.removeEventListener("pointerdown", down);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("pointerup", end);
-    canvas.removeEventListener("lostpointercapture", end);
-    canvas.removeEventListener("wheel", wheel);
-    canvas.removeEventListener("contextmenu", menu);
+    cancel();
+    listeners.abort();
   };
 }
 
