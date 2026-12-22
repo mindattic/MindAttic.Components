@@ -47,7 +47,7 @@ export interface MindAtticApp {
   readonly menus: MenuHost;
   /** The app's global and local shortcuts, when it has `shortcuts`. */
   readonly shortcuts: ShortcutHost | undefined;
-  /** Native notifications; a click focuses the app and routes the notification's link. */
+  /** Native notifications; a click focuses the app and routes the notification's link, or only sends its command. */
   readonly notifications: NotificationHost;
 }
 

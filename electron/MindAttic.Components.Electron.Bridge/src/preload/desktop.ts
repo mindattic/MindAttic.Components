@@ -79,9 +79,9 @@ export interface MenuModelUpdate {
   readonly contextMenus?: Readonly<Record<string, readonly MenuItemModel[]>>;
 }
 
-export type MenuSource = 'app' | 'tray' | 'context';
+export type MenuSource = 'app' | 'tray' | 'context' | 'notification';
 
-/** Sent when a menu item with an id is clicked, or the tray icon is double-clicked and has a command for it. */
+/** Sent when a menu item with an id is clicked, or the tray icon is double-clicked or a notification clicked and has a command for it. */
 export interface MenuCommand {
   readonly id: string;
   readonly source: MenuSource;
@@ -156,9 +156,14 @@ export interface NotificationRequest {
   readonly body: string;
   /**
    * An `<app>://` link of the app's own `protocol`: clicking the notification focuses the app and routes the link like
-   * any deep link (`onDeepLink`). Without one, a click only focuses the app.
+   * any deep link (`onDeepLink`). Without a link or a command, a click only focuses the app.
    */
   readonly link?: string;
+  /**
+   * The command id a click sends to the main window's page (`onMenuCommand`, source `notification`) without showing or
+   * focusing the window. Not together with `link`.
+   */
+  readonly command?: string;
 }
 
 /**

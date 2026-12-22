@@ -1,13 +1,11 @@
 import { IpcChannel } from "@mindattic/electron-bridge/main";
-import type { NotificationRequest } from "@mindattic/electron-bridge/preload";
+import type { MenuCommand, NotificationRequest } from "@mindattic/electron-bridge/preload";
 import { ipcMain, Notification, type BrowserWindow } from "electron";
 import { senderWindow } from "../windows/windowControls.js";
 import { parseDeepLink, type DeepLinkRouter } from "./deepLinks.js";
+import { parseNotificationRequest } from "./notificationRequest.js";
 
 export type { NotificationRequest } from "@mindattic/electron-bridge/preload";
-
-const MAX_TITLE_LENGTH = 256;
-const MAX_BODY_LENGTH = 4096;
 
 export interface NotificationHostOptions {
   /** The renderer's origin: only its main frames may show notifications. */
@@ -19,7 +17,8 @@ export interface NotificationHostOptions {
 
 /**
  * Shows native notifications for the renderer (`window.mindattic.desktop.notify`) or Main. A click focuses the main
- * window and, when the notification has a link, routes it through the deep-link path (`onDeepLink`). Create it once.
+ * window and, when the notification has a link, routes it through the deep-link path (`onDeepLink`); one with a command
+ * only sends it to the main window's page (`onMenuCommand`), so a hidden window stays hidden. Create it once.
  */
 export class NotificationHost {
   /** Held until clicked or closed, so a notification is not collected before its click arrives. */
@@ -28,24 +27,17 @@ export class NotificationHost {
   constructor(private readonly options: NotificationHostOptions) {
     ipcMain.handle(IpcChannel.notify, (event, raw: unknown) => {
       senderWindow(event, options.origin);
-      const request = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-      if (typeof request.title !== "string" || request.title.length === 0) throw new Error("notify: title must be text.");
-      if (request.body !== undefined && typeof request.body !== "string") throw new Error("notify: body must be text.");
-      if (request.link !== undefined && typeof request.link !== "string") throw new Error("notify: link must be text.");
-      return this.notify({
-        title: request.title.slice(0, MAX_TITLE_LENGTH),
-        body: (request.body ?? "").slice(0, MAX_BODY_LENGTH),
-        ...(request.link !== undefined ? { link: request.link } : {}),
-      });
+      return this.notify(parseNotificationRequest(raw));
     });
   }
 
   /**
    * Shows `request`; answers false where the OS has no notifications. Throws when its link is not a valid link of the
-   * app's own protocol.
+   * app's own protocol, or it has both a link and a command.
    */
   notify(request: NotificationRequest): boolean {
-    const { link } = request;
+    const { link, command } = request;
+    if (link !== undefined && command !== undefined) throw new Error("notify: give a link or a command, not both.");
     const deepLinks = this.options.deepLinks;
     if (link !== undefined && (!deepLinks || !parseDeepLink(deepLinks.scheme, link))) {
       throw new Error("notify: link must be a link of the app's own protocol (createApp({ protocol })).");
@@ -57,7 +49,8 @@ export class NotificationHost {
     };
     notification.on("click", () => {
       release();
-      if (link !== undefined && deepLinks) deepLinks.route(link);
+      if (command !== undefined) this.#send({ id: command, source: "notification" });
+      else if (link !== undefined && deepLinks) deepLinks.route(link);
       else this.#focus();
     });
     notification.on("close", release);
@@ -65,6 +58,11 @@ export class NotificationHost {
     this.#shown.add(notification);
     notification.show();
     return true;
+  }
+
+  #send(command: MenuCommand): void {
+    const window = this.options.getWindow();
+    if (window && !window.isDestroyed()) window.webContents.send(IpcChannel.menuCommand, command);
   }
 
   #focus(): void {
