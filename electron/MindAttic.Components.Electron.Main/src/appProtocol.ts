@@ -7,12 +7,16 @@ import { mediaHeaders } from "./mediaHeaders.js";
 /** The scheme the built renderer loads from: `app://<name>/index.html`. */
 export const APP_SCHEME = "app";
 
-/** Must run before the app is ready: makes `app://` a standard, secure origin with fetch support. */
-export function registerAppScheme(): void {
+/**
+ * Must run before the app is ready: makes `app://` a standard, secure origin with fetch support. `readFromOtherOrigins`
+ * lets pages of another origin fetch from it, which the dev server's page needs for media roots. Electron doesn't check
+ * a handled scheme's Access-Control-Allow-Origin, so leave it off in a built app.
+ */
+export function registerAppScheme(readFromOtherOrigins = false): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: APP_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, codeCache: true },
+      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: readFromOtherOrigins, codeCache: true },
     },
   ]);
 }

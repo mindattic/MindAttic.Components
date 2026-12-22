@@ -104,7 +104,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   const supervised = Object.values(resolved.allBackends).filter((spec): spec is BackendOptions => !isEndpointBackend(spec));
   const logName = resolved.logName ?? supervised[0]?.appName ?? resolved.title;
   enableCrashDumps(logName);
-  registerAppScheme();
+  registerAppScheme(resolved.devServerUrl !== undefined);
   await app.whenReady();
 
   const logger = await MindAtticLogger.open(logName, {
