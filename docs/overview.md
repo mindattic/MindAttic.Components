@@ -115,6 +115,7 @@ Merge the theme once, in `App.xaml`:
 | `MaHeading`, `MaSectionLabel`, `MaMutedText` | Text styles: a level-2 heading, a muted level-3 section label, trimmed muted text |
 | `MaHyperlink` | A `Hyperlink` in text: `MaLink`, SemiBold, no underline at rest, underlined on hover and keyboard focus, `MaMuted` when disabled. Base a style on it to add a `Command` (e.g. the Orchestrator's ticket ids) |
 | `MaCard` | A raised, bordered `Border` that groups content |
+| `MaChip` | A small outlined pill `Border` around any content (a word, a glyph and a word, a link button): `MaControlBorder` outline unless you set `BorderBrush` to a state colour. Base a style on it for state triggers; for a plain glyph and word use `Controls.MaBadge` |
 | `MaPillChoice` | A `ListBox` as a wrapping row of single-choice pills; the chosen one fills with `MaAccent` |
 | `MaPillToggle` | A `ToggleButton` pill, filled with `MaAccent` while on |
 | `MaStatCard`, `MaSmallStat` | Stat tiles on `MaTileButton` (value over caption); the small one has no size of its own and reads its tooltip as help text |

@@ -63,6 +63,28 @@ public sealed class BuildingBlockStyleTests
     });
 
     [Test]
+    public void A_chip_is_a_small_outlined_pill_whose_outline_a_based_on_style_can_colour() => Sta(() =>
+    {
+        var chip = new Border { Child = new TextBlock { Text = "Approved" } };
+        var window = Show(chip, "MaChip");
+        try
+        {
+            Assert.That(chip.BorderBrush, Is.EqualTo(window.FindResource("MaControlBorder")));
+            Assert.That(chip.BorderThickness, Is.EqualTo(new Thickness(1)));
+            Assert.That(chip.CornerRadius, Is.EqualTo(new CornerRadius(9)));
+            Assert.That(chip.Padding, Is.EqualTo(new Thickness(7, 1, 7, 1)));
+
+            var state = new Style(typeof(Border), (Style)window.FindResource("MaChip"));
+            state.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("MaGood")));
+            chip.Style = state;
+            Pump();
+            Assert.That(chip.BorderBrush, Is.EqualTo(window.FindResource("MaGood")));
+            Assert.That(chip.CornerRadius, Is.EqualTo(new CornerRadius(9)));
+        }
+        finally { window.Close(); }
+    });
+
+    [Test]
     public void Stat_tiles_are_tile_buttons_with_the_focus_ring_and_the_small_one_speaks_its_tooltip() => Sta(() =>
     {
         var small = new Button { Content = "12", ToolTip = "Twelve agents working" };

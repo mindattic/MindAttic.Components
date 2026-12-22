@@ -328,6 +328,19 @@
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
 
+    <!-- A chip: a small outlined pill around any content (a word, a glyph and a word, a link button), for
+         a Border the app fills itself. Neutral outline; set BorderBrush (or base a style on this one) for
+         a state colour, and keep the word so the state isn't colour alone (WCAG 1.4.1). For a plain glyph
+         and word, Controls.MaBadge does it in one element. M.COMP-T202. -->
+    <Style x:Key="MaChip" TargetType="{x:Type Border}">
+        <Setter Property="BorderBrush" Value="{DynamicResource MaControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="7,1" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- A stat tile: MaTileButton sized for a big value over a caption (a summary card a click acts
          on, e.g. filtering to that group), with the focus ring. -->
     <Style x:Key="MaStatCard" TargetType="{x:Type Button}" BasedOn="{StaticResource MaTileButton}">

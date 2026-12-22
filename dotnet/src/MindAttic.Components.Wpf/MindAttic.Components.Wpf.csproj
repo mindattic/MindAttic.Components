@@ -58,7 +58,7 @@
       on close. MaProgressBar styles a ProgressBar as a thin rounded track with a coloured fill,
       determinate or indeterminate. MaBadge is a small outlined pill (an optional icon-font glyph
       and a word in a state colour) with a plain MaTag variant for a type or category label.
-      Building blocks: MaPillChoice (a single-choice pill row), MaPillToggle, MaCard,
+      Building blocks: MaPillChoice (a single-choice pill row), MaPillToggle, MaCard, MaChip,
       MaStatCard/MaSmallStat tiles, the MaFocusRing keyboard focus ring, MaHeading/MaSectionLabel/
       MaMutedText text styles, and MaLineChart, a themed percent-over-time line chart (time and
       percent axes, reference lines, per-point segment colours, a dotted projection).
