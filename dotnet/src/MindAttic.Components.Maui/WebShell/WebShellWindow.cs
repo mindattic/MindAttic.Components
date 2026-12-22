@@ -16,7 +16,8 @@ namespace MindAttic.Components.Maui.WebShell;
 /// A MAUI window on Windows whose whole client is a WebView2 page answered by <see cref="WebShellHost"/>, so a page built
 /// with @mindattic/webview2-shell draws its own title bar and window buttons as it does in an Electron frameless window.
 /// The AppWindow's presenter keeps its resize border and drops the title bar, and MAUI's own title bar row is collapsed,
-/// so the page fills the client; the page's startDrag moves the window
+/// so the page fills the client; the top edge still resizes, since WinUI's non-client input window over the page answers
+/// HTTOP there (no strip as in the WPF kit is needed). The page's startDrag moves the window
 /// through the native caption, so snap and dragging a maximized window down work as on any window. WinUI's WebView2 has
 /// no zoom factor of its own, so the page's zoom is DevTools' device metrics override, scaled by the zoom: the viewport
 /// shrinks and the page reflows as in Electron. It is kept across navigations and monitor scale changes.
@@ -52,10 +53,13 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
         _options = options;
 
         Title = options.Title ?? AppName;
-        Width = options.Width;
-        Height = options.Height;
-        MinimumWidth = options.MinWidth;
-        MinimumHeight = options.MinHeight;
+        // An Electron frameless window's bounds are all page; this window keeps the native left, right and bottom
+        // frames, invisible but counted in Width and Height, so they are added and the page gets the size asked for.
+        var (side, bottom) = FrameDips();
+        Width = options.Width + 2 * side;
+        Height = options.Height + bottom;
+        MinimumWidth = options.MinWidth + 2 * side;
+        MinimumHeight = options.MinHeight + bottom;
         _state = options.SaveWindowState ? new WebShellWindowState(AppFolder, windowKey) : null;
         Page = new ContentPage { BackgroundColor = options.BackgroundColor, Padding = 0, Content = _view };
 
@@ -151,6 +155,14 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     /// <summary>Routes the first link in the deep-link scheme among a later launch's <paramref name="args"/>; false when there is none.</summary>
     public bool RouteDeepLinks(IEnumerable<string> args) =>
         _options.DeepLinkScheme is { } scheme && DeepLinks.Find(scheme, args) is { } link && RouteDeepLink(link.Url);
+
+    private static (double Side, double Bottom) FrameDips()
+    {
+        var dpi = GetDpiForSystem();
+        var padding = GetSystemMetricsForDpi(SmCxPaddedBorder, dpi);
+        return ((GetSystemMetricsForDpi(SmCxSizeFrame, dpi) + padding) * 96.0 / dpi,
+            (GetSystemMetricsForDpi(SmCySizeFrame, dpi) + padding) * 96.0 / dpi);
+    }
 
     private void OnPlatformWindow()
     {
@@ -331,6 +343,9 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
 
     private const int WmNcLButtonDown = 0x00A1;
     private const int HtCaption = 2;
+    private const int SmCxSizeFrame = 32;
+    private const int SmCySizeFrame = 33;
+    private const int SmCxPaddedBorder = 92;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Point
@@ -354,4 +369,10 @@ public class WebShellWindow : Microsoft.Maui.Controls.Window, IWebShellWindow
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForSystem();
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 }

@@ -28,7 +28,8 @@
     <!-- M.COMP-T670: 13.2.4, Microsoft.Extensions.Validation 10.0.16, so packs pass the NuGet audit. -->
     <!-- M.COMP-T651: 13.2.5, no .pri listing the static web assets under lib\, where the package does not have them. -->
     <!-- M.COMP-T696: 13.2.6, the WebView package's _framework/blazor.modules.json is no longer listed as the kit's own asset. -->
-    <Version>13.2.6</Version>
+    <!-- M.COMP-T671: 13.2.7, WebShellWindow's Width, Height, MinWidth and MinHeight size the page, as the WPF kit's do. -->
+    <Version>13.2.7</Version>
     <Description>The MindAttic controls for MAUI + Blazor Hybrid apps, as Razor components on the same --ma-* tokens
       and control CSS the Electron kit uses. Wrap the app in MaKitRoot to apply a theme.</Description>
     <PackageTags>maui;blazor;razor;theme;controls;mindattic</PackageTags>
