@@ -50,6 +50,12 @@ export const IpcChannel = {
   windowIsMaximized: 'mindattic:window:isMaximized',
   /** Main → renderer (maximized: boolean): sent when the window is maximized or restored. */
   windowMaximizedChanged: 'mindattic:window:maximizedChanged',
+  /** invoke(active: boolean): whether the main window's page has a handler for its close. */
+  windowCloseGuard: 'mindattic:window:closeGuard',
+  /** invoke(id, 'close' | 'stay' | 'hold' | 'failed'): the page's answer to a close request. */
+  windowCloseAnswer: 'mindattic:window:closeAnswer',
+  /** Main → renderer (id, reason: CloseReason): the window is about to close; the same id again asks whether it still holds. */
+  windowCloseRequested: 'mindattic:window:closeRequested',
 
   /** invoke(OpenFileOptions) → string[]: the chosen paths, empty when cancelled. */
   dialogOpenFile: 'mindattic:dialog:openFile',
@@ -80,6 +86,8 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.windowShow,
   IpcChannel.windowHide,
   IpcChannel.windowIsMaximized,
+  IpcChannel.windowCloseGuard,
+  IpcChannel.windowCloseAnswer,
   IpcChannel.dialogOpenFile,
   IpcChannel.dialogSaveFile,
   IpcChannel.dialogMessage,
@@ -94,5 +102,6 @@ export const MAIN_TO_RENDERER_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.bridgeClosed,
   IpcChannel.streamPort,
   IpcChannel.windowMaximizedChanged,
+  IpcChannel.windowCloseRequested,
   ...DESKTOP_MAIN_TO_RENDERER_CHANNELS,
 ];

@@ -61,6 +61,11 @@ export interface CreateAppOptions {
   readonly devServerUrl?: string;
   readonly window?: WindowOptions;
   /**
+   * How long the main window's page may take to answer a close or quit (`window.mindattic.window.onCloseRequest`)
+   * before the window closes without it, in milliseconds. A page showing a question lifts it. Default: 10000.
+   */
+  readonly closeTimeoutMs?: number;
+  /**
    * The app's deep-link scheme: `x` makes `x://path` open or focus the app and route `/path` to the renderer
    * (`window.mindattic.desktop.takeDeepLink` and `onDeepLink`). Default: none.
    */

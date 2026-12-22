@@ -17,8 +17,10 @@ import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
 import { acquireSingleInstance } from "./singleInstance.js";
 import { AppWindows, MAIN_WINDOW_KEY } from "./windows/appWindows.js";
+import { DEFAULT_CLOSE_TIMEOUT_MS, type CloseGuard } from "./windows/closeGuard.js";
 import { createWindow } from "./windows/createWindow.js";
 import { registerDialogs } from "./windows/dialogs.js";
+import { guardWindowClose, registerCloseGuard } from "./windows/guardWindowClose.js";
 import { isTrustedSender, registerWindowControls } from "./windows/windowControls.js";
 import { resolveMainWindowMode } from "./windows/windowMode.js";
 import { WindowStateStore } from "./windows/windowState.js";
@@ -183,10 +185,17 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       ...(firstFrame ? { firstFrame: (token, params) => firstFrame(token!, params) } : {}),
     };
   }
+  // Before the supervisors' own before-quit: the page may still need its backend to save.
+  let closeGuard: CloseGuard | undefined;
+  let quitting = false;
+  app.on("before-quit", (event) => {
+    if (!quitting && closeGuard?.holds("quit")) event.preventDefault();
+    else quitting = true;
+  });
   if (Object.keys(supervisors).length > 0) {
     let stopped = false;
     app.on("before-quit", (event) => {
-      if (stopped) return;
+      if (stopped || !quitting) return;
       event.preventDefault();
       stopped = true;
       void Promise.allSettled(Object.values(supervisors).map((supervisor) => supervisor.stop())).finally(() => {
@@ -196,6 +205,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   }
 
   registerWindowControls(origin);
+  registerCloseGuard(origin);
   registerDialogs(origin);
   const menus = new MenuHost({ model: resolved.menus ?? {}, origin, getWindow: () => mainWindow, showOnTrayClick: mode.show });
   app.on("will-quit", () => { menus.dispose(); });
@@ -247,18 +257,22 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       return window;
     },
   });
-  let quitting = false;
-  app.on("before-quit", () => { quitting = true; });
   const open = (): BrowserWindow => {
     const window = windows.open(MAIN_WINDOW_KEY);
-    if (mode.hideOnClose) {
-      window.on("close", (event) => {
-        if (quitting) return;
+    const guard = guardWindowClose(window, {
+      timeoutMs: resolved.closeTimeoutMs ?? DEFAULT_CLOSE_TIMEOUT_MS,
+      log: (message) => { logger.warn("main", message); },
+    });
+    closeGuard = guard;
+    window.on("close", (event) => {
+      if (quitting) return;
+      if (mode.hideOnClose) {
         event.preventDefault();
         window.hide();
-      });
-    }
+      } else if (guard.holds("close")) event.preventDefault();
+    });
     window.on("closed", () => {
+      if (closeGuard === guard) closeGuard = undefined;
       if (mainWindow === window) mainWindow = undefined;
     });
     return window;

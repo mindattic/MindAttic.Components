@@ -51,6 +51,7 @@ export { useHostCall, type HostCall } from "./hooks/useHostCall.js";
 export { useHostEvent } from "./hooks/useHostEvent.js";
 export { useConnectionState } from "./hooks/useConnectionState.js";
 export { createHostHooks, type HostHooks, type HostHooksOptions } from "./hooks/createHostHooks.js";
+export { useCloseGuard } from "./hooks/useCloseGuard.js";
 export { usePersistedState, type PersistedStateOptions } from "./hooks/usePersistedState.js";
 export { useShortcut, parseShortcut, matchesShortcut, type ShortcutOptions } from "./hooks/useShortcut.js";
 export { useControllableState } from "./useControllableState.js";

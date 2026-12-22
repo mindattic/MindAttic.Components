@@ -1,8 +1,10 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
 import { DEFAULT_BACKEND, IpcChannel, NATIVE_FRAME_SWITCH } from '../main/ipcChannels.js';
+import { createCloseRequests, type CloseRequestHandler } from './closeRequests.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
 import { createOpenStream, type MindatticStream } from './streams.js';
 
+export type { CloseReason, CloseRequest, CloseRequestHandler } from './closeRequests.js';
 export type * from './desktop.js';
 export type * from './streams.js';
 
@@ -39,6 +41,11 @@ export interface MindatticWindowApi {
   hide?(): Promise<void>;
   isMaximized(): Promise<boolean>;
   onMaximizedChange(listener: (maximized: boolean) => void): () => void;
+  /**
+   * Asks `handler` before the main window closes or the app quits, and waits for its answer; returns how to stop. A
+   * window hidden by its close (`hideOnClose`) is asked only on quit. Main window only. Electron only.
+   */
+  onCloseRequest?(handler: CloseRequestHandler): () => void;
 }
 
 export interface FileFilter {
@@ -152,6 +159,7 @@ export function createMindatticApi(
       hide: () => ipc.invoke(IpcChannel.windowHide) as Promise<void>,
       isMaximized: () => ipc.invoke(IpcChannel.windowIsMaximized) as Promise<boolean>,
       onMaximizedChange: (listener) => listen<[boolean]>(IpcChannel.windowMaximizedChanged, listener),
+      onCloseRequest: createCloseRequests(ipc, listen),
     },
     dialog: {
       openFile: (options = {}) => ipc.invoke(IpcChannel.dialogOpenFile, options) as Promise<string[]>,
