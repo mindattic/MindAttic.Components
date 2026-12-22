@@ -130,7 +130,8 @@ export interface CreateAppOptions {
    * The app's own launch switches by name, read from the first launch's command line and from each second launch's:
    * `{ ticket: "--ticket", compact: { switch: "--compact", kind: "flag" } }`. The renderer reads them with
    * `window.mindattic.desktop.launchInfo()` and `onLaunch`. `--tour` is always read: it sets `launchInfo().tour`, gives
-   * the backends `MINDATTIC_TOUR=1` and ignores the saved window state. Default: none.
+   * the backends `MINDATTIC_TOUR=1` and ignores the saved window state. Write a value that looks like a URL
+   * (`usc:X`) as `--select=usc:X`: Chromium refuses to start with a switch after a bare one. Default: none.
    */
   readonly launch?: LaunchMapping;
   /**
