@@ -191,6 +191,20 @@ async function runVariant(browser, site, scenario, htmlFile, outDir, label) {
 /** Runs in the page: every visible element's full computed style (plus ::before/::after when they
  *  render), keyed by its structural path. Serialized as one line per element. */
 function computedStyles({ mask, skipVars }) {
+  // Chromium can report 0px for an auto margin that its layout resolved to 183px, depending on how the
+  // parser's chunks fell across the first layouts (M.COMP-T741). Laying the page out again, at another
+  // width and back, makes every reading come from a full layout. No frame is painted in between.
+  const { scrollX, scrollY } = window;
+  const body = document.body.style;
+  const pad = [body.getPropertyValue('padding-right'), body.getPropertyPriority('padding-right')];
+  const hadStyle = document.body.hasAttribute('style');
+  body.setProperty('padding-right', '1px', 'important');
+  document.body.getBoundingClientRect();
+  body.setProperty('padding-right', ...pad);
+  if (!hadStyle) document.body.removeAttribute('style');
+  document.body.getBoundingClientRect();
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
+
   const pathOf = (el) => {
     const parts = [];
     for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
@@ -294,7 +308,11 @@ let failed = false;
 // Smooth scrolling (CSS scroll-behavior: smooth) animates on the compositor in real time, outside the
 // frozen clock. Disabling it in the engine keeps scroll positions deterministic while the page's own
 // scroll-behavior value is still part of the computed-style comparison.
-const browser = await chromium.launch({ args: ['--disable-smooth-scrolling'] });
+//
+// Partial raster redraws only the dirty part of a tile over its old pixels, so antialiased edges keep
+// rounding from however many frames a transition happened to paint (M.COMP-T741: three button-corner
+// pixels one blue level apart between identical pages). Without it every tile is drawn whole.
+const browser = await chromium.launch({ args: ['--disable-smooth-scrolling', '--disable-partial-raster'] });
 for (const scenario of site.scenarios.filter((x) => !only || x.name.startsWith(only))) {
   const o = await runVariant(browser, site, scenario, originalFile, outDir, 'original');
   const c = await runVariant(browser, site, scenario, candidateFile, outDir, 'candidate');
