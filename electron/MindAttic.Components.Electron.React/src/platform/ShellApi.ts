@@ -1,5 +1,6 @@
 import type {
   AppInfo,
+  MindatticBrowserApi,
   MindatticDesktopApi,
   MindatticDialogApi,
   MindatticWindowApi,
@@ -31,6 +32,8 @@ export interface ShellCapabilities {
   readonly secondaryWindows: boolean;
   /** The local path of a dropped File (`ShellApi.pathForFile`). */
   readonly droppedFilePaths: boolean;
+  /** Web pages shown inside the window (`ShellApi.browser`): EmbeddedBrowser. Electron only. */
+  readonly embeddedBrowser?: boolean;
 }
 
 /** A file from `pickFiles`: a local path on desktop, the contents in a browser. */
@@ -80,6 +83,7 @@ export interface ShellApi {
   readonly deepLinks?: Pick<MindatticDesktopApi, "takeDeepLink" | "onDeepLink">;
   readonly shortcuts?: Pick<MindatticDesktopApi, "shortcuts" | "onShortcut" | "onShortcutFailures">;
   readonly zoom?: ShellZoomApi;
+  readonly browser?: MindatticBrowserApi;
   readonly versions?: ShellVersions;
   /** Lets the person choose files: the native dialog on desktop, an `<input type="file">` in a browser. Empty when cancelled. */
   pickFiles(options?: OpenFileOptions): Promise<PickedFile[]>;

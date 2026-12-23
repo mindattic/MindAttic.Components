@@ -8,7 +8,7 @@ const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
  * a partial preload hides what it cannot reach.
  */
 export function electronShell(api: Partial<MindatticApi> & { readonly versions?: ShellVersions }): ShellApi {
-  const { window, dialog, desktop, app } = api;
+  const { window, dialog, desktop, app, browser } = api;
   // An older preload's desktop API lacks the later calls.
   const calls: Partial<MindatticDesktopApi> = desktop ?? {};
   const notify = calls.notify?.bind(calls);
@@ -29,6 +29,7 @@ export function electronShell(api: Partial<MindatticApi> & { readonly versions?:
       zoom: !!getZoom && !!setZoom,
       secondaryWindows: !!openWindow,
       droppedFilePaths: !!pathForFile,
+      embeddedBrowser: !!browser,
     },
     window,
     dialog,
@@ -45,6 +46,7 @@ export function electronShell(api: Partial<MindatticApi> & { readonly versions?:
           },
         }
       : {}),
+    ...(browser ? { browser } : {}),
     versions: api.versions,
     ...(notify ? { notify: ({ title, body }) => notify({ title, body: body ?? "" }) } : {}),
     ...(openWindow

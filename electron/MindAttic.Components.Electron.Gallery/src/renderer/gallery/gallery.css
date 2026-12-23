@@ -266,3 +266,9 @@
 .gallery-viewport__view {
   height: 22rem;
 }
+
+.gallery-browser {
+  height: 28rem;
+  margin-bottom: var(--ma-space-4);
+  border: 1px solid var(--ma-chrome-border);
+}

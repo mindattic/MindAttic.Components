@@ -1,9 +1,11 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
 import { DEFAULT_BACKEND, IpcChannel, NATIVE_FRAME_SWITCH } from '../main/ipcChannels.js';
+import { createBrowserApi, type MindatticBrowserApi } from './browser.js';
 import { createCloseRequests, type CloseRequestHandler } from './closeRequests.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
 import { createOpenStream, type MindatticStream } from './streams.js';
 
+export type * from './browser.js';
 export type { CloseReason, CloseRequest, CloseRequestHandler } from './closeRequests.js';
 export type * from './desktop.js';
 export type * from './streams.js';
@@ -112,6 +114,8 @@ export interface MindatticApi {
   readonly dialog: MindatticDialogApi;
   readonly app: MindatticAppApi;
   readonly desktop: MindatticDesktopApi;
+  /** The web pages of Main's `createApp({ browsers })`, shown inside this window. Electron only. */
+  readonly browser?: MindatticBrowserApi;
 }
 
 /**
@@ -171,5 +175,6 @@ export function createMindatticApi(
       quit: () => ipc.invoke(IpcChannel.appQuit) as Promise<void>,
     },
     desktop: createDesktopApi(ipc, listen, webUtils),
+    browser: createBrowserApi(ipc, listen),
   };
 }

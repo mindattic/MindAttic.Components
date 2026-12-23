@@ -5,8 +5,10 @@
  * Bridge channels are served by `attachSocketRelay`, stream channels by `attachStreamRelay`. Window, dialog and app
  * channels are served by Main (`@mindattic/electron-main`) with `ipcMain.handle`, with the request and answer shapes
  * in `src/preload/api.ts`.
- * Desktop channels (deep links, menus, shortcuts) come from `desktopChannels.ts`.
+ * Desktop channels (deep links, menus, shortcuts) come from `desktopChannels.ts`, embedded browser ones from
+ * `browserChannels.ts`.
  */
+import { BROWSER_MAIN_TO_RENDERER_CHANNELS, BROWSER_RENDERER_TO_MAIN_CHANNELS, BrowserChannel } from './browserChannels.js';
 import { DESKTOP_MAIN_TO_RENDERER_CHANNELS, DESKTOP_RENDERER_TO_MAIN_CHANNELS, DesktopChannel } from './desktopChannels.js';
 
 /** The backend an app with a single `backend` (or `bridgeEndpoint`) has, and the one an unnamed bridge talks to. */
@@ -70,6 +72,7 @@ export const IpcChannel = {
   appQuit: 'mindattic:app:quit',
 
   ...DesktopChannel,
+  ...BrowserChannel,
 } as const;
 
 export type IpcChannelName = (typeof IpcChannel)[keyof typeof IpcChannel];
@@ -94,6 +97,7 @@ export const RENDERER_TO_MAIN_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.appInfo,
   IpcChannel.appQuit,
   ...DESKTOP_RENDERER_TO_MAIN_CHANNELS,
+  ...BROWSER_RENDERER_TO_MAIN_CHANNELS,
 ];
 
 /** The channels Main sends to a renderer. */
@@ -104,4 +108,5 @@ export const MAIN_TO_RENDERER_CHANNELS: readonly IpcChannelName[] = [
   IpcChannel.windowMaximizedChanged,
   IpcChannel.windowCloseRequested,
   ...DESKTOP_MAIN_TO_RENDERER_CHANNELS,
+  ...BROWSER_MAIN_TO_RENDERER_CHANNELS,
 ];

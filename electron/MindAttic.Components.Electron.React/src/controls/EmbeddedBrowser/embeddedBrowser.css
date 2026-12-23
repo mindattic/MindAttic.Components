@@ -1,0 +1,17 @@
+/* EmbeddedBrowser: the address bar over the area Main draws the page on. The area takes the space it is given. */
+.ma-browser {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.ma-browser__page {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ma-surface);
+}

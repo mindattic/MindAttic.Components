@@ -5,6 +5,7 @@ export * from "./launch.js";
 export * from "./security/index.js";
 export * from "./windows/index.js";
 export * from "./desktop/index.js";
+export * from "./browser/index.js";
 export * from "./menus/index.js";
 export * from "./backend/index.js";
 export * from "./log/index.js";

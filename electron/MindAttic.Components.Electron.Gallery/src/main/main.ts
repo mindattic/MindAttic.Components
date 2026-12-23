@@ -9,5 +9,6 @@ void createApp({
   protocol: "mindattic-gallery",
   logName: "MindAttic.Components.Gallery",
   permissions: ["clipboard-sanitized-write"],
+  browsers: { demo: { partition: "persist:gallery-browser", url: "https://mindattic.com/" } },
   bridgeEndpoint: host.endpoint(),
 });

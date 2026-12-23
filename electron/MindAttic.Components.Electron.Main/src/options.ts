@@ -4,6 +4,8 @@ import type { StreamFrame } from "@mindattic/electron-bridge/main";
 import { app } from "electron";
 import { assertMediaRoots, type MediaRoots } from "./appProtocol.js";
 import type { BackendOptions } from "./backend/supervisor.js";
+import type { BrowserOptions } from "./browser/browserOptions.js";
+import { assertBrowsers } from "./browser/browserOptions.js";
 import type { ShortcutModel } from "./desktop/shortcuts.js";
 import type { LaunchMapping } from "./launch.js";
 import type { MenuModel } from "./menus/menuModel.js";
@@ -142,6 +144,18 @@ export interface CreateAppOptions {
    */
   readonly media?: MediaRoots;
   /**
+   * The web pages the app shows inside its windows, by name: each window gets its own view of one, with no preload, no
+   * access to the app and its own cookies (`partition`). The renderer places one with `<EmbeddedBrowser name>` and can
+   * open only the names here. Default: none.
+   */
+  readonly browsers?: Readonly<Record<string, BrowserOptions>>;
+  /**
+   * Opens Chromium's DevTools (CDP) port on 127.0.0.1, so the app's own backend can drive an embedded browser; every
+   * page of the app is reachable on it by any program on this computer. Not opened in a tour, and a
+   * `--remote-debugging-port` on the command line wins. Default: none.
+   */
+  readonly remoteDebuggingPort?: number;
+  /**
    * Called in the first instance when a second launch hands over its command line. The main window is already
    * restored and focused.
    */
@@ -211,6 +225,11 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     if (!stream.path.startsWith("/")) throw new Error(`createApp: stream "${name}" path must start with "/".`);
   }
   assertMediaRoots(options.media ?? {});
+  assertBrowsers(options.browsers ?? {});
+  const port = options.remoteDebuggingPort;
+  if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+    throw new Error(`createApp: remoteDebuggingPort ${String(port)} must be a port number.`);
+  }
   const appPath = app.getAppPath();
   const devServerUrl = options.devServerUrl ?? process.env[DEV_SERVER_URL_ENV];
   return {

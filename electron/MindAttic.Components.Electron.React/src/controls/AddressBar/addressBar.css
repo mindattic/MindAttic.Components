@@ -1,0 +1,29 @@
+/* AddressBar: one row of icon buttons and the address on the chrome, with a line under it when there is something to say. */
+.ma-addressbar {
+  flex: none;
+  min-width: 0;
+  background: var(--ma-chrome);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.ma-addressbar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-1);
+  padding: var(--ma-space-2);
+}
+
+.ma-addressbar__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ma-addressbar__notice {
+  padding: 0 var(--ma-space-4) var(--ma-space-2);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+}
+
+.ma-addressbar__notice:empty {
+  display: none;
+}

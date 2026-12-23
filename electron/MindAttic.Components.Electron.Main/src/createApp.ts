@@ -3,6 +3,7 @@ import { attachSocketRelay, attachStreamRelay, loopbackEndpoint, type StreamTarg
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
 import { BackendSupervisor, type BackendOptions, type BackendState } from "./backend/supervisor.js";
+import { EmbeddedBrowsers } from "./browser/embeddedBrowsers.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { NotificationHost } from "./desktop/notifications.js";
@@ -51,6 +52,8 @@ export interface MindAtticApp {
   readonly shortcuts: ShortcutHost | undefined;
   /** Native notifications; a click focuses the app and routes the notification's link, or only sends its command. */
   readonly notifications: NotificationHost;
+  /** The embedded browsers' open views, for Main's own use. */
+  readonly browsers: EmbeddedBrowsers;
 }
 
 /**
@@ -107,6 +110,10 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   const logName = resolved.logName ?? supervised[0]?.appName ?? resolved.title;
   enableCrashDumps(logName);
   registerAppScheme(resolved.devServerUrl !== undefined);
+  if (resolved.remoteDebuggingPort !== undefined && !tour && !app.commandLine.hasSwitch("remote-debugging-port")) {
+    app.commandLine.appendSwitch("remote-debugging-address", "127.0.0.1");
+    app.commandLine.appendSwitch("remote-debugging-port", String(resolved.remoteDebuggingPort));
+  }
   await app.whenReady();
 
   const logger = await MindAtticLogger.open(logName, {
@@ -140,7 +147,10 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   });
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
   denyPermissionsByDefault(session.defaultSession, origin, resolved.permissions);
+  const browsers = new EmbeddedBrowsers({ origin, browsers: resolved.browsers ?? {}, log: logger.forCategory("browser") });
   app.on("web-contents-created", (_event, contents) => {
+    // An embedded browser's page is the web's, not the app's: EmbeddedBrowsers sets its rules.
+    if (browsers.isCreating) return;
     lockNavigation(contents, origin, resolved.externalLinks ?? []);
     forwardRendererConsole(contents, logger);
   });
@@ -302,5 +312,6 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     menus,
     shortcuts,
     notifications,
+    browsers,
   };
 }
