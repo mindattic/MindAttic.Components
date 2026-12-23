@@ -67,6 +67,6 @@ export class MainRequestRegistry {
     if (!handler) {
       throw new BridgeError("methodNotFound", `Main has no handler for ${context.method}.`, { data: { method: context.method } });
     }
-    return handler(params, context);
+    return await handler(params, context);
   }
 }
