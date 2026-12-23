@@ -27,8 +27,8 @@ const AFTER_ADDRESS = /(?::\d+){0,2}[).,;:\]}]*$/;
  * output, an error's message and stack. A stack frame keeps its line and column.
  */
 export function withPageAddresses(text: string): string {
-  return text.replace(ADDRESS, (_match, opaque?: string, data?: string, scheme?: string, rest = "") => {
-    if (scheme === undefined) return opaque ?? data ?? "";
+  return text.replace(ADDRESS, (_match, opaque?: string, data?: string, scheme?: string, rest?: string) => {
+    if (scheme === undefined || rest === undefined) return opaque ?? data ?? "";
     const authority = /^[^/?#\\]*/.exec(rest)?.[0] ?? "";
     const address = rest.slice(authority.lastIndexOf("@") + 1);
     const cut = address.search(/[?#]/);
