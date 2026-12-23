@@ -9,7 +9,8 @@ presets for main, preload and renderer, the electron-builder preset, and the `mi
 ```text
 mindattic-electron build   [app folder]   renderer, preload and main into dist/
 mindattic-electron build   [app folder] --web   the renderer for browsers into dist/web (Web preset)
-mindattic-electron dev     [app folder]   Vite dev server, preload and main rebuilt on change, Electron restarted
+mindattic-electron dev     [app folder] [--] [app arguments]
+                                          Vite dev server, preload and main rebuilt on change, Electron restarted
 mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]
                                           build, package and write the flat Release folder (below)
 ```
@@ -18,6 +19,10 @@ Options go in an optional `mindattic-electron.config.js` (or `.mjs`) in the app 
 `{ appName, main, preload, renderer, web, builder, release }`: the app's `<App>` name, the options of each Vite preset,
 of the electron-builder preset and of `release`. Paths in the config are relative to the app folder; paths on the
 command line are relative to the current directory and override the config.
+
+`dev` gives the app everything after the app folder, unread, each time it starts Electron: `npm run dev -- --tour` runs
+the app with `--tour`. The app runs in its own folder, so its relative paths start there. npm removes the `--`, so an
+argument that comes first and isn't an option would be taken as the app folder; write `npm run dev -- -- file.txt`.
 
 ## Web preset
 

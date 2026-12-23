@@ -48,9 +48,10 @@ async function watch(config: InlineConfig, name: string, onBuilt: () => void): P
 /**
  * `mindattic-electron dev`: serves the renderer with hot reload, rebuilds preload and main on change, and runs
  * Electron with the dev server URL in MINDATTIC_DEV_SERVER_URL. A main rebuild restarts Electron, a preload rebuild
- * reloads the window, closing Electron ends the session, and ending the session kills Electron.
+ * reloads the window, closing Electron ends the session, and ending the session kills Electron. appArgs are the app's
+ * own arguments, given to every Electron it starts.
  */
-export async function runDev(root: string): Promise<void> {
+export async function runDev(root: string, appArgs: readonly string[] = []): Promise<void> {
   const options = await loadAppOptions(root);
   const electronPath = resolveElectron(root);
 
@@ -77,7 +78,7 @@ export async function runDev(root: string): Promise<void> {
   };
 
   const startElectron = (): void => {
-    const child = spawn(electronPath, ["."], {
+    const child = spawn(electronPath, [".", ...appArgs], {
       cwd: root,
       stdio: "inherit",
       env: { ...process.env, [DEV_SERVER_URL_ENV]: url, NODE_ENV: "development" },

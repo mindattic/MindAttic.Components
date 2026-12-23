@@ -3,11 +3,20 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const usage =
-  "usage: mindattic-electron <build|dev> [app folder]\n" +
+  "usage: mindattic-electron build [app folder]\n" +
+  "       mindattic-electron dev [app folder] [--] [the app's own arguments]\n" +
   "       mindattic-electron build [app folder] --web\n" +
   "       mindattic-electron release [app folder] [--ui-host <folder>] [--beside <folder>] [--out <folder>]";
 
-try {
+/** Everything after `dev` belongs to the app, so it never meets the option parser below. */
+async function dev(args) {
+  const { parseDevArgs } = await import("../dist/cli/devArgs.js");
+  const { runDev } = await import("../dist/cli/dev.js");
+  const { folder, appArgs } = parseDevArgs(args);
+  await runDev(resolve(folder ?? process.cwd()), appArgs);
+}
+
+async function run() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -25,9 +34,6 @@ try {
   } else if (command === "build") {
     const { runBuild } = await import("../dist/cli/build.js");
     await runBuild(root);
-  } else if (command === "dev") {
-    const { runDev } = await import("../dist/cli/dev.js");
-    await runDev(root);
   } else if (command === "release") {
     const { runRelease } = await import("../dist/cli/release.js");
     const absolute = (path) => (path === undefined ? undefined : resolve(path));
@@ -36,6 +42,14 @@ try {
   } else {
     console.error(usage);
     process.exitCode = 1;
+  }
+}
+
+try {
+  if (process.argv[2] === "dev") {
+    await dev(process.argv.slice(3));
+  } else {
+    await run();
   }
 } catch (error) {
   console.error(`[mindattic-electron] ${error instanceof Error ? error.message : String(error)}`);
