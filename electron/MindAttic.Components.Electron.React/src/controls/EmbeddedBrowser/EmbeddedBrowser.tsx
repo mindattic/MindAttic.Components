@@ -1,9 +1,10 @@
 import type { BrowserState } from "@mindattic/electron-bridge";
-import { useEffect, useImperativeHandle, useRef, useState, type ComponentPropsWithRef, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { cx } from "../../cx.js";
 import { AddressBar, type AddressBarAction } from "../AddressBar/AddressBar.js";
 import { Button } from "../Button/Button.js";
 import { EmptyState } from "../EmptyState/EmptyState.js";
+import { FindBar } from "./FindBar.js";
 import { useEmbeddedBrowser, type EmbeddedBrowserBinding } from "./useEmbeddedBrowser.js";
 
 const GLOBE = "\uE774";
@@ -84,7 +85,8 @@ function Placeholder({ supported, state, failure, run, reopen }: EmbeddedBrowser
 
 /**
  * A web page inside the app (as WPF's AddressBar over a WebView2): Main owns the page and draws it over this control's
- * area, with the address bar above. The page keeps running while this isn't mounted. It covers everything the app
+ * area, with the address bar above. Ctrl+F (here or in the page) and the page's Find menu item open a find bar on its
+ * own row. The page keeps running while this isn't mounted. It covers everything the app
  * draws there, so it hides under the kit's modals, menus and popovers; mark an overlay of your own `data-covers-browser`.
  */
 export function EmbeddedBrowser({
@@ -102,6 +104,7 @@ export function EmbeddedBrowser({
   onStateChange,
   handle,
   className,
+  onKeyDown,
   ...rest
 }: EmbeddedBrowserProps) {
   const area = useRef<HTMLDivElement>(null);
@@ -145,8 +148,18 @@ export function EmbeddedBrowser({
     done.catch((error: unknown) => { setRefusal(error instanceof Error ? error.message : String(error)); });
   };
 
+  // Keys typed in the page don't reach this: Main watches for Ctrl+F there.
+  const onFindKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || !opened || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if (event.key.toLowerCase() !== "f") return;
+    event.preventDefault();
+    event.stopPropagation();
+    run({ type: "openFind" }).catch(() => undefined);
+  };
+
   return (
-    <div {...rest} className={cx("ma-browser", className)}>
+    <div {...rest} className={cx("ma-browser", className)} onKeyDown={onFindKey}>
       {addressBar && (
         <AddressBar
           id={addressBarId}
@@ -162,6 +175,7 @@ export function EmbeddedBrowser({
           onAction={onAction}
         />
       )}
+      {state?.find && !state.closed && <FindBar key={`${state.name}/${state.instance}`} find={state.find} run={run} />}
       <div ref={area} id={pageId} role="region" aria-label={label} aria-busy={state?.loading} className="ma-browser__page">
         <Placeholder {...binding} />
       </div>

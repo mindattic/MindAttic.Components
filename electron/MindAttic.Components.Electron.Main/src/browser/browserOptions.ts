@@ -96,3 +96,11 @@ export function zoomStep(current: number, direction: -1 | 0 | 1): number {
       : ZOOM_STEPS.filter((step) => step < current - ZOOM_TOLERANCE).at(-1);
   return next ?? (direction > 0 ? ZOOM_STEPS.at(-1) : ZOOM_STEPS[0]) ?? 1;
 }
+
+/** The longest text Find looks for. */
+const MAX_FIND_LENGTH = 1000;
+
+/** The text of a renderer's find command, or undefined when it is not a valid one. */
+export function findText(value: unknown): string | undefined {
+  return typeof value === "string" && value.length <= MAX_FIND_LENGTH ? value : undefined;
+}

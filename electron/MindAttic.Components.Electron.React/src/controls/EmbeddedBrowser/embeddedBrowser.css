@@ -1,4 +1,4 @@
-/* EmbeddedBrowser: the address bar over the area Main draws the page on. The area takes the space it is given. */
+/* EmbeddedBrowser: the address bar, and the find bar while it is open, over the area Main draws the page on. The area takes the space it is given. */
 .ma-browser {
   display: flex;
   flex-direction: column;
@@ -14,4 +14,29 @@
   min-height: 0;
   overflow: hidden;
   background: var(--ma-surface);
+}
+
+/* A row of its own: the view paints over anything drawn in its area. */
+.ma-findbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ma-space-1);
+  min-width: 0;
+  padding: var(--ma-space-2);
+  background: var(--ma-chrome);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.ma-findbar__field {
+  flex: 0 1 20rem;
+  min-width: 0;
+}
+
+.ma-findbar__count {
+  min-width: 10ch;
+  padding: 0 var(--ma-space-2);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+  white-space: nowrap;
 }

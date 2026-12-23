@@ -32,7 +32,28 @@ export type BrowserCommand =
   /** Ends the view and its page; the partition's cookies and logins stay. */
   | { readonly type: 'close' }
   /** While locked, the page's right-click menu and keys don't go back, forward or reload. */
-  | { readonly type: 'lock'; readonly locked: boolean };
+  | { readonly type: 'lock'; readonly locked: boolean }
+  /** Opens the find bar, or asks the open one to take the keyboard again. */
+  | { readonly type: 'openFind' }
+  /**
+   * Looks for `text` (at most 1000 characters) in the page and opens the find bar: the same text again goes to the next
+   * match, or the one before with `forward: false`. `""` stops the search and leaves the bar open.
+   */
+  | { readonly type: 'find'; readonly text: string; readonly forward?: boolean }
+  /** Closes the find bar and clears what it marked. */
+  | { readonly type: 'stopFind' };
+
+/** The open find bar of a view. */
+export interface BrowserFind {
+  /** Goes up each time Find is asked for, so the bar takes the keyboard again. */
+  readonly request: number;
+  /** The text last looked for. */
+  readonly text: string;
+  /** The marked match, from 1; 0 when there is none. */
+  readonly active: number;
+  /** Absent while nothing has been looked for in this page, and until Chromium has answered. */
+  readonly matches?: number;
+}
 
 export interface BrowserLoadError {
   /** Chromium's net error code, e.g. -105. */
@@ -51,6 +72,8 @@ export interface BrowserState {
   readonly canGoForward: boolean;
   /** Why the page last asked for did not load. */
   readonly error?: BrowserLoadError;
+  /** Set while the find bar is open: Ctrl+F or Find in the page's menu, or an `openFind` or `find` command. */
+  readonly find?: BrowserFind;
   /** The page's process died; `reload` starts it again. */
   readonly crashed: boolean;
   /** The view is gone (closed here or by its own page); attaching opens a new one. */

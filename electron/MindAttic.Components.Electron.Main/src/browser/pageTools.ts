@@ -5,7 +5,10 @@ import { browserUrl, zoomStep } from "./browserOptions.js";
 export interface PageToolsHost {
   /** While true the person can't move the page: Back, Forward and Reload are off. */
   locked(): boolean;
+  finding(): boolean;
   reload(): void;
+  openFind(): void;
+  closeFind(): void;
 }
 
 function template(contents: WebContents, host: PageToolsHost, params: ContextMenuParams): MenuItemConstructorOptions[] {
@@ -30,6 +33,7 @@ function template(contents: WebContents, host: PageToolsHost, params: ContextMen
   if (link !== undefined && link !== "about:blank") {
     items.push({ type: "separator" }, { label: "Copy link address", click: () => { void Promise.resolve(clipboard.writeText(link)); } });
   }
+  items.push({ type: "separator" }, { label: "Find...", click: () => { host.openFind(); } });
   return items;
 }
 
@@ -49,8 +53,8 @@ function zoomDirection({ key, code }: Electron.Input): -1 | 0 | 1 | undefined {
 }
 
 /**
- * Gives a view's page what a browser does and Electron doesn't: a right-click menu, and zoom by Ctrl+Plus, Ctrl+Minus,
- * Ctrl+0 and Ctrl+wheel. Zoom is the page's alone; the app's window keeps its own.
+ * Gives a view's page what a browser does and Electron doesn't: a right-click menu, Ctrl+F, and zoom by Ctrl+Plus,
+ * Ctrl+Minus, Ctrl+0 and Ctrl+wheel. Zoom is the page's alone; the app's window keeps its own.
  */
 export function watchPageTools(contents: WebContents, host: PageToolsHost): void {
   const zoom = (direction: -1 | 0 | 1): void => { contents.setZoomFactor(zoomStep(contents.getZoomFactor(), direction)); };
@@ -64,8 +68,15 @@ export function watchPageTools(contents: WebContents, host: PageToolsHost): void
       event.preventDefault();
       return;
     }
+    // The page gets its Escape too.
+    if (input.key === "Escape" && host.finding()) host.closeFind();
     // Alt as well is AltGr, which types characters.
     if (!(input.control || input.meta) || input.alt) return;
+    if (input.key.toLowerCase() === "f" && !input.shift) {
+      event.preventDefault();
+      host.openFind();
+      return;
+    }
     const direction = zoomDirection(input);
     if (direction === undefined) return;
     event.preventDefault();

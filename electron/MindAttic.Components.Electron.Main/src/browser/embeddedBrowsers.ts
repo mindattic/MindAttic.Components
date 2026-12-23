@@ -1,5 +1,5 @@
 import { IpcChannel } from "@mindattic/electron-bridge/main";
-import type { BrowserCommand, BrowserLayout, BrowserLoadError, BrowserState } from "@mindattic/electron-bridge/preload";
+import type { BrowserCommand, BrowserFind, BrowserLayout, BrowserLoadError, BrowserState } from "@mindattic/electron-bridge/preload";
 import {
   dialog,
   ipcMain,
@@ -13,7 +13,7 @@ import {
 import type { LogLevel } from "../log/logger.js";
 import { secureWebPreferences } from "../security/webPreferences.js";
 import { senderWindow } from "../windows/windowControls.js";
-import { browserInstance, browserUrl, partitionFor, windowBounds, type BrowserOptions } from "./browserOptions.js";
+import { browserInstance, browserUrl, findText, partitionFor, windowBounds, type BrowserOptions } from "./browserOptions.js";
 import { watchPageTools } from "./pageTools.js";
 
 /** Chromium's "the load was replaced or stopped", which is not a failure to show. */
@@ -38,7 +38,13 @@ interface OpenView {
   crashed: boolean;
   /** The app has locked navigation, so the page's own menu and keys don't move it either. */
   locked: boolean;
+  /** Set while the find bar is open. */
+  find?: BrowserFind;
+  /** The request whose `found-in-page` counts; 0 when the next search starts anew. */
+  findId: number;
 }
+
+const NEW_FIND: BrowserFind = { request: 0, text: "", active: 0 };
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? Object.fromEntries(Object.entries(value)) : {};
@@ -82,7 +88,7 @@ export class EmbeddedBrowsers {
       view.setVisible(visible);
     });
     ipcMain.handle(IpcChannel.browserCommand, (event, ref: unknown, raw: unknown) => {
-      this.#run(this.#find(senderWindow(event, origin), ref), record(raw));
+      this.#run(this.#view(senderWindow(event, origin), ref), record(raw));
     });
   }
 
@@ -112,7 +118,7 @@ export class EmbeddedBrowsers {
     return `${String(window.id)}/${name}/${instance}`;
   }
 
-  #find(window: BrowserWindow, raw: unknown): OpenView {
+  #view(window: BrowserWindow, raw: unknown): OpenView {
     const { name, instance } = this.#spec(record(raw));
     const open = this.#open.get(this.#key(window, name, instance));
     if (!open) throw new Error(`Browser "${name}" is not open in this window.`);
@@ -140,6 +146,7 @@ export class EmbeddedBrowsers {
       targetId: contents.getOrCreateDevToolsTargetId(),
       crashed: false,
       locked: false,
+      findId: 0,
     };
     this.#open.set(key, open);
     this.#watchWindow(window);
@@ -196,12 +203,30 @@ export class EmbeddedBrowsers {
       changed();
     });
     contents.on("did-stop-loading", changed);
-    contents.on("did-navigate", changed);
+    contents.on("did-navigate", () => {
+      // The bar stays open over the new page, with nothing found in it yet.
+      open.findId = 0;
+      if (open.find) open.find = { request: open.find.request, text: open.find.text, active: 0 };
+      changed();
+    });
     contents.on("did-navigate-in-page", changed);
     contents.on("page-title-updated", changed);
+    contents.on("found-in-page", (_event, result) => {
+      // A later search, a new page or the closed bar supersedes a request.
+      if (!open.find || result.requestId !== open.findId || !result.finalUpdate) return;
+      open.find = { ...open.find, active: result.activeMatchOrdinal, matches: result.matches };
+      changed();
+    });
     watchPageTools(contents, {
       locked: () => open.locked,
+      finding: () => open.find !== undefined,
       reload: () => { this.#reload(open); },
+      openFind: () => {
+        // The bar is the app's, so the keyboard has to leave the page for it.
+        if (!open.window.isDestroyed()) open.window.webContents.focus();
+        this.#openFind(open);
+      },
+      closeFind: () => { this.#stopFind(open); },
     });
     contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === ERR_ABORTED) return;
@@ -295,6 +320,34 @@ export class EmbeddedBrowsers {
     else open.contents.reload();
   }
 
+  #openFind(open: OpenView): void {
+    const find = open.find ?? NEW_FIND;
+    open.find = { ...find, request: find.request + 1 };
+    this.#send(open, this.#state(open));
+  }
+
+  /** Looks for `text`: the next match (or the one before) of the text already looked for, else the first. */
+  #search(open: OpenView, text: string, forward: boolean): void {
+    const find = open.find ?? { ...NEW_FIND, request: 1 };
+    const again = open.findId !== 0 && find.text === text;
+    open.find = again ? find : { request: find.request, text, active: 0 };
+    if (text === "") {
+      open.findId = 0;
+      open.contents.stopFindInPage("clearSelection");
+    } else {
+      // Electron's findNext means "start a new search".
+      open.findId = open.contents.findInPage(text, { forward, findNext: !again });
+    }
+    this.#send(open, this.#state(open));
+  }
+
+  #stopFind(open: OpenView): void {
+    open.find = undefined;
+    open.findId = 0;
+    open.contents.stopFindInPage("clearSelection");
+    this.#send(open, this.#state(open));
+  }
+
   #run(open: OpenView, command: Partial<BrowserCommand>): void {
     const { contents } = open;
     const history = contents.navigationHistory;
@@ -326,6 +379,19 @@ export class EmbeddedBrowsers {
       case "lock":
         open.locked = command.locked === true;
         return;
+      // Find doesn't move the page, so the lock doesn't stop it.
+      case "openFind":
+        this.#openFind(open);
+        return;
+      case "find": {
+        const text = findText(command.text);
+        if (text === undefined) throw new Error("That text can't be looked for.");
+        this.#search(open, text, command.forward !== false);
+        return;
+      }
+      case "stopFind":
+        this.#stopFind(open);
+        return;
       default:
         throw new Error("Unknown browser command.");
     }
@@ -342,6 +408,7 @@ export class EmbeddedBrowsers {
       canGoBack: contents.navigationHistory.canGoBack(),
       canGoForward: contents.navigationHistory.canGoForward(),
       ...(error ? { error } : {}),
+      ...(open.find ? { find: open.find } : {}),
       crashed,
       closed: false,
       targetId,

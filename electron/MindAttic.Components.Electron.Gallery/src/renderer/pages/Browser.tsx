@@ -53,7 +53,7 @@ const barStates: readonly ControlState[] = [
 const page: ControlPageProps = {
   title: "Browser",
   description:
-    "EmbeddedBrowser shows a web page inside the app. Main owns the page, with its own logins and no access to the app, and keeps it running while you are on another page.",
+    "EmbeddedBrowser shows a web page inside the app. Main owns the page, with its own logins and no access to the app, and keeps it running while you are on another page. Right-click the page for its menu; Ctrl+F there or on the control finds text in it.",
   sections: [
     { id: "embedded-browser", title: "EmbeddedBrowser", content: <LiveBrowser /> },
     { id: "address-bar", title: "AddressBar", content: <StateMatrix states={barStates} minCellWidth="30rem" /> },
