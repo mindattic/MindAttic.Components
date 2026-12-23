@@ -503,7 +503,7 @@ Invoke-Pester -Path dotnet/tests/publish        # from the repo root; Pester 5+
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` (Windows): `dotnet test` on `MindAttic.Components.slnx`, the web package suite (`npm run test:local`), and the parity check once per site, comparing the site's committed page with the same page rebuilt by `build-sites.mjs` (`--refactor`). A component change that alters how a page looks fails parity until that site is redeployed. The runner has no `C:\LocalNuGet`, so the workflow packs `MindAttic.Log` from a pinned commit into it; move that ref when `Electron.Host`'s `MindAttic.Log` reference changes, and add a step for any other package that isn't on nuget.org.
+`.github/workflows/ci.yml` runs on every push to `main` (Windows): `dotnet test` on `MindAttic.Components.slnx`, the web package suite (`npm run test:local`), the parity check once per site, comparing the site's committed page with the same page rebuilt by `build-sites.mjs` (`--refactor`), and the Electron kit's `npm ci`, build, typecheck and every workspace's `node --test` in `electron/` (lint is not run yet). A component change that alters how a page looks fails parity until that site is redeployed. The runner has no `C:\LocalNuGet`, so the workflow packs `MindAttic.Log` from a pinned commit into it; move that ref when `Electron.Host`'s `MindAttic.Log` reference changes, and add a step for any other package that isn't on nuget.org.
 
 ## Proving parity
 

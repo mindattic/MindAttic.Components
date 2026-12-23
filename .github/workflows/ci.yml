@@ -1,5 +1,6 @@
 # The green build a publish needs (M.COMP-T203): every push to main runs the .NET tests of the whole solution,
-# the web package Playwright suite and the web parity check, on Windows.
+# the web package Playwright suite, the web parity check and the Electron kit's build, typecheck and node tests, on
+# Windows.
 #
 # Every repo is checked out side by side under the workspace, as on a developer machine, so
 # ../MindAttic.Components, ../mindattic.com and the other sibling paths resolve. All of them are public.
@@ -152,3 +153,42 @@ jobs:
           name: parity-${{ matrix.site }}
           path: MindAttic.Components/web/tests/parity/out
           if-no-files-found: ignore
+
+  electron:
+    name: Electron kit (build, typecheck, node --test)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with: { path: MindAttic.Components }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: MindAttic.Components/electron/.nvmrc
+          cache: npm
+          cache-dependency-path: MindAttic.Components/electron/package-lock.json
+
+      # The Tokens prebuild exports the palette from MaPalette; it restores through nuget.config, which names this feed.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: New-Item -ItemType Directory -Force C:\LocalNuGet | Out-Null
+
+      - name: Install
+        working-directory: MindAttic.Components/electron
+        run: npm ci
+
+      # Build first: a package typechecks against the dist/ of the kit packages it depends on.
+      - name: Build
+        working-directory: MindAttic.Components/electron
+        run: npm run build
+
+      - name: Typecheck
+        working-directory: MindAttic.Components/electron
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: MindAttic.Components/electron
+        run: npm test --workspaces --if-present
