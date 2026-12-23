@@ -3,6 +3,7 @@ import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-brid
 import type { StreamFrame } from "@mindattic/electron-bridge/main";
 import { app } from "electron";
 import { assertMediaRoots, type MediaRoots } from "./appProtocol.js";
+import { assertMainRequests, type MainRequestSpec } from "./backend/mainRequests.js";
 import type { BackendOptions } from "./backend/supervisor.js";
 import type { BrowserOptions } from "./browser/browserOptions.js";
 import { assertBrowsers } from "./browser/browserOptions.js";
@@ -127,6 +128,13 @@ export interface CreateAppOptions {
    */
   readonly streams?: Readonly<Record<string, StreamOptions>>;
   /**
+   * What the app's own backend may ask Main to do, by method: `{ "gallery.file.pick": (params, { window, signal }) =>
+   * ... }`. The backend asks with `IElectronMain.RequestAsync` (PROTOCOL.md section 4.1). Only a supervised backend can
+   * ask, on Main's own connection to it; the renderer can neither send nor answer one, and a method not named here is an
+   * error. Name another backend with `{ backend, handle }`. Default: none.
+   */
+  readonly mainRequests?: Readonly<Record<string, MainRequestSpec>>;
+  /**
    * The hello `role` Main's own backend connections send (PROTOCOL.md section 3); the client name stays
    * `electron-main`. Overrides `backend.role`. The renderer's role is the Shell's `mountApp` `role` option.
    */
@@ -227,6 +235,10 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     }
     if (!stream.path.startsWith("/")) throw new Error(`createApp: stream "${name}" path must start with "/".`);
   }
+  assertMainRequests(options.mainRequests ?? {}, (name) => {
+    const spec = Object.hasOwn(allBackends, name) ? allBackends[name] : undefined;
+    return spec !== undefined && !isEndpointBackend(spec);
+  });
   assertMediaRoots(options.media ?? {});
   assertBrowsers(options.browsers ?? {});
   const port = options.remoteDebuggingPort;

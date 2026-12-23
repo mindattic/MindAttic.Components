@@ -2,6 +2,8 @@ import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-brid
 import { attachSocketRelay, attachStreamRelay, loopbackEndpoint, type StreamTarget } from "@mindattic/electron-bridge/main";
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
+import { linkMainRequests } from "./backend/mainLink.js";
+import { MainRequestRegistry } from "./backend/mainRequests.js";
 import { BackendSupervisor, type BackendOptions, type BackendState } from "./backend/supervisor.js";
 import { EmbeddedBrowsers } from "./browser/embeddedBrowsers.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
@@ -155,6 +157,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     forwardRendererConsole(contents, logger);
   });
 
+  const mainRequests = new MainRequestRegistry();
+  mainRequests.addAll(resolved.mainRequests ?? {});
   const supervisors: Record<string, BackendSupervisor> = {};
   const relays: { readonly name: string; readonly endpoint: TransportFactory; readonly token?: () => string | undefined }[] = [];
   for (const [name, spec] of Object.entries(resolved.allBackends)) {
@@ -168,8 +172,12 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
       ...(tour ? { env: { ...spec.env, [TOUR_ENV_VAR]: "1" } } : {}),
     };
     const category = name === DEFAULT_BACKEND ? "backend" : `backend:${name}`;
-    const supervisor = new BackendSupervisor(backendOptions, logger.forCategory(category));
+    const log = logger.forCategory(category);
+    const supervisor = new BackendSupervisor(backendOptions, log);
     supervisors[name] = supervisor;
+    if (mainRequests.has(name)) {
+      linkMainRequests({ backend: name, supervisor, requests: mainRequests, getWindow: () => mainWindow, log, role: backendOptions.role });
+    }
     if (name === DEFAULT_BACKEND && resolved.bridgeEndpoint) relays.push({ name, endpoint: resolved.bridgeEndpoint });
     else {
       const loopback = loopbackEndpoint(supervisor.target);

@@ -3,6 +3,7 @@ import { BridgeError } from '../protocol/errors.js';
 import {
   CANCEL_METHOD,
   isNotification,
+  isRequest,
   isResponse,
   METHOD_CAPABILITY,
   type HelloParams,
@@ -13,6 +14,7 @@ import {
 } from '../protocol/messages.js';
 import { PROTOCOL_VERSION } from '../protocol/version.js';
 import { PendingCalls } from './pendingCalls.js';
+import { RequestResponder, type HostRequestHandler } from './requestResponder.js';
 import type { Transport, TransportFactory } from './transport.js';
 
 export const DEFAULT_CALL_TIMEOUT_MS = 30_000;
@@ -34,6 +36,11 @@ export interface BridgeClientOptions {
   /** The timeout of a call that names none. */
   readonly defaultTimeoutMs?: number;
   readonly helloTimeoutMs?: number;
+  /**
+   * Answers the host's requests (PROTOCOL.md section 4.1). For Main's own connection, which also offers
+   * `MAIN_REQUESTS_CAPABILITY`; a host sends requests to no other. Without it a request is ignored.
+   */
+  readonly onRequest?: HostRequestHandler;
 }
 
 export interface CallOptions {
@@ -53,6 +60,7 @@ export class BridgeClient {
   #transport: Transport | undefined;
   #hello: HelloResult | undefined;
   #capabilities: ReadonlySet<Capability> = new Set();
+  #responder: RequestResponder | undefined;
   #nextId = 1;
   #stopListening: () => void = () => undefined;
 
@@ -175,6 +183,7 @@ export class BridgeClient {
 
   #attach(transport: Transport): void {
     this.#transport = transport;
+    this.#responder = this.#options.onRequest && new RequestResponder(this.#options.onRequest, (text) => { transport.send(text); });
     const stopMessages = transport.onMessage((text) => { this.#receive(text); });
     const stopClose = transport.onClose((code, reason) => { this.#detach(transport, code, reason); });
     this.#stopListening = () => {
@@ -187,6 +196,8 @@ export class BridgeClient {
     if (this.#transport !== transport) return;
     this.#stopListening();
     this.#transport = undefined;
+    this.#responder?.close();
+    this.#responder = undefined;
     this.#hello = undefined;
     this.#capabilities = new Set();
     this.#pending.rejectAll(
@@ -204,6 +215,10 @@ export class BridgeClient {
     }
     if (isResponse(message)) {
       this.#pending.settle(message);
+    } else if (isRequest(message)) {
+      this.#responder?.answer(message);
+    } else if (this.#responder && isNotification(message) && (message.method as string) === CANCEL_METHOD) {
+      this.#responder.cancel(message.params);
     } else if (isNotification(message)) {
       for (const listener of [...this.#notificationListeners]) listener(message);
     }

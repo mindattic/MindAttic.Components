@@ -43,6 +43,7 @@ internal static class HostSocketEndpoint
         });
 
         var session = ActivatorUtilities.CreateInstance<HostSession>(services, socket);
+        session.Main = services.GetRequiredService<ElectronMain>();
         var sessions = services.GetRequiredService<HostSessions>();
         sessions.Add(session);
         try

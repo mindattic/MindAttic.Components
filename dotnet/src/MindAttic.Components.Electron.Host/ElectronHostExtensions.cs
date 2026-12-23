@@ -59,6 +59,8 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<ResumeBuffer>();
         builder.Services.AddSingleton<PatchPublisher>();
         builder.Services.AddSingleton<IElectronEvents, ElectronEvents>();
+        builder.Services.AddSingleton<ElectronMain>();
+        builder.Services.AddSingleton<IElectronMain>(sp => sp.GetRequiredService<ElectronMain>());
         builder.Services.AddSingleton<HostLifetime>();
         builder.Services.AddSingleton<IElectronHostLifetime>(sp => sp.GetRequiredService<HostLifetime>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HostLifetime>());
@@ -136,6 +138,13 @@ public static class ElectronHostExtensions
         if (options.IdleExitAfter is { } idle && idle <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(options), idle, "IdleExitAfter must be positive, or null for never.");
+        }
+
+        if (options.Main.DefaultTimeout <= TimeSpan.Zero
+            || options.Main.ConnectTimeout < TimeSpan.Zero
+            || options.Main.Timeouts.Values.Any(limit => limit <= TimeSpan.Zero))
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "Main's request timeouts must be positive.");
         }
 
         if (!options.Path.StartsWith('/'))

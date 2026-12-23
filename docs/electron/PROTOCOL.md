@@ -34,13 +34,15 @@ registered on the same contract.
   Exactly one response per request id, never two.
 - **Notification**: a request without `id`. No response.
 - Direction: the client sends requests and the `$/cancel` notification; the host sends responses and notifications.
-  **The host never sends requests** in protocol 1. A client receives an unexpected request by ignoring it.
+  The host sends requests on one kind of connection only, Main's own with `main.requests` (section 4.1). Any other
+  client ignores a request, and the host answers a stray response from one with `-32600`.
 - Batches (JSON arrays) are not supported: the host answers one error `-32600` with `id: null`. A frame that is not
   JSON answers `-32700` with `id: null`. Neither closes the connection.
 - Keepalive: the host sends a WebSocket ping every 15 s and closes with 1011 if no pong arrives within 30 s. Browsers
   and Node answer pings on their own; clients need no code for it.
 - Method names are dotted lower camelCase (`area.noun.verb`). The prefixes `session.`, `state.`, `host.`,
-  `event.` and `$/` are reserved for this protocol; app methods use their app's prefix (`gallery.items.rename`).
+  `event.` and `$/` are reserved for this protocol, and `main.` for the kit's own requests to Main; app methods use
+  their app's prefix (`gallery.items.rename`).
 
 <!-- fixture:batch-rejected -->
 Fixture `fixtures/batch-rejected.json`:
@@ -137,7 +139,8 @@ Fixture `fixtures/discovery-file.json`:
 
 The renderer's Bridge client talks to Main over the preload's IPC channel, and Main relays frames to the socket.
 The renderer's `session.hello` carries **no `token`**; Main's relay adds `params.token` to that one frame before
-forwarding it. Every other frame passes through unchanged. A renderer that sends a `token` has it replaced.
+forwarding it. Every other frame passes through unchanged. A renderer that sends a `token` has it replaced, and one that
+offers the `main.requests` capability has it removed (section 4.1).
 
 An app can have several backends (Main's `createApp({ backends })`), each with its own discovery, supervisor, token
 and role. Main attaches one relay per window and backend, and the bridge IPC channels are namespaced by backend:
@@ -229,6 +232,7 @@ names are ignored by both sides, so an old app and a newer host (and the reverse
 | `state.resume` | `state.resume` (section 6). Without it a reconnecting client re-subscribes and gets snapshots. |
 | `events` | the host sends `event.*` notifications (section 7). Without it the host sends none. |
 | `shutdown` | `host.shutdown` is accepted (section 8). |
+| `main.requests` | the host may send requests to this client, Electron's main process (section 4.1). Offered only by Main's own connection, and the host lists it only in the answer to a hello that offers it with the launch token. |
 
 **Close codes during hello.** The host sends no JSON-RPC response for these; it closes the socket.
 
@@ -354,6 +358,33 @@ C-> {"jsonrpc":"2.0","method":"$/cancel","params":{"id":2}}
 S-> {"jsonrpc":"2.0","id":2,"error":{"code":-32800,"message":"Cancelled."}}
 ```
 <!-- /fixture -->
+
+### 4.1 Requests from the host to Main
+
+A backend that needs main-process work (a file picker, a dialog, a window) asks Main for it. Requests travel on a
+connection of Main's own, never on a renderer's.
+
+- **The connection.** For each supervised backend with registered handlers, Main opens a socket like any client's, with
+  the token, `client: "electron-main"` and the capabilities `cancel` and `main.requests`. It is open while the backend
+  runs and reconnects with backoff. A fixed `{ endpoint }` backend gets none.
+- **Who may ask.** Main accepts requests only on that connection, which it opened to the host its supervisor names, with
+  that host's token. When another host takes over, Main closes it and connects to the new one.
+- **Who may answer.** The host sends requests only to a session granted `main.requests`: it offered the flag and gave
+  the launch token (a browser session token, section 2.5, never earns it). Main's relay removes the flag from every
+  renderer hello it adds the token to, so a renderer is never sent a request. A response counts only on the session its
+  request went out on. When two sessions hold the flag, the newest gets the requests.
+- **Frames.** The host sends `{"jsonrpc":"2.0","id":<int>,"method":<string>,"params":<object>}` and Main answers with one
+  response of the same shape as section 1's; `result` may be `null`. The two directions number their ids apart.
+- **Unknown methods.** Main answers only what the app registered for that backend, `-32601` for the rest. Error codes are
+  section 10's. A failing handler answers `-32603` with its message, because the reader is the app's own backend.
+- **Timeouts are the host's.** Every request has one: 30 s unless the method or the call sets another, and a method that
+  waits for a person needs a long one. When it passes, or the caller cancels, the host sends `$/cancel` with the
+  request's id; Main aborts the handler's signal, and the host drops a late answer.
+- **Disconnects.** When the socket closes, the host fails every request in flight and Main aborts every running handler.
+  Nothing is retried: the backend decides, and is told each time Main connects again.
+
+In .NET this is `IElectronMain` (`RequestAsync`, `Connected`, `ElectronHostOptions.Main`); in Main it is
+`createApp({ mainRequests })`.
 
 ## 5. State: subscribe, snapshot, patch
 

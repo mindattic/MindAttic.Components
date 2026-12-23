@@ -1,5 +1,6 @@
 import type { IpcMain, IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron';
 import type { Transport, TransportFactory } from '../client/transport.js';
+import { MAIN_REQUESTS_CAPABILITY } from '../protocol/capabilities.js';
 import { CloseCode } from '../protocol/codes.js';
 import { DEFAULT_MAX_FRAME_BYTES, utf8ByteLength } from '../protocol/frames.js';
 import { BRIDGE_PATH } from '../protocol/messages.js';
@@ -171,8 +172,9 @@ class Relay implements SocketRelay {
 }
 
 /**
- * Sets `params.token` on a `session.hello` frame (or removes it when `token` is undefined). Any other frame, or text
- * that is not JSON, comes back unchanged.
+ * Sets `params.token` on a `session.hello` frame (or removes it when `token` is undefined) and removes the
+ * `main.requests` capability, which only Main's own connection may offer: with the token added here, a renderer that
+ * kept it would be sent the host's requests to Main. Any other frame, or text that is not JSON, comes back unchanged.
  */
 export function withHelloToken(text: string, token: string | undefined): string {
   let message: unknown;
@@ -183,6 +185,9 @@ export function withHelloToken(text: string, token: string | undefined): string 
   }
   if (!isObject(message) || message.method !== 'session.hello' || !isObject(message.params)) return text;
   const { token: _renderers, ...params } = message.params;
+  if (Array.isArray(params.capabilities)) {
+    params.capabilities = params.capabilities.filter((name) => name !== MAIN_REQUESTS_CAPABILITY);
+  }
   return JSON.stringify({ ...message, params: token === undefined ? params : { ...params, token } });
 }
 

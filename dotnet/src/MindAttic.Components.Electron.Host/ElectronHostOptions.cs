@@ -101,6 +101,27 @@ public sealed class ElectronHostOptions
     /// default, so desktop-only apps are unchanged.
     /// </summary>
     public BrowserSessionOptions BrowserSessions { get; } = new();
+
+    /// <summary>How long requests to Electron's main process (<see cref="IElectronMain"/>) may take.</summary>
+    public ElectronMainOptions Main { get; } = new();
+}
+
+/// <summary>Time limits for <see cref="IElectronMain"/>. Every request has one; none waits forever.</summary>
+public sealed class ElectronMainOptions
+{
+    /// <summary>The limit of a method with none of its own.</summary>
+    public TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Limits by method. Give a method that opens a dialog as long as a person may take, e.g.
+    /// <c>options.Main.Timeouts["gallery.file.pick"] = TimeSpan.FromMinutes(30)</c>.
+    /// </summary>
+    public IDictionary<string, TimeSpan> Timeouts { get; } = new Dictionary<string, TimeSpan>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// How much of its limit a request may spend waiting for Main to connect, which it does just after the host starts.
+    /// </summary>
+    public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(5);
 }
 
 /// <summary>Settings for browser sessions: the <c>POST /bridge/session</c> endpoint and its single-use tokens.</summary>

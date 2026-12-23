@@ -126,6 +126,8 @@ export class BackendSupervisor {
       `Switching to ${hello.host} ${hello.hostVersion} (pid ${String(found.discovery.pid)}), which the discovery file names.`,
     );
     clearTimeout(this.#restartTimer);
+    // Listeners must let go of the host this leaves (Main's request connection answers only the current one).
+    if (this.#state === "running") this.#setState("restarting");
     this.#adopt(found);
     this.#setState("running");
   }

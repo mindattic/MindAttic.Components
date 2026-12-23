@@ -38,11 +38,11 @@ export interface RpcFailure {
 
 export type RpcResponse<R = unknown> = RpcSuccess<R> | RpcFailure;
 
-/** Anything the client sends. */
-export type ClientMessage = RpcRequest | RpcNotification<CancelParams>;
+/** Anything the client sends; responses only on Main's own connection (section 4.1). */
+export type ClientMessage = RpcRequest | RpcNotification<CancelParams> | RpcResponse;
 
-/** Anything the host sends. */
-export type ServerMessage = RpcResponse | ServerNotification;
+/** Anything the host sends; requests and `$/cancel` only on Main's own connection (section 4.1). */
+export type ServerMessage = RpcResponse | ServerNotification | RpcRequest | RpcNotification<CancelParams>;
 
 // ---- session.hello (section 3) ----
 
@@ -210,6 +210,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 export function isResponse(message: unknown): message is RpcResponse {
   return isObject(message) && 'id' in message && ('result' in message || 'error' in message);
+}
+
+export function isRequest(message: unknown): message is RpcRequest {
+  return isObject(message) && typeof message.id === 'number' && typeof message.method === 'string';
 }
 
 export function isFailure(message: RpcResponse): message is RpcFailure {

@@ -53,6 +53,17 @@ ticket: MAT-T587, MAT-T732
 - **Web apps use the same renderer twice.** The React renderer talks only to the Bridge client, which has two
   transports: Electron IPC → local socket (desktop) and a direct WebSocket from the browser (web). A Blazor app's
   Electron port therefore also yields a browser build of the same UI served by its existing ASP.NET host.
+- **A UiHost asks Main for what only Main can do** (a file picker, a confirmation, opening a window) with a host-to-main
+  request, never with an event and a reply method of its own. The app registers each method in
+  `createApp({ mainRequests: { "gallery.file.pick": (params, { window, signal }) => ... } })` and the UiHost injects
+  `IElectronMain` and calls `await main.RequestAsync<string[]>("gallery.file.pick", new { ... })`. Every request has a
+  time limit (30 s); a method that waits for a person gets its own, in
+  `AddElectronHost(o => o.Main.Timeouts["gallery.file.pick"] = TimeSpan.FromMinutes(30))`, and a page call that waits on
+  it needs as long a timeout. A failure is an `ElectronMainException`: not connected, disconnected, timed out, or Main's
+  own error, an unregistered method included. `IElectronMain.Connected` fires each time Main connects, the moment to send
+  again what Main must know. The renderer can neither send nor answer these requests: they travel on Main's own
+  connection to its supervised backend ([PROTOCOL.md](PROTOCOL.md) section 4.1). When the page itself wants a dialog, it
+  uses the preload's; when the UiHost only has news for the page, it publishes state or an event.
 - **Apps with no .NET backend** (pure web or Node tools) register Node-side methods on the same Bridge contract in the
   main process instead of a UiHost.
 

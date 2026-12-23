@@ -34,6 +34,7 @@ public sealed class HostSession
     private long _pushGeneration;
     private int _pendingPushes;
     private int _closeSent;
+    private MainRequestChannel? _mainRequests;
     private long _bytesReceived;
     private long _bytesSent;
     private long _messagesReceived;
@@ -100,6 +101,9 @@ public sealed class HostSession
     /// or dropped by an overflow is not counted. Safe to read from any thread.
     /// </summary>
     public long MessagesSent => Interlocked.Read(ref _messagesSent);
+
+    /// <summary>Set by the endpoint before the session runs; told when this session is Main's own.</summary>
+    internal ElectronMain? Main { get; set; }
 
     /// <summary>Cancelled when the session ends.</summary>
     public CancellationToken Closed => _closed.Token;
@@ -218,6 +222,11 @@ public sealed class HostSession
         }
         finally
         {
+            if (_mainRequests is not null)
+            {
+                Main!.Detach(_mainRequests);
+            }
+
             _outbox.Writer.TryComplete();
             await Task.WhenAny(writer, Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None));
             await _closed.CancelAsync();
@@ -272,7 +281,8 @@ public sealed class HostSession
         }
 
         var token = parameters["token"] is JsonValue tokenValue && tokenValue.TryGetValue<string>(out var t) ? t : null;
-        if (!_token.Verify(token) && !TryRedeemBrowserToken(token))
+        var hasLaunchToken = _token.Verify(token);
+        if (!hasLaunchToken && !TryRedeemBrowserToken(token))
         {
             _logger.LogWarning("Session {SessionId} refused: wrong or missing token", Id);
             Close(HostCloseCodes.Unauthorized, "unauthorized");
@@ -289,7 +299,11 @@ public sealed class HostSession
         }
 
         var offered = capabilities.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null);
-        Capabilities = HostProtocol.Capabilities.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
+        // Main's relay strips this flag from a renderer's hello, and a browser token never earns it.
+        string[] supported = hasLaunchToken && Main is not null && offered.Contains(HostProtocol.MainRequests)
+            ? [.. HostProtocol.Capabilities, HostProtocol.MainRequests]
+            : [.. HostProtocol.Capabilities];
+        Capabilities = supported.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
         Client = $"{(string?)parameters["client"]} {(string?)parameters["clientVersion"]}".Trim();
         Role = parameters["role"] is JsonValue roleValue && roleValue.TryGetValue<string>(out var role) ? role.Trim() : "";
 
@@ -302,9 +316,15 @@ public sealed class HostSession
             ["pid"] = _info.Pid,
             ["sessionId"] = Id,
             ["epoch"] = _info.Epoch,
-            ["capabilities"] = new JsonArray([.. HostProtocol.Capabilities.Select(c => (JsonNode)c)]),
+            ["capabilities"] = new JsonArray([.. supported.Select(c => (JsonNode)c)]),
         }));
         _logger.LogInformation("Session {SessionId} opened by {Client} (role {Role}), protocol {Version}", Id, Client, Role, version);
+        if (Has(HostProtocol.MainRequests))
+        {
+            _mainRequests = new MainRequestChannel(this);
+            Main!.Attach(_mainRequests);
+        }
+
         return true;
     }
 
@@ -349,6 +369,15 @@ public sealed class HostSession
         if (node is JsonArray)
         {
             Send(JsonRpcFrames.Error(null, JsonRpcErrorCodes.InvalidRequest, "Batches are not supported."));
+            return;
+        }
+
+        if (_mainRequests is not null
+            && node is JsonObject response
+            && !response.ContainsKey("method")
+            && (response.ContainsKey("result") || response.ContainsKey("error")))
+        {
+            _mainRequests.Settle(response);
             return;
         }
 
