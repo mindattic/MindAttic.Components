@@ -81,3 +81,18 @@ export function windowBounds(
     height: Math.max(0, Math.round((rect.y + rect.height) * zoom) - y),
   };
 }
+
+/** A browser's zoom steps. */
+const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+/** Chromium gives a factor back a hair off what it was set to. */
+const ZOOM_TOLERANCE = 0.005;
+
+/** The zoom after one step in or out of `current`, held to 25%-500%; 0 is back to 100%. */
+export function zoomStep(current: number, direction: -1 | 0 | 1): number {
+  if (direction === 0) return 1;
+  const next =
+    direction > 0
+      ? ZOOM_STEPS.find((step) => step > current + ZOOM_TOLERANCE)
+      : ZOOM_STEPS.filter((step) => step < current - ZOOM_TOLERANCE).at(-1);
+  return next ?? (direction > 0 ? ZOOM_STEPS.at(-1) : ZOOM_STEPS[0]) ?? 1;
+}

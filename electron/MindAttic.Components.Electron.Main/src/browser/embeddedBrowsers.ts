@@ -14,6 +14,7 @@ import type { LogLevel } from "../log/logger.js";
 import { secureWebPreferences } from "../security/webPreferences.js";
 import { senderWindow } from "../windows/windowControls.js";
 import { browserInstance, browserUrl, partitionFor, windowBounds, type BrowserOptions } from "./browserOptions.js";
+import { watchPageTools } from "./pageTools.js";
 
 /** Chromium's "the load was replaced or stopped", which is not a failure to show. */
 const ERR_ABORTED = -3;
@@ -35,6 +36,8 @@ interface OpenView {
   readonly targetId: string;
   error?: BrowserLoadError;
   crashed: boolean;
+  /** The app has locked navigation, so the page's own menu and keys don't move it either. */
+  locked: boolean;
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -136,6 +139,7 @@ export class EmbeddedBrowsers {
       contents,
       targetId: contents.getOrCreateDevToolsTargetId(),
       crashed: false,
+      locked: false,
     };
     this.#open.set(key, open);
     this.#watchWindow(window);
@@ -195,6 +199,10 @@ export class EmbeddedBrowsers {
     contents.on("did-navigate", changed);
     contents.on("did-navigate-in-page", changed);
     contents.on("page-title-updated", changed);
+    watchPageTools(contents, {
+      locked: () => open.locked,
+      reload: () => { this.#reload(open); },
+    });
     contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === ERR_ABORTED) return;
       open.error = { code, description, url };
@@ -281,6 +289,12 @@ export class EmbeddedBrowsers {
     open.contents.loadURL(url, options).catch(() => undefined);
   }
 
+  #reload(open: OpenView): void {
+    // A failed first load leaves nothing in the history to reload.
+    if (open.error) this.#load(open, open.error.url);
+    else open.contents.reload();
+  }
+
   #run(open: OpenView, command: Partial<BrowserCommand>): void {
     const { contents } = open;
     const history = contents.navigationHistory;
@@ -298,9 +312,7 @@ export class EmbeddedBrowsers {
         if (history.canGoForward()) history.goForward();
         return;
       case "reload":
-        // A failed first load leaves nothing in the history to reload.
-        if (open.error) this.#load(open, open.error.url);
-        else contents.reload();
+        this.#reload(open);
         return;
       case "stop":
         contents.stop();
@@ -310,6 +322,9 @@ export class EmbeddedBrowsers {
         return;
       case "close":
         contents.close();
+        return;
+      case "lock":
+        open.locked = command.locked === true;
         return;
       default:
         throw new Error("Unknown browser command.");

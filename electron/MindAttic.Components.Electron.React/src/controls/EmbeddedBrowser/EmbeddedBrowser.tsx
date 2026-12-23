@@ -39,7 +39,10 @@ export interface EmbeddedBrowserProps extends Omit<ComponentPropsWithRef<"div">,
   readonly pageId?: string;
   /** Shows a Home button that opens this address. */
   readonly homeUrl?: string;
-  /** While set, the address bar refuses every action and says this. The page's own links and automation still work. */
+  /**
+   * While set, the address bar refuses every action and says this, and the page's right-click menu and keys don't go
+   * back, forward or reload. The page's own links and automation still work.
+   */
   readonly lockedReason?: string;
   /** Where typed text that isn't an address goes, with a `{query}` placeholder. */
   readonly searchUrlTemplate?: string;
@@ -109,6 +112,14 @@ export function EmbeddedBrowser({
   const onStateChangeRef = useRef(onStateChange);
   useEffect(() => { onStateChangeRef.current = onStateChange; }, [onStateChange]);
   useEffect(() => { if (state) onStateChangeRef.current?.(state); }, [state]);
+
+  // Main's right-click menu and keys move the page themselves, so it has to know of the lock.
+  const locked = lockedReason !== undefined && lockedReason !== "";
+  const opened = !!state && !state.closed;
+  useEffect(() => {
+    // The view may have just closed; its state says so.
+    if (opened) run({ type: "lock", locked }).catch(() => undefined);
+  }, [opened, locked, run]);
 
   useImperativeHandle(
     handle,

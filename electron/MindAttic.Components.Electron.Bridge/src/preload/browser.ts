@@ -30,7 +30,9 @@ export type BrowserCommand =
   /** Moves the keyboard focus into the page. */
   | { readonly type: 'focus' }
   /** Ends the view and its page; the partition's cookies and logins stay. */
-  | { readonly type: 'close' };
+  | { readonly type: 'close' }
+  /** While locked, the page's right-click menu and keys don't go back, forward or reload. */
+  | { readonly type: 'lock'; readonly locked: boolean };
 
 export interface BrowserLoadError {
   /** Chromium's net error code, e.g. -105. */
