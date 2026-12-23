@@ -21,7 +21,9 @@ const PAGE = path.join(PAGE_DIR, 'index.htm');
 const COUNT = 159;   // shapes in the library; update when exhibits are added
 
 // The page's canvases and gallery are WebGL 2; make sure headless Chrome has a software GL to give it.
-test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } });
+// Not --use-angle=swiftshader: that sends all painting through the emulated GPU, 2D canvases included, and on a CI
+// runner the Reader tests then get a frame every few seconds.
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--enable-unsafe-swiftshader'] } });
 
 function trackErrors(page) {
   const errors = [];
@@ -268,6 +270,8 @@ test.describe('Hyperspace Reader', () => {
 });
 
 test.describe('Hyperspace page', () => {
+  // One after the other: each test renders the whole WebGL page, in software on CI.
+  test.describe.configure({ mode: 'default' });
   test.skip(!fs.existsSync(PAGE), `Hyperspace page not found at ${PAGE}`);
 
   async function openPage(browser, { cdn }) {
