@@ -90,6 +90,14 @@ export function registerDeepLinkProtocol(scheme: string): boolean {
   return app.setAsDefaultProtocolClient(scheme);
 }
 
+/** For an app without a protocol, which has no router: the renderer still takes its launch link, and there is none. */
+export function answerNoDeepLink(origin: string): void {
+  ipcMain.handle(IpcChannel.deepLinkTake, (event): null => {
+    senderWindow(event, origin);
+    return null;
+  });
+}
+
 export interface DeepLinkRouterOptions {
   readonly scheme: string;
   /** The renderer's origin: only its main frame may take the launch link. */

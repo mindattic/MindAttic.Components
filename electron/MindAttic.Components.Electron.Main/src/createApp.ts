@@ -8,7 +8,7 @@ import { MainRequestRegistry } from "./backend/mainRequests.js";
 import { BackendSupervisor, type BackendOptions, type BackendState } from "./backend/supervisor.js";
 import { EmbeddedBrowsers } from "./browser/embeddedBrowsers.js";
 import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
-import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
+import { answerNoDeepLink, DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { NotificationHost } from "./desktop/notifications.js";
 import { ShortcutHost } from "./desktop/shortcuts.js";
 import { LaunchHost, resolveLaunch, TOUR_ENV_VAR } from "./launch.js";
@@ -107,6 +107,8 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     deepLinks = new DeepLinkRouter({ scheme: resolved.protocol, origin, getWindow: () => mainWindow });
     const register = resolved.registerProtocol ?? true;
     if (typeof register === "function" ? register() : register) registerDeepLinkProtocol(resolved.protocol);
+  } else {
+    answerNoDeepLink(origin);
   }
 
   const supervised = Object.values(resolved.allBackends).filter((spec): spec is BackendOptions => !isEndpointBackend(spec));
