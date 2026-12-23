@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Packs MindAttic.Components.Wpf from a commit on origin/main and adds it to the local NuGet feed,
-    refusing to overwrite a version the feed already holds.
+    Packs MindAttic.Components.Wpf from a commit on origin/main whose CI run is green and adds it to the
+    local NuGet feed, refusing to overwrite a version the feed already holds.
 
 .DESCRIPTION
     The only supported way to publish the WPF package (M.COMP-T40). Parallel tickets used to run
@@ -13,7 +13,10 @@
       2. refuses unless that commit is on origin/main (equal to it or an ancestor of it);
       3. reads <Version> from that commit's csproj (not the working tree);
       4. refuses if MindAttic.Components.Wpf.<version>.nupkg is already in the feed;
-      5. exports that commit (git archive, so uncommitted edits never get in), packs it into a
+      5. refuses unless the newest CI run (.github/workflows/ci.yml) for that commit succeeded, asking
+         GitHub through the gh CLI (M.COMP-T204): a failed run, one still going, no run, and gh missing or
+         not signed in each refuse, and there is no switch to skip it;
+      6. exports that commit (git archive, so uncommitted edits never get in), packs it into a
          temp folder, and copies the one expected .nupkg into the feed without overwriting
          (a racing publisher of the same version fails instead of replacing it).
 
@@ -74,6 +77,51 @@ function Invoke-Git {
     }
 }
 
+function Assert-CiGreen {
+    # Refuses unless the newest ci.yml run for the commit succeeded. CI runs on the last commit of each push, so a
+    # commit pushed underneath another one has no run of its own.
+    param([Parameter(Mandatory)][string]$Commit)
+
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        throw "publish-wpf: refusing to publish ${Commit}: gh (GitHub CLI) is not installed or not on PATH, so its CI run can't be checked."
+    }
+
+    $eap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    # gh takes the GitHub repository from the remotes of the folder it runs in.
+    Push-Location -LiteralPath $script:Repo
+    try {
+        $out = @(& gh run list --workflow ci.yml --commit $Commit --limit 20 --json 'status,conclusion,createdAt,url' 2>&1)
+        $code = $LASTEXITCODE
+    } finally {
+        Pop-Location
+        $ErrorActionPreference = $eap
+    }
+    $json = (($out | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    $errors = (($out | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }) -join "`n").Trim()
+
+    if ($code -ne 0) {
+        # gh exits 4 when nobody is signed in; an expired or revoked token comes back as HTTP 401.
+        if ($code -eq 4 -or $errors -match 'gh auth login|HTTP 401|Bad credentials') {
+            throw "publish-wpf: refusing to publish ${Commit}: gh is not signed in to GitHub (run gh auth login). $errors"
+        }
+        throw "publish-wpf: refusing to publish ${Commit}: gh could not read its CI run (exit $code). $errors"
+    }
+
+    $runs = ConvertFrom-Json $json   # assigned first: Windows PowerShell 5.1 passes a JSON array on as one object
+    $run = @($runs) | Sort-Object createdAt -Descending | Select-Object -First 1
+    if (-not $run) {
+        throw "publish-wpf: refusing to publish ${Commit}: it has no CI run. CI runs on the last commit of each push to main; publish that commit, or while this one is main's head start a run with: gh workflow run ci.yml"
+    }
+    if ($run.status -ne 'completed') {
+        throw "publish-wpf: refusing to publish ${Commit}: its CI run is still going ($($run.status)). Publish once it has passed: $($run.url)"
+    }
+    if ($run.conclusion -ne 'success') {
+        throw "publish-wpf: refusing to publish ${Commit}: its CI run failed ($($run.conclusion)): $($run.url)"
+    }
+    Write-Host "publish-wpf: CI is green for ${Commit}: $($run.url)"
+}
+
 # Resolved here, not as a param default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there under -File.
 if (-not $RepoRoot) { $RepoRoot = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..' }
 $script:Repo = (Resolve-Path $RepoRoot).Path
@@ -111,6 +159,8 @@ $target = Join-Path $feedPath $nupkgName
 if (Test-Path -LiteralPath $target) {
     throw "publish-wpf: refusing to overwrite $target, version $version is already published. Bump <Version> (HOUSE-LAW-1: next major) in a commit on origin/main and publish that."
 }
+
+Assert-CiGreen -Commit $commit
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ('mc-publish-wpf-' + [guid]::NewGuid().ToString('N'))
 $src = Join-Path $work 'src'

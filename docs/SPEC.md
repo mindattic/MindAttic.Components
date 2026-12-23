@@ -171,7 +171,7 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 - **S7.1.1 Test projects on NUnit** — M.COMP-T198 — MS-10. Wpf.Tests and Tokens.Tests run on NUnit 4.
 #### F7.2 Only green builds publish — M.COMP-T253 — MS-10
 - **S7.2.1 CI workflow** — M.COMP-T203 — MS-10. A Windows workflow runs on every push to main — built (`.github/workflows/ci.yml`).
-- **S7.2.2 Publish gate** — M.COMP-T204 — MS-10. `publish-wpf.ps1` refuses a commit whose CI run isn't green.
+- **S7.2.2 Publish gate** — M.COMP-T204 — MS-10. `publish-wpf.ps1` refuses a commit whose CI run isn't green — built.
 #### F7.3 Docs match the package — M.COMP-T254 — MS-10
 - **S7.3.1 Overview current state** — M.COMP-T259 — MS-10. `docs/overview.md` names 50.x, NUnit, the CI gate and
   the one-button rule.

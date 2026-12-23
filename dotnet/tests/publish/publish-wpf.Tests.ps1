@@ -1,7 +1,8 @@
 # Pester tests for dotnet/tools/publish-wpf.ps1 (M.COMP-T40).
 #   Invoke-Pester -Path dotnet/tests/publish        (from the repo root; Pester 5+)
 # Every test runs against a throwaway git repo (with a bare "origin") and a temp feed folder;
-# C:\LocalNuGet is never touched.
+# C:\LocalNuGet is never touched. The CI check asks gh, which these tests stand in for with a function:
+# the throwaway origin is not on GitHub.
 BeforeAll {
     $script:publish = (Resolve-Path (Join-Path $PSScriptRoot '..\..\tools\publish-wpf.ps1')).Path
 
@@ -23,6 +24,16 @@ BeforeAll {
   </PropertyGroup>
 </Project>
 "@ | Set-Content -LiteralPath $proj -Encoding UTF8
+    }
+
+    # A gh function wins over gh.exe, and the script run with & sees it.
+    function Set-GhAnswer([string]$json, [int]$exitCode = 0, [string]$errorText = '') {
+        $global:ghAnswer = @{ Json = $json; ExitCode = $exitCode; ErrorText = $errorText }
+        function global:gh {
+            $global:LASTEXITCODE = $global:ghAnswer.ExitCode
+            if ($global:ghAnswer.ErrorText) { Write-Error $global:ghAnswer.ErrorText }
+            $global:ghAnswer.Json
+        }
     }
 
     function New-TestRepo {
@@ -48,8 +59,28 @@ BeforeAll {
 }
 
 Describe 'publish-wpf.ps1' {
-    BeforeEach { $script:t = New-TestRepo }
-    AfterEach { Remove-Item -Recurse -Force -LiteralPath $script:t.Root -ErrorAction SilentlyContinue }
+    BeforeEach {
+        $script:t = New-TestRepo
+        Set-GhAnswer '[{"status":"completed","conclusion":"success","createdAt":"2026-01-01T00:00:00Z","url":"u"}]'
+    }
+    AfterEach {
+        Remove-Item -Recurse -Force -LiteralPath $script:t.Root -ErrorAction SilentlyContinue
+        Remove-Item Function:\gh -ErrorAction SilentlyContinue
+        Remove-Variable ghAnswer -Scope Global -ErrorAction SilentlyContinue
+    }
+
+    It 'refuses a commit whose CI run <case> and publishes nothing' -ForEach @(
+        @{ case = 'failed'; json = '[{"status":"completed","conclusion":"failure","createdAt":"2026-01-01T00:00:00Z","url":"u"}]'; code = 0; says = '*CI run failed (failure)*' }
+        @{ case = 'is still going'; json = '[{"status":"in_progress","conclusion":"","createdAt":"2026-01-01T00:00:00Z","url":"u"}]'; code = 0; says = '*still going (in_progress)*' }
+        @{ case = 'does not exist'; json = '[]'; code = 0; says = '*has no CI run*' }
+        @{ case = 'cannot be read without signing in'; json = ''; code = 4; says = '*not signed in*' }
+    ) {
+        Set-GhAnswer $json $code
+
+        { & $script:publish -Feed $t.Feed -RepoRoot $t.Repo } | Should -Throw $says
+
+        Get-ChildItem $t.Feed | Should -BeNullOrEmpty
+    }
 
     It 'refuses a version that already exists in the feed and leaves that package untouched' {
         $existing = Join-Path $t.Feed 'MindAttic.Components.Wpf.3.0.0.nupkg'
