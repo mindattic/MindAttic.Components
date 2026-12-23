@@ -12,12 +12,18 @@
       2. reads the app's package.json and picks every @mindattic dependency the kit's electron/ folder holds
          at that commit;
       3. exports that whole commit (the kit's build reads web\ and dotnet\tools) with git archive into a
-         temp folder, runs npm ci and npm run build in its
-         electron/ folder, and npm packs each picked package;
-      4. copies each tarball into <App>\kit as <name>-<version>-<commit>.tgz (a new name per commit, so npm
-         sees the change), deletes the tarball the old spec named, and rewrites the spec to file:kit/<new>;
-      5. refreshes the app's package-lock.json (npm install --package-lock-only) so npm ci accepts it;
-      6. deletes the temp export.
+         temp folder, and runs npm ci in its electron/ folder;
+      4. stamps the version <version>-g<commit> into every kit package there, and into the kit packages'
+         dependencies on each other, then runs npm run build and npm packs each picked package. With a version
+         per commit npm can tell two kits apart from their package.json alone (M.COMP-T759), and the app's
+         About page names the commit;
+      5. copies each tarball into <App>\kit as <name>-<version>-g<commit>.tgz, deletes the tarball the old spec
+         named, and rewrites the spec to file:kit/<new>;
+      6. refreshes the app's package-lock.json (npm install --package-lock-only) so npm ci accepts it, and
+         leaves node_modules alone, npm's record of what is installed there included;
+      7. deletes the temp export.
+
+    Run npm install in the app afterwards: it replaces the old kit in node_modules.
 
 .PARAMETER App
     The Electron app folder, <repo>\src\<App>.Electron (the folder holding its package.json).
@@ -78,6 +84,37 @@ function Invoke-Npm {
     }
 }
 
+function Get-StampedVersion {
+    # "g" as in git describe: a bare all-digit commit with a leading zero is not a valid version part.
+    param([string]$Version)
+    "$Version-g$script:short"
+}
+
+function Set-KitVersion {
+    # Text replace, so the packed package.json keeps its order and formatting; the check after it catches a
+    # version or a range written in a way the replace doesn't match.
+    param([string]$File)
+    $text = [IO.File]::ReadAllText($File)
+    $own = ($text | ConvertFrom-Json).version
+    $text = ([regex]'"version":\s*"[^"]*"').Replace($text, "`"version`": `"$(Get-StampedVersion $own)`"", 1)
+    foreach ($name in $script:kit.Keys) {
+        $version = $script:kit[$name].Version
+        $text = $text.Replace("`"$name`": `"$version`"", "`"$name`": `"$(Get-StampedVersion $version)`"")
+    }
+
+    $p = $text | ConvertFrom-Json
+    if ($p.version -ne (Get-StampedVersion $own)) { throw "publish-kit: could not stamp the version in $File" }
+    foreach ($section in 'dependencies', 'peerDependencies', 'optionalDependencies') {
+        if (-not $p.PSObject.Properties[$section]) { continue }
+        foreach ($dep in $p.$section.PSObject.Properties) {
+            if (-not $script:kit.ContainsKey($dep.Name)) { continue }
+            $want = Get-StampedVersion $script:kit[$dep.Name].Version
+            if ($dep.Value -ne $want) { throw "publish-kit: $File names $($dep.Name) $($dep.Value), not the kit's own version; expected $want" }
+        }
+    }
+    [IO.File]::WriteAllText($File, $text, (New-Object Text.UTF8Encoding $false))
+}
+
 # Resolved here, not as a param default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there under -File.
 if (-not $RepoRoot) { $RepoRoot = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..' }
 $script:Repo = (Resolve-Path $RepoRoot).Path
@@ -128,7 +165,7 @@ foreach ($section in 'dependencies', 'devDependencies') {
     foreach ($dep in $pkg.$section.PSObject.Properties) {
         if ($kit.ContainsKey($dep.Name)) {
             $k = $kit[$dep.Name]
-            $file = ($dep.Name -replace '^@', '' -replace '/', '-') + "-$($k.Version)-$short.tgz"
+            $file = ($dep.Name -replace '^@', '' -replace '/', '-') + "-$(Get-StampedVersion $k.Version).tgz"
             $picked += [pscustomobject]@{ Name = $dep.Name; Folder = $k.Folder; Old = $dep.Value; File = $file; New = "file:kit/$file" }
         }
     }
@@ -157,6 +194,10 @@ try {
     $electron = Join-Path $src 'electron'
 
     Invoke-Npm $electron @('ci', '--no-audit', '--no-fund')
+
+    # After npm ci, which refuses a package.json its lockfile doesn't match, and before the build, which writes
+    # the version into the About page. Every package is stamped, picked or not, because they name each other.
+    foreach ($k in $kit.Values) { Set-KitVersion (Join-Path $electron "$($k.Folder)\package.json") }
     Invoke-Npm $electron @('run', 'build')
 
     $kitDir = Join-Path $appDir 'kit'
@@ -179,7 +220,18 @@ try {
     [IO.File]::WriteAllText($packageFile, $raw, (New-Object Text.UTF8Encoding $false))
 
     if (Test-Path -LiteralPath (Join-Path $appDir 'package-lock.json')) {
-        Invoke-Npm $appDir @('install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund')
+        # npm (11.9) also rewrites node_modules\.package-lock.json here, its record of what is installed, though
+        # it installs nothing; the next npm install would then say "up to date" and keep the old kit. So that
+        # file is set aside for this run and put back as it was (M.COMP-T759).
+        $installed = Join-Path $appDir 'node_modules\.package-lock.json'
+        $aside = "$installed.publish-kit"
+        if (Test-Path -LiteralPath $installed) { Move-Item -LiteralPath $installed -Destination $aside -Force }
+        try {
+            Invoke-Npm $appDir @('install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund')
+        } finally {
+            Remove-Item -LiteralPath $installed -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $aside) { Move-Item -LiteralPath $aside -Destination $installed -Force }
+        }
     }
     Write-Host "publish-kit: $appDir now builds on the kit at $commit"
 } finally {

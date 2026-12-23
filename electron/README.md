@@ -28,6 +28,18 @@ to the base preset. `npm run lint` and `npm run format` use the kit's ESLint fla
 app re-exports from its own `eslint.config.js` and `prettier.config.js`. Packages publish only `dist/`. Versions are
 whole numbers.
 
+An app outside this folder holds the kit as tarballs in its own `kit/` folder. `tools/publish-kit.ps1` refreshes them
+from a commit on `origin/main`:
+
+```powershell
+powershell -File MindAttic.Components\electron\tools\publish-kit.ps1 -App <repo>\src\<App>.Electron
+```
+
+Then run `npm install` in the app. The script stamps the kit's commit into every package it packs, and into the
+packages' dependencies on each other: `1.0.0-g<commit>`, in the tarball's name and its package.json. So each kit
+commit is its own version, a plain `npm install` replaces the old kit, and nothing in `node_modules` has to be deleted
+first. The app's About page names that version. The package.json files here keep their whole-number versions.
+
 An app builds with `mindattic-electron build` (renderer, preload and main into `dist/`) and develops with
 `mindattic-electron dev` (Vite dev server with hot reload, preload and main rebuilt on change, Electron restarted when
 main changes; the dev server URL reaches the main process in `MINDATTIC_DEV_SERVER_URL`). Preset options go in an
