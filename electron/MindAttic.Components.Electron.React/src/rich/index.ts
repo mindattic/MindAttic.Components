@@ -145,6 +145,8 @@ export {
   type ResolvedProperty,
   type PropertyCategory,
 } from "./PropertyGrid/propertySchema.js";
+export { VideoPlayer, type VideoPlayerProps, type VideoPlayerHandle, type VideoPlayerIds } from "./VideoPlayer/VideoPlayer.js";
+export { formatClock, type PlaybackError } from "./VideoPlayer/playback.js";
 export { TrimBar, type TrimBarProps } from "./TrimBar/TrimBar.js";
 export {
   NO_TRIM,

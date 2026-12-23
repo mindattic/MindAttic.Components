@@ -1,0 +1,87 @@
+/* VideoPlayer (WPF Media.Viewer's video stage and transport): the picture fitted on a black stage, the transport under it. */
+.ma-videoplayer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  color: var(--ma-text);
+}
+
+.ma-videoplayer__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.ma-videoplayer__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Clicks go through to the picture, which plays and pauses. */
+.ma-videoplayer__state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ma-space-6);
+  padding: var(--ma-space-6);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ma-videoplayer__state .ma-btn {
+  pointer-events: auto;
+}
+
+/* A seek that is over at once shows no spinner. */
+.ma-videoplayer__state--buffering {
+  animation: ma-videoplayer-appear 0s linear 250ms both;
+}
+
+@keyframes ma-videoplayer-appear {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+.ma-videoplayer__transport {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ma-space-3);
+}
+
+.ma-videoplayer__seek {
+  flex: 1 1 120px;
+}
+
+.ma-videoplayer__time {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ma-videoplayer__volume.ma-range {
+  width: 90px;
+  min-width: 90px;
+}
+
+.ma-videoplayer__rate {
+  width: 84px;
+}

@@ -2,6 +2,7 @@ import { Button } from "@mindattic/electron-react";
 import { NO_TRIM, TrimBar, markTrim, type TrimHandle, type TrimRange } from "@mindattic/electron-react/rich";
 import { useState } from "react";
 import { ControlPage, StateMatrix, type ControlPageProps, type ControlState } from "../gallery";
+import { videoPlayerStates } from "./videoPlayerStates";
 
 const DURATION = 95.5;
 
@@ -64,8 +65,11 @@ const trimStates: readonly ControlState[] = [
 
 const page: ControlPageProps = {
   title: "Media",
-  description: "Controls for video and songs. TrimBar marks the range to keep over a timeline and works with any player that has a position and a duration.",
-  sections: [{ id: "trim-bar", title: "TrimBar", content: <StateMatrix states={trimStates} minCellWidth="26rem" /> }],
+  description: "Controls for video and songs. VideoPlayer plays a URL with a transport under the picture. TrimBar marks the range to keep over a timeline and works with any player that has a position and a duration.",
+  sections: [
+    { id: "video-player", title: "VideoPlayer", content: <StateMatrix states={videoPlayerStates} minCellWidth="30rem" /> },
+    { id: "trim-bar", title: "TrimBar", content: <StateMatrix states={trimStates} minCellWidth="26rem" /> },
+  ],
 };
 
 export default function MediaPage() {
