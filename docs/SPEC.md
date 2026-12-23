@@ -159,7 +159,7 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 #### F6.2 Lists and grids — M.COMP-T250 — MS-10
 - **S6.2.1 Virtualizing list** — M.COMP-T55 — built (`MaVirtualList`). Given a list of 761 rows, then only the
   rows near the viewport are built.
-- **S6.2.2 Drag-reorder rows** — M.COMP-T200 — MS-10.
+- **S6.2.2 Drag-reorder rows** — M.COMP-T200 — built (`MaRowList.AllowReorder`, `Reordered`).
 - **S6.2.3 GridView styles** — M.COMP-T201 — built (`MaGridHeader`, `MaGridRow`).
 #### F6.3 Menus — M.COMP-T251 — MS-10
 - **S6.3.1 Context menu control** — M.COMP-T59 — built (`MaContextMenu`). A themed right-click menu that the Orchestrator's person tab
@@ -173,8 +173,8 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 - **S7.2.1 CI workflow** — M.COMP-T203 — MS-10. A Windows workflow runs on every push to main — built (`.github/workflows/ci.yml`).
 - **S7.2.2 Publish gate** — M.COMP-T204 — MS-10. `publish-wpf.ps1` refuses a commit whose CI run isn't green — built.
 #### F7.3 Docs match the package — M.COMP-T254 — MS-10
-- **S7.3.1 Overview current state** — M.COMP-T259 — MS-10. `docs/overview.md` names 50.x, NUnit, the CI gate and
-  the one-button rule.
+- **S7.3.1 Overview current state** — M.COMP-T259 — built. `docs/overview.md` names the WPF package's version,
+  NUnit, the CI gate and the one-button rule.
 
 ### E8. Web package verified — M.COMP-T262 — MS-111
 #### F8.1 Site build idempotency — M.COMP-T263 — MS-111

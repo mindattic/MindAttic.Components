@@ -2,7 +2,7 @@
 
 The shared design system behind every MindAttic site, desktop app and game: plain CSS/JS web components and themes served from jsDelivr, a WPF theme and controls package for the .NET apps, and a Unity UI package for the games.
 
-[![Stack](https://img.shields.io/badge/stack-HTML%20CSS%20JS%2C%20WPF%20and%20Unity-blue)](#project-layout) [![.NET](https://img.shields.io/badge/.NET-net10.0--windows-512BD4)](#mindatticcomponentswpf) [![Package](https://img.shields.io/badge/MindAttic.Components.Wpf-19.0.0-brightgreen)](#building-and-consuming-the-net-package) [![License](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](#license) [![Status](https://img.shields.io/badge/status-in%20use-success)](#current-state)
+[![Stack](https://img.shields.io/badge/stack-HTML%20CSS%20JS%2C%20WPF%20and%20Unity-blue)](#project-layout) [![.NET](https://img.shields.io/badge/.NET-net10.0--windows-512BD4)](#mindatticcomponentswpf) [![Package](https://img.shields.io/badge/MindAttic.Components.Wpf-52.0.0-brightgreen)](#building-and-consuming-the-net-package) [![License](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](#license) [![Status](https://img.shields.io/badge/status-in%20use-success)](#current-state)
 
 ![The Cyberspace backdrop component as it renders on mindattic.com: dim circuit-board panels, terminal readouts and a file browser over a dark grid](web/images/cyberspace-backdrop.png)
 
@@ -40,7 +40,7 @@ node web/build/build-sites.mjs mindattic.com                       # rewrite ../
 powershell -File dotnet/tools/publish-wpf.ps1                     # only after the version bump has landed on main
 ```
 
-The first command fills the page's `MINDATTIC.COMPONENTS` marker blocks from `web/components/`; the second packs main's `MindAttic.Components.Wpf.19.0.0.nupkg` into the local NuGet feed (and refuses if that version is already there; see [Building and consuming the .NET package](#building-and-consuming-the-net-package)).
+The first command fills the page's `MINDATTIC.COMPONENTS` marker blocks from `web/components/`; the second packs main's `MindAttic.Components.Wpf` package (at the version in its csproj) into the local NuGet feed (and refuses if that version is already there; see [Building and consuming the .NET package](#building-and-consuming-the-net-package)).
 
 ## Web components and the four sites
 
@@ -452,9 +452,11 @@ powershell -File dotnet/tools/publish-wpf.ps1 -Package MindAttic.Components.Elec
 
 The script fetches origin and refuses unless the commit (`-Ref`, default `HEAD`) is on `origin/main`. It also refuses unless the newest CI run for that commit succeeded (it asks GitHub with `gh`, so `gh` must be installed and signed in): a failed run, one still going or no run at all stops the publish. CI runs on the last commit of each push, so publish that one. It takes the version from that commit's csproj, not from the working tree, and refuses if `MindAttic.Components.Wpf.<version>.nupkg` is already in the feed (`-Feed`, default `C:\LocalNuGet`). It packs a clean export of the commit (`git archive`), so uncommitted edits never get in, and copies the package into the feed without overwriting. This exists because parallel tickets used to pack from their own branch before rebasing: on 2026-10-20 M.COMP-T31 packed 8.0.0 over M.COMP-T36's package and M.COMP-T30 packed 10.0.0 over M.COMP-T31's, and both originals had to be rebuilt from their commits. If the script refuses an existing version, don't delete the package to get past it. Rebase, bump to the next free major, land that, and publish again.
 
-Consumers add `C:\LocalNuGet` as a NuGet source (see any consumer's `nuget.config`) and reference the package normally. Versions are whole numbers only (HOUSE-LAW-1): a release bumps the major. `MindAttic.Components.slnx` holds the package and its tests.
+Consumers add `C:\LocalNuGet` as a NuGet source (see any consumer's `nuget.config`) and reference the package normally. Versions are whole numbers only (HOUSE-LAW-1): a release bumps the major. `MindAttic.Components.slnx` holds the .NET projects, their samples and tests.
 
 ## Testing
+
+Every .NET test project is NUnit. `dotnet test MindAttic.Components.slnx -c Release` runs them all: the WPF kit, the design tokens, the Electron host and the Unity package's engine-free Core. [CI](#ci) runs that, the web package suite and the parity checks on every push to `main`; the Electron npm tests, the Unity EditMode and PlayMode suites and the Pester tests are run by hand.
 
 The web package and the sites:
 
@@ -466,7 +468,7 @@ Invoke-Pester -Path web/tests/package/pester    # tools/vendor.ps1 (from the rep
 
 `web/tests/package/README.md` describes what each group guards, live mode and the CDN checks.
 
-The WPF package (NUnit, covering the Mvvm helpers, `ZoomLevel`, `MaToolTips`, `MaHighContrast`, the palette's contrast, `MaBadge`, `MaHyperlink`, `MaModal`, `MaProgressBar`, `MaTextBox` / `MaTextArea`, the scroll bars, `DropdownMenu`, `MaTextButton`, `MaLineChart`, `MaToast` / `MaToastHost`, `MaMessageBox`, `MaSpinner` and the building-block styles):
+The WPF package:
 
 ```powershell
 dotnet test dotnet/tests/MindAttic.Components.Wpf.Tests
@@ -484,6 +486,13 @@ The Unity package: the engine-free Core with plain `dotnet test`, then the EditM
 dotnet test unity/tests/Core.Tests
 powershell -File unity/tests/run-editmode.ps1
 powershell -File unity/tests/run-playmode.ps1
+```
+
+The Electron kit's packages (`node --test`, Node 24 or later):
+
+```powershell
+cd electron; npm ci; npm run build
+npm test --workspaces --if-present
 ```
 
 The publish script (Pester, against a throwaway git repo and a temp feed folder; it never touches `C:\LocalNuGet`):
@@ -548,8 +557,10 @@ docs/unity/                              The Unity package's guide and screensho
 ## Current state
 
 - The web package is live: the four sites, MindAttic.Psst and Tutor are built from it.
-- `com.mindattic.components.unity` 1.0.0 is new (M.COMP-T43); Unity.Multiplayer's drop-in front end (UM-T48) and Unity.Cursory's HUD and pause menu (UC-T11) are its first consumers.
-- `MindAttic.Components.Wpf` is at 19.0.0 (every `Mc`-prefixed style key and control class renamed to `Ma`, for MindAttic, e.g. `McButton` -> `MaButton`, `McModal` -> `MaModal`; a breaking rename, so a consumer moves to it on its own schedule by bumping its `PackageReference` and updating its XAML/code, not automatically; 18.0.0 added the shared `Mvvm` helpers and `ZoomLevel`, `MaToolTips.KeepOpen`, `MaHighContrast`, a WCAG AA palette (`MaRec` 4.5:1, `MaFieldBorder` 3:1, `MaOnAccent`) and dynamic palette references throughout; 17.0.0 added `MaSpinner`, a busy ring in `MaAccent` that turns on its own thread so it keeps turning while the UI thread is blocked; 16.0.0 themed every scroll bar: an implicit dark `ScrollBar` based on `MaScrollBar` and a `ScrollViewer` with a `MaChrome` corner; 15.0.0 added `MaMessageBox`, a themed `MessageBox.Show` for prompts with no app window; 14.0.0 added `MaTextBox.Placeholder`, the multi-line `MaTextArea` and `MaScrollBar`; 13.0.0 added the `MaHyperlink` link style, the Orchestrator's ticket-id links; 12.0.0 added `MaToast` / `MaToastHost`, the Orchestrator ToastRow's card and row; 11.0.0 moved in the Orchestrator's own building blocks and its utilization chart, `MaLineChart`) and used by six desktop apps.
+- `com.mindattic.components.unity` is at 1.0.0; Unity.Multiplayer's drop-in front end (UM-T48) and Unity.Cursory's HUD and pause menu (UC-T11) were its first consumers.
+- `MindAttic.Components.Wpf` is at 52.0.0 and is used by the MindAttic desktop apps. A release bumps the major, and a consumer moves to it on its own schedule by bumping its `PackageReference`.
+- `Controls.MaButton` is the one button: a new look is property values or a `Style` that sets them, never a new template. `MaToolButton`, `MaTextButton`, `MaButton` and `MaPrimaryButton` are `ctl:MaButton` presets (since 52.0.0). `MaTileButton`, `MaStatCard` and `MaSmallStat` are presets of it too. `Controls.MaAccentTile` is still a `Button` with its own template, and `MaPillChoice`, `MaPillToggle` and `MaPinToggle` are not converted: that work (M.COMP-T258) is on hold for an owner decision.
+- Tests are NUnit, and CI runs on every push to `main` (see [Testing](#testing) and [CI](#ci)). `dotnet/tools/publish-wpf.ps1` refuses a commit whose CI run is not green (see [Building and consuming the .NET package](#building-and-consuming-the-net-package)).
 
 ## Roadmap
 
