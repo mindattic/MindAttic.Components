@@ -146,10 +146,13 @@ Every legacy Button/ToggleButton style becomes a pixel-perfect `MaButton` preset
 - **S5.2.1 Command button presets** — M.COMP-T256 — built. `MaToolButton`, `MaTextButton`, the `MaButton` style and
   `MaPrimaryButton` set `MaButton` properties and have no template of their own. Acceptance: each render matches its
   baseline.
-- **S5.2.2 Tile and stat presets** — M.COMP-T257 — MS-10.
+- **S5.2.2 Tile and stat presets** — M.COMP-T257 — built. `MaTileButton`, `MaStatCard` and `MaSmallStat` set `MaButton`
+  properties and have no template of their own.
 - **S5.2.3 Stat card grows to fit** — M.COMP-T119 — MS-10. Given a stat tile with a progress bar and a caption, then
   nothing is clipped (`MinHeight`, not `Height="74"`).
-- **S5.2.4 Pill and pin toggle presets** — M.COMP-T258 — MS-10.
+- **S5.2.4 Pill and pin toggle presets** — M.COMP-T258 — built. `MaPillToggle` and `MaPinToggle` set `MaButton`
+  properties and have no template of their own. `MaPillChoice` stays a `ListBox` style with its own item template, so
+  its rows keep selection, binding and arrow keys (owner decision).
 
 ### E6. Consumer parity, no local styles — M.COMP-T245 — MS-10
 #### F6.1 Combo and chip — M.COMP-T249 — MS-10

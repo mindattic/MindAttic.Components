@@ -35,15 +35,30 @@ public sealed class BuildingBlockStyleTests
     [Test]
     public void A_pill_toggle_fills_with_the_accent_when_on() => Sta(() =>
     {
-        var toggle = new ToggleButton { Content = "Autopilot" };
+        var toggle = new Controls.MaButton { Content = "Autopilot" };
         var window = Show(toggle, "MaPillToggle");
         try
         {
-            Assert.That(Pill(toggle).Background, Is.EqualTo(window.FindResource("MaSurface")));
+            Assert.That(toggle.IsToggle, Is.True);
+            Assert.That(toggle.EffectiveBackground, Is.EqualTo(window.FindResource("MaSurface")));
             toggle.IsChecked = true;
             Pump();
-            Assert.That(Pill(toggle).Background, Is.EqualTo(window.FindResource("MaAccent")));
+            Assert.That(toggle.EffectiveBackground, Is.EqualTo(window.FindResource("MaAccent")));
             Assert.That(toggle.FocusVisualStyle, Is.SameAs(window.FindResource("MaFocusRing")));
+        }
+        finally { window.Close(); }
+    });
+
+    [TestCase("MaPillToggle")]
+    [TestCase("MaPinToggle")]
+    public void Pill_and_pin_toggles_are_MaButton_presets_with_no_template_of_their_own(string key) => Sta(() =>
+    {
+        var window = OffScreenWindow.Create();
+        try
+        {
+            var style = (Style)window.FindResource(key);
+            Assert.That(style.TargetType, Is.EqualTo(typeof(Controls.MaButton)));
+            Assert.That(style.Setters.OfType<Setter>().Select(s => s.Property), Does.Not.Contain(Control.TemplateProperty));
         }
         finally { window.Close(); }
     });

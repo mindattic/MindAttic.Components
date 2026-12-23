@@ -204,7 +204,7 @@ public sealed class SharedPiecesTests
     public void High_contrast_swaps_the_system_colours_into_library_controls_live_and_puts_the_app_overrides_back() => Sta(() =>
     {
         var box = new TextBox();
-        var toggle = new ToggleButton { Content = "On", IsChecked = true };
+        var toggle = new MaButton { Content = "On", IsChecked = true };
         var window = OffScreenWindow.Create(content: new StackPanel { Children = { box, toggle } });
         try
         {
@@ -219,7 +219,7 @@ public sealed class SharedPiecesTests
             MaHighContrast.Apply(window.Resources, on: true, foregrounds: ["AppState"]);
             Pump();
             Assert.That(box.BorderBrush, Is.SameAs(SystemColors.WindowTextBrush));
-            Assert.That(Pill(toggle).Background, Is.SameAs(SystemColors.HighlightBrush));
+            Assert.That(toggle.EffectiveBackground, Is.SameAs(SystemColors.HighlightBrush));
             Assert.That(toggle.Foreground, Is.SameAs(SystemColors.HighlightTextBrush));
             Assert.That(window.Resources["AppState"], Is.SameAs(SystemColors.WindowTextBrush));
             Assert.That(window.Resources["MaRec"], Is.SameAs(SystemColors.WindowTextBrush));
@@ -227,7 +227,7 @@ public sealed class SharedPiecesTests
             MaHighContrast.Apply(window.Resources, on: false, foregrounds: ["AppState"]);
             Pump();
             Assert.That(box.BorderBrush, Is.SameAs(themeBorder));
-            Assert.That(Pill(toggle).Background, Is.SameAs(window.FindResource("MaAccent")));
+            Assert.That(toggle.EffectiveBackground, Is.SameAs(window.FindResource("MaAccent")));
             Assert.That(window.Resources["MaRec"], Is.SameAs(appRed));
             Assert.That(window.Resources.Keys.Cast<object>(), Does.Not.Contain("AppState"));
             Assert.That(window.Resources.Keys.Cast<object>(), Does.Not.Contain("MaText")); // the theme's own is back in charge
@@ -248,8 +248,6 @@ public sealed class SharedPiecesTests
     });
 
     // ---- harness ----
-
-    private static Border Pill(Control control) => (Border)control.Template.FindName("Bd", control);
 
     private static double Contrast(FrameworkElement scope, string a, string b)
     {

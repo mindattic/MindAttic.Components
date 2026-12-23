@@ -105,7 +105,7 @@ public sealed class DropdownMenu
 
             if (_pinnedHost is not null)
             {
-                var pin = new ToggleButton { Style = (Style)_trigger.FindResource("MaPinToggle") };
+                var pin = new MaButton { Style = (Style)_trigger.FindResource("MaPinToggle") };
                 var id = action.Id;
                 ShowPinState(pin, _isPinned(id));
                 // Toggled on mouse-down and marked handled: that keeps the press from also reaching the

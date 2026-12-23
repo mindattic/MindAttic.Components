@@ -58,13 +58,15 @@ The complete product, including what comes after this milestone (MS-111 web pack
 - `MindAttic.Components.SIDEBAR`, a second checkout of this repo on a stale `SIDEBAR` branch; it gets no work.
 
 ## 6. Current verified state
-- `MindAttic.Components.Wpf` 50.0.0 (`MindAttic.Components.Wpf.csproj`), with the `MaButton` control ("the one
+- `MindAttic.Components.Wpf` 52.0.0, not yet published (`MindAttic.Components.Wpf.csproj`), with the `MaButton` control ("the one
   button": shape, per-state colours, accent, toggle/group) in `Controls/MaButton.cs`.
 - nuget.org metadata and `dotnet/tools/push-wpf-nugetorg.ps1` are in place (M.COMP-T173).
 - `MaCheck` themed CheckBox (094d538), full-width `MaSeparator` (a40cfd8), `MaPicker`, `MaTree`, `MaPanel` /
   `MaPanelGroup` with drag reorder, `MaSlider`, `MaTabControl` sidebar mode are shipped.
-- Still open: legacy button styles carry their own templates (`MaPillChoice`, `MaPillToggle`, `MaPinToggle`); Wpf.Tests is xUnit; there is no CI workflow
-  that runs tests.
+- Every legacy `Button`/`ToggleButton` style is a `MaButton` preset (M.COMP-T256, M.COMP-T257, M.COMP-T258);
+  `MaPillChoice` stays a `ListBox` style by owner decision. Wpf.Tests is NUnit, and CI (`.github/workflows/ci.yml`)
+  runs on every push to `main`.
+- Still open: `Controls.MaAccentTile` is a `Button` with its own template.
 
 ## 7. Decision record
 - 2026-11-27 — charter drafted from README/BIBLE/docs/tickets; Legion vote: **Approve**, plurality quorum
@@ -77,3 +79,5 @@ The complete product, including what comes after this milestone (MS-111 web pack
 - 2026-11-30 — MAT-T360 consolidation: 27 open → done 0, superseded 0, wont-do 0, kept 27 (M.COMP-T198 widened to
   Tokens.Tests, M.COMP-T259 retargeted to docs/overview.md); spec: built 45, active 16, next milestones 6 stories
   (MS-111, MS-112).
+- 2026-12-23 — owner decision on M.COMP-T258: `MaPillChoice` stays a `ListBox` style with its own item template;
+  only `MaPillToggle` and `MaPinToggle` become `MaButton` presets.

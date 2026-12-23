@@ -130,7 +130,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaPinToggle_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var toggle = h.Show(new ToggleButton
+        var toggle = h.Show(new MaButton
         {
             Content = "Pin", Style = (Style)h.Window.FindResource("MaPinToggle"), HorizontalAlignment = HorizontalAlignment.Left,
         });
@@ -178,7 +178,7 @@ public sealed class LegacyButtonBaselineTests
     public void MaPillToggle_matches_its_baseline(string state, bool light) => StaHost.Run(h =>
     {
         if (light) MaTheme.Set(h.Window.Resources, MaThemeMode.Light);
-        var toggle = h.Show(new ToggleButton
+        var toggle = h.Show(new MaButton
         {
             Content = "Autopilot", Style = (Style)h.Window.FindResource("MaPillToggle"), HorizontalAlignment = HorizontalAlignment.Left,
         });

@@ -117,7 +117,7 @@ Merge the theme once, in `App.xaml`:
 | `MaCard` | A raised, bordered `Border` that groups content |
 | `MaChip` | A small outlined pill `Border` around any content (a word, a glyph and a word, a link button): `MaControlBorder` outline unless you set `BorderBrush` to a state colour. Base a style on it for state triggers; for a plain glyph and word use `Controls.MaBadge` |
 | `MaPillChoice` | A `ListBox` as a wrapping row of single-choice pills; the chosen one fills with `MaAccent` |
-| `MaPillToggle` | A `ToggleButton` pill, filled with `MaAccent` while on |
+| `MaPillToggle` | A `Controls.MaButton` pill (a preset since 52.0.0, no longer a `ToggleButton` style), filled with `MaAccent` while on (`IsChecked`) |
 | `MaStatCard`, `MaSmallStat` | `Controls.MaButton` presets: stat tiles on `MaTileButton` (value over caption); the small one has no size of its own and reads its tooltip as help text |
 | `MaToolButton` | A `ctl:MaButton` preset: 34x30 icon-font toolbar button |
 | `MaButton` | A `ctl:MaButton` preset: bordered command button |
@@ -130,7 +130,7 @@ Merge the theme once, in `App.xaml`:
 | `MaScrollBar` (+ `MaScrollBarThumb`) | Thin dark `ScrollBar` on a clear track: `MaControlBorder` thumb, `MaMuted` on hover, `MaText` while dragged, no arrows (the text boxes use it) |
 | `MaProgressBar` | Thin rounded `ProgressBar`: `MaSurface` track, `MaControlBorder` outline, `Foreground` fill; determinate or indeterminate |
 | `MaSlider` (+ `MaSliderThumb`, `MaSliderPage`) | Thin rounded `Slider`, horizontal or vertical: `MaSurface` rail, `Foreground` fill below the value, `MaText` thumb with an `MaFocus` ring on keyboard focus |
-| `MaDropdownMenu`, `MaDropdownMenuItem`, `MaSeparator`, `MaPinToggle` | Dropdown parts (used by `DropdownMenu`) |
+| `MaDropdownMenu`, `MaDropdownMenuItem`, `MaSeparator`, `MaPinToggle` | Dropdown parts (used by `DropdownMenu`); `MaPinToggle` is a `Controls.MaButton` preset |
 | *(implicit)* `ToolTip` | Every tooltip in the app |
 | *(implicit)* `ScrollBar`, `ScrollViewer` | Every other scroll bar is `MaScrollBar` on a `MaChrome` track; the corner where two bars meet is `MaChrome` |
 | `Controls.AddressBar` | Back/Forward/Reload(/Home) + URL textbox for a WebView2 pane |
@@ -559,7 +559,7 @@ docs/unity/                              The Unity package's guide and screensho
 - The web package is live: the four sites, MindAttic.Psst and Tutor are built from it.
 - `com.mindattic.components.unity` is at 1.0.0; Unity.Multiplayer's drop-in front end (UM-T48) and Unity.Cursory's HUD and pause menu (UC-T11) were its first consumers.
 - `MindAttic.Components.Wpf` is at 52.0.0 and is used by the MindAttic desktop apps. A release bumps the major, and a consumer moves to it on its own schedule by bumping its `PackageReference`.
-- `Controls.MaButton` is the one button: a new look is property values or a `Style` that sets them, never a new template. `MaToolButton`, `MaTextButton`, `MaButton` and `MaPrimaryButton` are `ctl:MaButton` presets (since 52.0.0). `MaTileButton`, `MaStatCard` and `MaSmallStat` are presets of it too. `Controls.MaAccentTile` is still a `Button` with its own template, and `MaPillChoice`, `MaPillToggle` and `MaPinToggle` are not converted: that work (M.COMP-T258) is on hold for an owner decision.
+- `Controls.MaButton` is the one button: a new look is property values or a `Style` that sets them, never a new template. `MaToolButton`, `MaTextButton`, `MaButton` and `MaPrimaryButton` are `ctl:MaButton` presets (since 52.0.0). `MaTileButton`, `MaStatCard`, `MaSmallStat`, `MaPillToggle` and `MaPinToggle` are presets of it too. `MaPillChoice` stays a `ListBox` style with its own item template (owner decision, M.COMP-T258), so its rows keep `ItemsSource`, `SelectedItem` and the arrow keys. `Controls.MaAccentTile` is still a `Button` with its own template.
 - Tests are NUnit, and CI runs on every push to `main` (see [Testing](#testing) and [CI](#ci)). `dotnet/tools/publish-wpf.ps1` refuses a commit whose CI run is not green (see [Building and consuming the .NET package](#building-and-consuming-the-net-package)).
 
 ## Roadmap

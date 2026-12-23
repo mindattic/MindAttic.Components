@@ -45,6 +45,8 @@
     <!-- Also 52.0.0: MaTileButton, MaStatCard and MaSmallStat are Controls.MaButton presets with no template of their own;
          use them on a ctl:MaButton (a Button with one of them throws). MaButton gains PressedOpacity and
          RecognizesAccessKey (M.COMP-T257). -->
+    <!-- Also 52.0.0: MaPillToggle and MaPinToggle are Controls.MaButton presets with no template of their own; use them on
+         a ctl:MaButton (a ToggleButton with one of them throws). MaPillChoice stays a ListBox style (M.COMP-T258). -->
     <Version>52.0.0</Version>
     <Authors>MindAttic</Authors>
     <Company>MindAttic</Company>

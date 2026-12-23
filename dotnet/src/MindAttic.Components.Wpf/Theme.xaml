@@ -291,7 +291,8 @@
     </Style>
 
     <!-- A pill: the rounded chip MaPillChoice's items and MaPillToggle share. Hover tints it, keyboard
-         focus outlines it in MaFocus, and the chosen/on state fills it with MaAccent. -->
+         focus outlines it in MaFocus, and the chosen/on state fills it with MaAccent. MaPillChoice stays a
+         ListBox style (selection, binding and arrow keys are the ListBox's); MaPillToggle is an MaButton preset. -->
     <Style x:Key="MaPillChoice" TargetType="{x:Type ListBox}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -338,34 +339,26 @@
         </Setter>
     </Style>
 
-    <Style x:Key="MaPillToggle" TargetType="{x:Type ToggleButton}">
-        <Setter Property="Foreground" Value="{DynamicResource MaText}" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource MaFocusRing}" />
+    <Style x:Key="MaPillToggle" TargetType="{x:Type ctl:MaButton}">
+        <Setter Property="IsToggle" Value="True" />
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BorderLayout" Value="True" />
+        <Setter Property="Padding" Value="14,5" />
         <Setter Property="MinHeight" Value="32" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                    <Border x:Name="Bd" Background="{DynamicResource MaSurface}" BorderBrush="{DynamicResource MaControlBorder}"
-                            BorderThickness="1" CornerRadius="14" Padding="14,5">
-                        <ContentPresenter VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaHover}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaFocus}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MaAccent}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MaAccent}" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaOnAccent}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource MaText}" />
+        <Setter Property="Background" Value="{DynamicResource MaSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MaControlBorder}" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaHover}" />
+        <Setter Property="FocusedBorderBrush" Value="{DynamicResource MaFocus}" />
+        <Setter Property="CheckedBackground" Value="{DynamicResource MaAccent}" />
+        <Setter Property="CheckedBorderBrush" Value="{DynamicResource MaAccent}" />
+        <Setter Property="CheckedForeground" Value="{DynamicResource MaOnAccent}" />
+        <Setter Property="DisabledOpacity" Value="1" />
+        <Setter Property="RecognizesAccessKey" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource MaFocusRing}" />
     </Style>
 
     <!-- A themed check box (M.COMP-T121): an 18px MaSurface box outlined in MaFieldBorder that fills MaAccent
@@ -622,30 +615,23 @@
         </Setter>
     </Style>
 
-    <!-- A small icon-font toggle (pin/unpin) meant to sit inside a MaDropdownMenuItem's header. -->
-    <Style x:Key="MaPinToggle" TargetType="{x:Type ToggleButton}">
+    <!-- A small icon-font toggle (pin/unpin) meant to sit inside a MaDropdownMenuItem's header: an MaButton preset. -->
+    <Style x:Key="MaPinToggle" TargetType="{x:Type ctl:MaButton}">
+        <Setter Property="IsToggle" Value="True" />
+        <Setter Property="Shape" Value="Rounded" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
         <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HoverBackground" Value="{DynamicResource MaHoverStrong}" />
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
-        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                    <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="4">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource MaHoverStrong}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="DisabledOpacity" Value="1" />
+        <Setter Property="RecognizesAccessKey" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource MaFocusRing}" />
     </Style>
 
     <!-- A dark, bordered dropdown shell. Pair with MaDropdownMenuItem for the items inside it. -->
