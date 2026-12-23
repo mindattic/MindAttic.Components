@@ -68,7 +68,8 @@ internal static class VisualBaseline
     /// committed baseline for &lt;styleKey&gt;/&lt;state&gt;-&lt;light-or-dark&gt;.png, within <paramref name="channelTolerance"/>
     /// per colour channel (0..1) and an overall <paramref name="mismatchTolerance"/> fraction of differing pixels.
     /// With no baseline on disk this fails with instructions rather than silently recording one; set
-    /// MINDATTIC_RECORD_BASELINES=1 to (re)record the baseline instead of comparing.</summary>
+    /// MINDATTIC_RECORD_BASELINES=1 to (re)record the baseline instead of comparing. A render that doesn't match is
+    /// saved under the test project's TestResults/Baselines/, which CI uploads, so it can be looked at.</summary>
     public static void AssertMatchesBaseline(FrameworkElement element, string styleKey, string state, bool light,
         double channelTolerance = 2.0 / 255, double mismatchTolerance = 0.001)
     {
@@ -90,6 +91,8 @@ internal static class VisualBaseline
             Assert.Fail($"No baseline at {path}. Run once with {RecordEnvVar}=1 (filtered to this test) to record it.");
 
         var (expected, expectedWidth, expectedHeight) = Load(path);
+        var actualPath = Path.Combine(TestProject(), "TestResults", Path.GetRelativePath(TestProject(), path));
+        if (width != expectedWidth || height != expectedHeight) Save(actual, width, height, actualPath);
         Assert.That(width, Is.EqualTo(expectedWidth), $"{path}: rendered width changed");
         Assert.That(height, Is.EqualTo(expectedHeight), $"{path}: rendered height changed");
 
@@ -105,16 +108,15 @@ internal static class VisualBaseline
         }
 
         var ratio = (double)mismatched / actual.Length;
+        if (ratio > mismatchTolerance) Save(actual, width, height, actualPath);
         Assert.That(ratio, Is.LessThanOrEqualTo(mismatchTolerance),
-            $"{path}: {mismatched} of {actual.Length} pixels ({ratio:P2}) differ from the baseline by more than {channel}/255 per channel");
+            $"{path}: {mismatched} of {actual.Length} pixels ({ratio:P2}) differ from the baseline by more than {channel}/255 per channel; this render is {actualPath}");
     }
 
-    private static string BaselinePath(string styleKey, string state, bool light)
-    {
-        var root = RepoRoot();
-        return Path.Combine(root, "dotnet", "tests", "MindAttic.Components.Wpf.Tests", "Baselines", styleKey,
-            $"{state}-{(light ? "light" : "dark")}.png");
-    }
+    private static string BaselinePath(string styleKey, string state, bool light) =>
+        Path.Combine(TestProject(), "Baselines", styleKey, $"{state}-{(light ? "light" : "dark")}.png");
+
+    private static string TestProject() => Path.Combine(RepoRoot(), "dotnet", "tests", "MindAttic.Components.Wpf.Tests");
 
     private static string RepoRoot()
     {

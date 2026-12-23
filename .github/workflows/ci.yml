@@ -55,7 +55,9 @@ jobs:
         if: failure()
         with:
           name: dotnet-test-results
-          path: MindAttic.Components/**/TestResults/*.trx
+          path: |
+            MindAttic.Components/**/TestResults/*.trx
+            MindAttic.Components/**/TestResults/Baselines/**/*.png
           if-no-files-found: ignore
 
   web-package:
