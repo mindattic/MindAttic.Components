@@ -1,6 +1,5 @@
 using System.Security.Principal;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace MindAttic.Components.Electron.Host;
 
@@ -79,28 +78,14 @@ internal sealed class SingleInstanceGuard : IDisposable
 }
 
 /// <summary>
-/// Stops a host that is not primary before it serves anyone, and releases a primary host's mutex once it has
-/// stopped (after its discovery files are removed).
+/// Releases a primary host's mutex once it has stopped (after its discovery files are removed). A host that is not
+/// primary never starts its services; see <see cref="SecondHost"/>.
 /// </summary>
-internal sealed class SingleInstanceService(
-    SingleInstanceGuard guard,
-    ElectronHostOptions options,
-    IHostApplicationLifetime lifetime,
-    ILogger<SingleInstanceService> logger)
-    : IHostedService
+internal sealed class SingleInstanceService(SingleInstanceGuard guard, IHostApplicationLifetime lifetime) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (guard.IsPrimary)
-        {
-            lifetime.ApplicationStopped.Register(guard.Dispose);
-            return Task.CompletedTask;
-        }
-
-        logger.LogWarning(
-            "Another {AppName} host is already running for this user (mutex {Mutex}); this host (pid {Pid}) exits and leaves its discovery file alone",
-            options.AppName, guard.Name, Environment.ProcessId);
-        lifetime.StopApplication();
+        lifetime.ApplicationStopped.Register(guard.Dispose);
         return Task.CompletedTask;
     }
 

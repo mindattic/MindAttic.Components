@@ -5,9 +5,10 @@ using MindAttic.Components.Electron.Host;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddElectronHost(options =>
 {
-    options.AppName = "Echo.Sample";
+    options.AppName = builder.Configuration["AppName"] ?? "Echo.Sample";
     options.HostName = "Echo.UiHost";
     options.UseMindAtticLog = false;
+    options.SingleInstance = builder.Configuration.GetValue("SingleInstance", false);
 });
 builder.AddContract<IEchoMethods, EchoMethods>();
 

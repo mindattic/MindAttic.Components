@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace MindAttic.Components.Electron.Host;
 
@@ -34,7 +35,15 @@ public static class ElectronHostExtensions
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(guard);
-        builder.Services.AddHostedService<SingleInstanceService>();
+        if (guard.IsPrimary)
+        {
+            builder.Services.AddHostedService<SingleInstanceService>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IHost, SecondHost>();
+        }
+
         builder.Services.AddSingleton<IElectronHostInfo, ElectronHostInfo>();
         builder.Services.AddSingleton(LaunchToken.FromEnvironmentOrNew());
         builder.Services.AddSingleton<DiscoveryFile>();

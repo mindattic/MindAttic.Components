@@ -61,8 +61,9 @@ public sealed class ElectronHostOptions
 
     /// <summary>
     /// One host per <see cref="AppName"/> and user (off by default). On, the host takes a per-user named mutex
-    /// before it listens; a second host finds it held, logs why, stops without serving and leaves the live host's
-    /// discovery files alone (<see cref="IElectronHostInfo.IsPrimary"/> is false in it).
+    /// before it listens; a second host finds it held, and its <c>app.Run()</c> logs why and returns without
+    /// starting any hosted service or listening, so it exits 0 and leaves the live host's discovery files alone
+    /// (<see cref="IElectronHostInfo.IsPrimary"/> is false in it).
     /// </summary>
     public bool SingleInstance { get; set; }
 
