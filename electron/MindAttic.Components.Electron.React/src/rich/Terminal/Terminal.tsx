@@ -7,6 +7,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ComponentPropsWi
 import { IconButton } from "../../controls/Button/IconButton.js";
 import { cx } from "../../cx.js";
 import { platform } from "../../platform/usePlatform.js";
+import { copyText } from "../../services/copyText.js";
 import { readTerminalTheme } from "./xtermTheme.js";
 
 export interface TerminalSize {
@@ -120,7 +121,7 @@ export function Terminal({
       if (event.type !== "keydown" || !event.ctrlKey || event.altKey || event.metaKey) return true;
       const key = event.key.toLowerCase();
       if (key === "c" && (event.shiftKey || term.hasSelection())) {
-        if (term.hasSelection()) void navigator.clipboard.writeText(term.getSelection());
+        if (term.hasSelection()) void copyText(term.getSelection());
         if (!event.shiftKey) term.clearSelection();
         event.preventDefault();
         return false;

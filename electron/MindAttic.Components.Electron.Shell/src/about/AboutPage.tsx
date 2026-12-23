@@ -1,4 +1,4 @@
-import { Button, toast, useBridges } from "@mindattic/electron-react";
+import { Button, copyText, toast, useBridges } from "@mindattic/electron-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useShell } from "../ShellContext.js";
 import {
@@ -80,11 +80,9 @@ export function AboutPage() {
     platform: info?.platform,
     logFolder: about.logFolder,
   };
-  const copy = () =>
-    navigator.clipboard
-      .writeText(formatDiagnostics(diagnostics))
-      .then(() => toast({ kind: "success", message: "Diagnostics copied to the clipboard." }))
-      .catch(() => toast({ kind: "error", message: "Copying the diagnostics failed." }));
+  const copy = async () => {
+    if (await copyText(formatDiagnostics(diagnostics))) toast({ kind: "success", message: "Diagnostics copied to the clipboard." });
+  };
   const shownIcon = about.icon ?? icon;
   return (
     <div className="ma-about">

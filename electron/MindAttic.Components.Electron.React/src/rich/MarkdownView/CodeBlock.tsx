@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button } from "../../controls/Button/Button.js";
+import { copyText } from "../../services/copyText.js";
 import { highlight, isLanguageLoaded, languageName, loadLanguage, type HighlightNode } from "./highlight.js";
 
 export interface CodeBlockProps {
@@ -32,7 +33,7 @@ export const CodeBlock = memo(function CodeBlock({ lang = "", code }: CodeBlockP
 
   const body = useMemo(() => (name !== undefined && loaded ? render(highlight(code, name)) : code), [code, name, loaded]);
   const copy = () => {
-    void navigator.clipboard.writeText(code).then(() => setCopied(true));
+    void copyText(code).then(setCopied);
   };
 
   return (

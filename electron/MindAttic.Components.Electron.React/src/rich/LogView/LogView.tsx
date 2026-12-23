@@ -2,6 +2,7 @@ import { memo, useId, useMemo, useRef, useState, type ComponentPropsWithRef, typ
 import { cx } from "../../cx.js";
 import { useSelection, type SelectionMode } from "../../primitives/selection.js";
 import { useVirtualRows } from "../../primitives/useVirtualRows.js";
+import { copyText } from "../../services/copyText.js";
 import { filterLogRows, formatLogRow, formatLogTime, type LogFilter, type LogRow } from "./filter.js";
 import { FollowTail, useFollowTail } from "./FollowTail.js";
 
@@ -155,7 +156,7 @@ export function LogView<R extends LogRow = LogRow>({
         .filter((_, i) => selection.isSelected(keys[i]!))
         .map((row) => formatLogRow(row, formatTime))
         .join("\n");
-      void navigator.clipboard?.writeText(text);
+      void copyText(text);
       return;
     }
     if (event.key === " " && activeIndex >= 0) {

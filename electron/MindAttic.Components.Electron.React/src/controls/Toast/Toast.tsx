@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentPropsWithRef, type KeyboardEvent } from "react";
 import { Button } from "../Button/Button.js";
 import { cx } from "../../cx.js";
+import { copyText } from "../../services/copyText.js";
 import { dismissToast, subscribeToasts, toastEntries, type ToastEntry, type ToastKind } from "./toastStore.js";
 
 /** Segoe Fluent Icons Info, Completed, Warning, ErrorBadge and Cancel. */
@@ -39,7 +40,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
 
   const copy = () => {
     const text = [titleRef.current?.innerText, messageRef.current?.innerText].filter((part) => part !== undefined && part !== "").join("\n");
-    void navigator.clipboard.writeText(text).then(() => { setCopied(true); });
+    void copyText(text).then(setCopied);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

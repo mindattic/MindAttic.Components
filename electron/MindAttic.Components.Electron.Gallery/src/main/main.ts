@@ -8,7 +8,6 @@ void createApp({
   title: "MindAttic Gallery",
   protocol: "mindattic-gallery",
   logName: "MindAttic.Components.Gallery",
-  permissions: ["clipboard-sanitized-write"],
   browsers: { demo: { partition: "persist:gallery-browser", url: "https://mindattic.com/" } },
   bridgeEndpoint: host.endpoint(),
 });

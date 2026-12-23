@@ -1,18 +1,15 @@
 import type { Session } from "electron";
-import { urlOrigin } from "../appProtocol.js";
+import { permissionRule } from "./permissionRule.js";
 
 /**
  * Denies every permission (camera, microphone, notifications, geolocation, clipboard read, HID, serial, USB...)
- * unless it is in `allowed` and the request comes from `appOrigin`.
+ * unless the request comes from `appOrigin` and it is in `allowed` or is writing text to the clipboard.
  */
 export function denyPermissionsByDefault(session: Session, appOrigin: string, allowed: readonly string[] = []): void {
-  const permitted = new Set(allowed);
-  const fromApp = (url: string | undefined): boolean => !!url && urlOrigin(url) === appOrigin;
+  const grants = permissionRule(appOrigin, allowed);
   session.setPermissionRequestHandler((_contents, permission, callback, details) => {
-    callback(permitted.has(permission) && fromApp(details.requestingUrl));
+    callback(grants(permission, details.requestingUrl));
   });
-  session.setPermissionCheckHandler((_contents, permission, requestingOrigin) => {
-    return permitted.has(permission) && fromApp(requestingOrigin);
-  });
+  session.setPermissionCheckHandler((_contents, permission, requestingOrigin) => grants(permission, requestingOrigin));
   session.setDevicePermissionHandler(() => false);
 }

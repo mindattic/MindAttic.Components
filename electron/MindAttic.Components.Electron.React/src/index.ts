@@ -165,6 +165,7 @@ export {
   type ConfirmOptions,
   type PromptOptions,
 } from "./services/dialogs.js";
+export { copyText } from "./services/copyText.js";
 export {
   TreeView,
   treeFromPaths,

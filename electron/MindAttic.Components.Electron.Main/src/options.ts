@@ -91,7 +91,10 @@ export interface CreateAppOptions {
   readonly shortcuts?: readonly ShortcutModel[];
   /** Origins (`https://mindattic.com`) or protocols (`mailto:`) whose links open in the default browser. Default: none. */
   readonly externalLinks?: ExternalLinkAllowList;
-  /** Electron permission names the renderer may be granted (e.g. `clipboard-sanitized-write`). Default: none. */
+  /**
+   * Electron permission names the renderer may be granted (e.g. `clipboard-read`), besides `clipboard-sanitized-write`
+   * (copying), which the app's own pages always have. Default: none.
+   */
   readonly permissions?: readonly string[];
   /** Sources added to the kit's CSP. Script directives take quoted keywords only. */
   readonly csp?: CspAdditions;
