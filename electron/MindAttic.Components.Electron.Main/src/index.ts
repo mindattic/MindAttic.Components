@@ -1,5 +1,6 @@
 export * from "./options.js";
 export * from "./appProtocol.js";
+export type { ApprovedMedia, ApprovedMediaAnswer } from "./approvedMedia.js";
 export * from "./singleInstance.js";
 export * from "./launch.js";
 export * from "./security/index.js";

@@ -1,5 +1,5 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from 'electron';
-import { DEFAULT_BACKEND, IpcChannel, NATIVE_FRAME_SWITCH } from '../main/ipcChannels.js';
+import { DEFAULT_BACKEND, IpcChannel, MEDIA_ORIGIN_SWITCH, NATIVE_FRAME_SWITCH } from '../main/ipcChannels.js';
 import { createBrowserApi, type MindatticBrowserApi } from './browser.js';
 import { createCloseRequests, type CloseRequestHandler } from './closeRequests.js';
 import { createDesktopApi, type MindatticDesktopApi } from './desktop.js';
@@ -116,6 +116,8 @@ export interface MindatticApi {
   readonly desktop: MindatticDesktopApi;
   /** The web pages of Main's `createApp({ browsers })`, shown inside this window. Electron only. */
   readonly browser?: MindatticBrowserApi;
+  /** The origin approved local files are served on, when the app has `createApp({ approvedMedia })`. Use `mediaUrl(file)`. */
+  readonly mediaOrigin?: string;
 }
 
 /**
@@ -149,6 +151,7 @@ export function createMindatticApi(
         if (from === backend) listener(id, code, reason);
       }),
   });
+  const mediaOrigin = argv.find((arg) => arg.startsWith(MEDIA_ORIGIN_SWITCH))?.slice(MEDIA_ORIGIN_SWITCH.length);
   return {
     bridge: bridgeFor(DEFAULT_BACKEND),
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- the page can pass anything at run time
@@ -176,5 +179,6 @@ export function createMindatticApi(
     },
     desktop: createDesktopApi(ipc, listen, webUtils),
     browser: createBrowserApi(ipc, listen),
+    ...(mediaOrigin === undefined ? {} : { mediaOrigin }),
   };
 }

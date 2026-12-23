@@ -2,6 +2,7 @@ import { DEFAULT_BACKEND, type TransportFactory } from "@mindattic/electron-brid
 import { attachSocketRelay, attachStreamRelay, loopbackEndpoint, type StreamTarget } from "@mindattic/electron-bridge/main";
 import { app, ipcMain, session, type BrowserWindow } from "electron";
 import { appOrigin, handleAppProtocol, registerAppScheme } from "./appProtocol.js";
+import { ApprovedMedia, SET_APPROVED_MEDIA } from "./approvedMedia.js";
 import { linkMainRequests } from "./backend/mainLink.js";
 import { MainRequestRegistry } from "./backend/mainRequests.js";
 import { BackendSupervisor, type BackendOptions, type BackendState } from "./backend/supervisor.js";
@@ -14,7 +15,7 @@ import { LaunchHost, resolveLaunch, TOUR_ENV_VAR } from "./launch.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
-import { isEndpointBackend, resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
+import { approvedMediaBackend, isEndpointBackend, resolveOptions, type CreateAppOptions, type ResolvedAppOptions } from "./options.js";
 import { applyCspHeader, buildCsp, type CspAdditions } from "./security/csp.js";
 import { lockNavigation } from "./security/navigation.js";
 import { denyPermissionsByDefault } from "./security/permissions.js";
@@ -128,7 +129,9 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   logger.info("main", `${app.getName()} ${app.getVersion()} started.`);
 
   const rendererUrl = resolved.devServerUrl ?? `${appOrigin(resolved.name)}/${resolved.rendererEntry}`;
-  const hasMedia = Object.keys(resolved.media ?? {}).length > 0;
+  const mediaBackend = approvedMediaBackend(resolved);
+  const approvedMedia = mediaBackend === undefined ? undefined : new ApprovedMedia();
+  const hasMedia = approvedMedia !== undefined || Object.keys(resolved.media ?? {}).length > 0;
   const mediaOrigin = appOrigin(resolved.name);
   const csp: CspAdditions =
     hasMedia && resolved.devServerUrl
@@ -145,6 +148,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     rendererDir: resolved.rendererDir,
     headers: () => ({ "Content-Security-Policy": policy }),
     ...(resolved.media ? { media: resolved.media } : {}),
+    ...(approvedMedia ? { approvedMedia } : {}),
     ...(resolved.devServerUrl ? { mediaReadableBy: origin } : {}),
   });
   if (resolved.devServerUrl) applyCspHeader(session.defaultSession, policy, [origin]);
@@ -159,6 +163,9 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
 
   const mainRequests = new MainRequestRegistry();
   mainRequests.addAll(resolved.mainRequests ?? {});
+  if (approvedMedia && mediaBackend !== undefined) {
+    mainRequests.add(mediaBackend, SET_APPROVED_MEDIA, (params) => approvedMedia.replace(params));
+  }
   const supervisors: Record<string, BackendSupervisor> = {};
   const relays: { readonly name: string; readonly endpoint: TransportFactory; readonly token?: () => string | undefined }[] = [];
   for (const [name, spec] of Object.entries(resolved.allBackends)) {
@@ -175,6 +182,12 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
     const log = logger.forCategory(category);
     const supervisor = new BackendSupervisor(backendOptions, log);
     supervisors[name] = supervisor;
+    if (approvedMedia && name === mediaBackend) {
+      // A list lives only as long as the host that sent it: a restarted one, or another that took over, sends its own.
+      supervisor.onStateChange((state) => {
+        if (state !== "running") approvedMedia.clear();
+      });
+    }
     if (mainRequests.has(name)) {
       linkMainRequests({ backend: name, supervisor, requests: mainRequests, getWindow: () => mainWindow, log, role: backendOptions.role });
     }
@@ -253,6 +266,7 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
         url,
         preload: resolved.preload,
         states,
+        ...(approvedMedia ? { mediaOrigin } : {}),
       });
       for (const relay of relays) {
         attachSocketRelay({

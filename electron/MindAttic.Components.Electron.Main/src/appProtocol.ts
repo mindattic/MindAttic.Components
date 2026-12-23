@@ -3,7 +3,9 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
+import { MEDIA_FILE_PATH } from "@mindattic/electron-bridge";
 import { net, protocol, type Session } from "electron";
+import { mediaFileOf, type ApprovedMedia } from "./approvedMedia.js";
 import { mediaHeaders } from "./mediaHeaders.js";
 import { parseRange } from "./mediaRange.js";
 
@@ -120,25 +122,31 @@ export interface AppProtocolOptions {
   readonly headers?: () => Record<string, string>;
   /** Local folders served read-only on `app://<name>/media/<root>/<path>`. Default: none. */
   readonly media?: MediaRoots;
-  /** The dev server's origin, whose pages may read media roots as the built app's own can. Default: no other origin. */
+  /** The backend's approved folders and files, served by path on `app://<name>/media-file/`. Default: none. */
+  readonly approvedMedia?: ApprovedMedia;
+  /** The dev server's origin, whose pages may read media as the built app's own can. Default: no other origin. */
   readonly mediaReadableBy?: string;
 }
 
 /**
  * Serves `rendererDir` on `app://<name>/` in `session`, and each media root on `app://<name>/media/<root>/` (GET and
- * HEAD only; a Range header is honoured, so video seeks). Other hosts and paths outside the folders answer 404.
+ * HEAD only; a Range header is honoured, so video seeks). Files the backend approved are served the same way by their
+ * absolute path on `app://<name>/media-file/`. Other hosts and paths outside the folders answer 404.
  */
 export function handleAppProtocol(session: Session, options: AppProtocolOptions): void {
   const media = options.media ?? {};
+  const approved = options.approvedMedia;
   const hasMedia = Object.keys(media).length > 0;
   session.protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
     if (url.host !== options.name) return new Response("Not found", { status: 404 });
-    if (hasMedia && url.pathname.startsWith(MEDIA_PATH)) {
+    const byPath = approved !== undefined && url.pathname.startsWith(MEDIA_FILE_PATH);
+    if (byPath || (hasMedia && url.pathname.startsWith(MEDIA_PATH))) {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       }
-      const file = resolveMediaPath(media, url.pathname);
+      const asked = byPath ? mediaFileOf(url.pathname) : undefined;
+      const file = byPath ? asked && (await approved.resolve(asked)) : resolveMediaPath(media, url.pathname);
       return file ? serveMedia(request, file, options.mediaReadableBy) : new Response("Not found", { status: 404 });
     }
     const file = resolveInside(options.rendererDir, url.pathname);

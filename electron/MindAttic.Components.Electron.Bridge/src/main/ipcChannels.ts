@@ -17,6 +17,9 @@ export const DEFAULT_BACKEND = 'default';
 /** The switch Main adds to a window's renderer arguments when the OS draws its frame; the preload reads it. */
 export const NATIVE_FRAME_SWITCH = '--mindattic-native-frame';
 
+/** The switch, followed by the `app://<name>` origin, Main adds when the app serves approved media; `mediaUrl` needs it. */
+export const MEDIA_ORIGIN_SWITCH = '--mindattic-media-origin=';
+
 /**
  * Bridge channels are namespaced by backend: every bridge frame's first argument is the backend's name, and each
  * window has one relay per backend.

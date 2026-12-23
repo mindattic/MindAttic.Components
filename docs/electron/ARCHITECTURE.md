@@ -64,6 +64,18 @@ ticket: MAT-T587, MAT-T732
   again what Main must know. The renderer can neither send nor answer these requests: they travel on Main's own
   connection to its supervised backend ([PROTOCOL.md](PROTOCOL.md) section 4.1). When the page itself wants a dialog, it
   uses the preload's; when the UiHost only has news for the page, it publishes state or an event.
+- **Local files reach the page from Main**, never by `file://` and never through a UiHost route. Two ways, usable together:
+  - `createApp({ media: { shots: "D:\\Shots" } })` when the folders are known at start (the app's own data, a fixed
+    library). The page uses `app://<name>/media/shots/a.png`.
+  - `createApp({ approvedMedia: true })` when the user opens folders while the app runs, network paths included. The UiHost
+    injects `IElectronMedia` (Electron.Host 8 or later) and calls `await media.ApproveAsync(folders, files)` with the whole
+    list each time it changes; `files` is for loose files whose folder should stay closed. It returns the paths Main
+    refused. The page uses `mediaUrl(file)` from `@mindattic/electron-bridge` with the absolute path; anything not approved
+    is a 404. Dropping a folder from the list stops new requests for it, the list empties when the backend stops, and the
+    last list is sent again whenever Main connects.
+  - Never name a whole drive as a media root to reach any folder: the page could then read the whole disk. Approve what
+    the user chose in a picker the UiHost or Main opened, or what the app already stores; a UiHost method that approves
+    any path the page sends gives the page that same disk ([PROTOCOL.md](PROTOCOL.md) section 4.2).
 - **Apps with no .NET backend** (pure web or Node tools) register Node-side methods on the same Bridge contract in the
   main process instead of a UiHost.
 

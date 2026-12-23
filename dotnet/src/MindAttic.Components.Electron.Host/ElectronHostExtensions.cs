@@ -61,6 +61,7 @@ public static class ElectronHostExtensions
         builder.Services.AddSingleton<IElectronEvents, ElectronEvents>();
         builder.Services.AddSingleton<ElectronMain>();
         builder.Services.AddSingleton<IElectronMain>(sp => sp.GetRequiredService<ElectronMain>());
+        builder.Services.AddSingleton<IElectronMedia, ElectronMedia>();
         builder.Services.AddSingleton<HostLifetime>();
         builder.Services.AddSingleton<IElectronHostLifetime>(sp => sp.GetRequiredService<HostLifetime>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HostLifetime>());

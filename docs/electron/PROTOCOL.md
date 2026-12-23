@@ -386,6 +386,34 @@ connection of Main's own, never on a renderer's.
 In .NET this is `IElectronMain` (`RequestAsync`, `Connected`, `ElectronHostOptions.Main`); in Main it is
 `createApp({ mainRequests })`.
 
+### 4.2 Approved media: `main.media.set`
+
+With `createApp({ approvedMedia: true })` (or a supervised backend's name) Main itself answers one request from that
+backend: **`main.media.set {revision: int, folders: string[], files: string[]}`** → `{refused: string[]}`. It replaces
+the whole list of local folders (with everything below them) and single files the page may read.
+
+- **Who.** It is a section 4.1 request, so only Main's own connection to the supervised backend carries it. A renderer
+  can neither send it nor change the list any other way. `mainRequests` may not use a `main.` name.
+- **Revision.** Rises with each list one host process sends. A lower one than the last arrived late and changes nothing;
+  the same one again (sent when Main reconnects) is applied again.
+- **Effect.** A path the new list leaves out stops being served at once. A new one is served as soon as Main knows its
+  real path. `refused` names the paths not approved: missing, unreachable, a file listed as a folder or the reverse, or
+  not a plain absolute path. Send the list again when a missing one is back.
+- **End.** The list is empty until the first request, and again whenever the backend stops, restarts or is replaced by
+  another host.
+- **URLs.** `mediaUrl(file)` from `@mindattic/electron-bridge` gives `app://<name>/media-file/C%3A/Pics/a.png` for
+  `C:\Pics\a.png`, `.../media-file/unc/server/share/a.png` for `\\server\share\a.png` and
+  `.../media-file/root/home/me/a.png` for `/home/me/a.png`, each name percent-encoded. GET and HEAD only, Range honoured,
+  the headers of `/media/<root>/`; anything not approved, or missing, is the same 404.
+- **The check.** Both sides are compared by real path: `..`, symbolic links, junctions, 8.3 short names, mapped drives and
+  letter case are resolved first, and whole names are compared, so `C:\Pics` does not cover `C:\Pics2`. Device paths
+  (`\\?\`, `\\.\`), alternate data streams (`a.txt:hidden`), device names (`NUL`) and names ending in a dot or a space
+  are refused. A share no approved path is on is refused without contacting its server. A hard link is a file of the
+  folder it is in. A volume whose real paths Windows cannot give (some RAM disk drivers) can't be approved.
+
+In .NET this is `IElectronMedia.ApproveAsync(folders, files)`, which numbers the lists and sends the last one again each
+time Main connects.
+
 ## 5. State: subscribe, snapshot, patch
 
 The host publishes named **state paths**. A path is one or more segments of `[A-Za-z0-9_-]+` joined by `.`

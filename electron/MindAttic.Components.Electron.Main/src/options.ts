@@ -158,6 +158,13 @@ export interface CreateAppOptions {
    */
   readonly media?: MediaRoots;
   /**
+   * Serves local files by absolute path, network paths included, from the folders and single files the app's own
+   * backend approves while it runs (`IElectronMedia.ApproveAsync`, PROTOCOL.md section 4.2). The page makes the URL
+   * with `mediaUrl(file)`; a file nothing approved is a 404, and the page has no way to approve one. `true` takes the
+   * list from the `"default"` backend, a name from that one; it must be supervised. Default: false.
+   */
+  readonly approvedMedia?: boolean | string;
+  /**
    * The web pages the app shows inside its windows, by name: each window gets its own view of one, with no preload, no
    * access to the app and its own cookies (`partition`). The renderer places one with `<EmbeddedBrowser name>` and can
    * open only the names here. Default: none.
@@ -214,6 +221,12 @@ export interface ResolvedAppOptions extends CreateAppOptions {
 
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** The backend whose approved media Main serves, when the app has `approvedMedia`. */
+export function approvedMediaBackend(options: CreateAppOptions): string | undefined {
+  const { approvedMedia } = options;
+  return approvedMedia === true ? DEFAULT_BACKEND : approvedMedia === false ? undefined : approvedMedia;
+}
+
 export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
   if (!NAME_PATTERN.test(options.name)) {
     throw new Error(`createApp: name "${options.name}" must be lower-case letters, digits and dashes.`);
@@ -238,10 +251,15 @@ export function resolveOptions(options: CreateAppOptions): ResolvedAppOptions {
     }
     if (!stream.path.startsWith("/")) throw new Error(`createApp: stream "${name}" path must start with "/".`);
   }
-  assertMainRequests(options.mainRequests ?? {}, (name) => {
+  const isSupervised = (name: string): boolean => {
     const spec = Object.hasOwn(allBackends, name) ? allBackends[name] : undefined;
     return spec !== undefined && !isEndpointBackend(spec);
-  });
+  };
+  assertMainRequests(options.mainRequests ?? {}, isSupervised);
+  const mediaBackend = approvedMediaBackend(options);
+  if (mediaBackend !== undefined && !isSupervised(mediaBackend)) {
+    throw new Error(`createApp: approvedMedia needs a supervised backend "${mediaBackend}".`);
+  }
   assertMediaRoots(options.media ?? {});
   assertBrowsers(options.browsers ?? {});
   const port = options.remoteDebuggingPort;

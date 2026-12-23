@@ -1,4 +1,4 @@
-import { NATIVE_FRAME_SWITCH } from "@mindattic/electron-bridge/main";
+import { MEDIA_ORIGIN_SWITCH, NATIVE_FRAME_SWITCH } from "@mindattic/electron-bridge/main";
 import { BrowserWindow } from "electron";
 import type { WindowOptions } from "../options.js";
 import { secureWebPreferences } from "../security/webPreferences.js";
@@ -13,6 +13,8 @@ export interface CreateWindowOptions extends WindowOptions {
   /** The app's bundled preload. */
   readonly preload: string;
   readonly states: WindowStateStore;
+  /** The origin the page's `mediaUrl` uses, when the app serves approved media. */
+  readonly mediaOrigin?: string;
 }
 
 /**
@@ -38,7 +40,10 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
     ...(options.backgroundColor ? { backgroundColor: options.backgroundColor } : {}),
     webPreferences: {
       ...secureWebPreferences(options.preload),
-      ...(options.frameless ? {} : { additionalArguments: [NATIVE_FRAME_SWITCH] }),
+      additionalArguments: [
+        ...(options.frameless ? [] : [NATIVE_FRAME_SWITCH]),
+        ...(options.mediaOrigin === undefined ? [] : [MEDIA_ORIGIN_SWITCH + options.mediaOrigin]),
+      ],
       ...(placement.zoom !== undefined ? { zoomFactor: placement.zoom } : {}),
     },
   });
