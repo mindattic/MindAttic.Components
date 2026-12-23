@@ -2,6 +2,14 @@
    the shared helpers every control uses. Colours, type, spacing and motion come only from the tokens. */
 @import "@mindattic/electron-tokens/all.css";
 
+/* A kit page is exactly its window: without this the browser's 8px body margin adds an outer scrollbar and cuts off
+   the status bar (M.COMP-T761). */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
 .ma-kit {
   font-family: var(--ma-font-family);
   font-size: var(--ma-text-base);
