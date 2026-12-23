@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
+import { withPageAddresses } from "./pageAddress.js";
 import { redact } from "./redact.js";
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
@@ -86,11 +87,12 @@ function isLocked(error: unknown): boolean {
 
 type Row = [string, number, string, string, string, string | null, string | null, string];
 
+/** An error as text. A failed load names the whole address in its message, so addresses are cut. */
 function describeError(error: unknown): string | null {
   if (error === undefined || error === null) return null;
-  if (error instanceof Error) return error.stack ?? `${error.name}: ${error.message}`;
+  if (error instanceof Error) return withPageAddresses(error.stack ?? `${error.name}: ${error.message}`);
   // eslint-disable-next-line @typescript-eslint/no-base-to-string -- whatever was thrown or rejected, logged as JavaScript stringifies it.
-  return String(error);
+  return withPageAddresses(String(error));
 }
 
 /**

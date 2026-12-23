@@ -11,6 +11,7 @@ import {
   type WebContents,
 } from "electron";
 import type { LogLevel } from "../log/logger.js";
+import { pageAddress } from "../log/pageAddress.js";
 import { secureWebPreferences } from "../security/webPreferences.js";
 import { senderWindow } from "../windows/windowControls.js";
 import { browserInstance, browserUrl, findText, partitionFor, windowBounds, type BrowserOptions } from "./browserOptions.js";
@@ -231,7 +232,7 @@ export class EmbeddedBrowsers {
     contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === ERR_ABORTED) return;
       open.error = { code, description, url };
-      log("warn", `${name}: ${url} failed to load: ${description} (${String(code)}).`);
+      log("warn", `${name}: ${pageAddress(url)} failed to load: ${description} (${String(code)}).`);
       changed();
     });
     contents.on("render-process-gone", (_event, details) => {
@@ -259,7 +260,7 @@ export class EmbeddedBrowsers {
   #openInPane(open: OpenView, { url, referrer, postBody }: HandlerDetails): void {
     const target = browserUrl(url);
     if (target === undefined || target === "about:blank") {
-      this.options.log("warn", `${open.name}: a new window for ${url || "an empty page"} was refused.`);
+      this.options.log("warn", `${open.name}: a new window for ${url ? pageAddress(url) : "an empty page"} was refused.`);
       return;
     }
     const boundary = postBody?.boundary ? `; boundary=${postBody.boundary}` : "";
@@ -276,7 +277,7 @@ export class EmbeddedBrowsers {
     const { log } = this.options;
     contents.on("will-prevent-unload", (event) => {
       if (answer === "accept") {
-        log("info", `${name}: left a page that asked to stay (${contents.getURL()}).`);
+        log("info", `${name}: left a page that asked to stay (${pageAddress(contents.getURL())}).`);
         event.preventDefault();
         return;
       }
@@ -296,9 +297,10 @@ export class EmbeddedBrowsers {
       // The view closing ends what is in flight.
       if (!contents.isDestroyed() && !String(error).includes("target closed")) log("warn", `${name}: the page's dialogs can't be answered: ${String(error)}`);
     };
-    contents.debugger.on("message", (_event, method, params: { type?: string; message?: string }) => {
+    contents.debugger.on("message", (_event, method, params: { type?: string }) => {
       if (method !== "Page.javascriptDialogOpening") return;
-      log("info", `${name}: accepted the page's ${params.type ?? "dialog"}: ${params.message ?? ""}`);
+      // Its text is the page's, and may be private.
+      log("info", `${name}: accepted the page's ${params.type ?? "dialog"}.`);
       contents.debugger.sendCommand("Page.handleJavaScriptDialog", { accept: true }).catch(report);
     });
     try {

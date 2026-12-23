@@ -14,8 +14,8 @@ export interface BrowserOptions {
   readonly popups?: "pane" | "deny";
   /**
    * What the page's own alert, confirm and leave-page dialogs do: `show` asks the person, `accept` answers OK and logs
-   * them, so a page driven by automation never waits on one. Electron has no prompt(): it throws in the page either
-   * way. Default: `show`.
+   * their kind (not their text), so a page driven by automation never waits on one. Electron has no prompt(): it throws
+   * in the page either way. Default: `show`.
    */
   readonly dialogs?: "show" | "accept";
   /** Electron permission names the page may be granted (e.g. `clipboard-sanitized-write`). Default: none. */

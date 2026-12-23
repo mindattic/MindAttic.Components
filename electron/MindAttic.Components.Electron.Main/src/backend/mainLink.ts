@@ -1,6 +1,7 @@
 import { backoffDelay, BridgeClient, isBridgeError, MAIN_REQUESTS_CAPABILITY } from "@mindattic/electron-bridge";
 import { loopbackEndpoint } from "@mindattic/electron-bridge/main";
 import type { BrowserWindow } from "electron";
+import { withPageAddresses } from "../log/pageAddress.js";
 import type { MainRequestRegistry } from "./mainRequests.js";
 import type { BackendLog, BackendSupervisor } from "./supervisor.js";
 
@@ -71,7 +72,7 @@ async function linkOnce(options: MainLinkOptions, stopped: AbortSignal): Promise
         return await requests.answer(params, { backend, method, signal, window: getWindow() });
       } catch (error) {
         // A typed error is an answer; anything else is a fault worth a line in the log.
-        if (!signal.aborted && !isBridgeError(error)) log("error", `Main's handler for ${method} failed: ${(error as Error).message}`);
+        if (!signal.aborted && !isBridgeError(error)) log("error", `Main's handler for ${method} failed: ${withPageAddresses((error as Error).message)}`);
         throw error;
       }
     },
