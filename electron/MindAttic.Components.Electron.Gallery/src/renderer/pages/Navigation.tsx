@@ -161,6 +161,24 @@ const listStates: readonly ControlState[] = [
     snippet: `<ListView items={rows} getKey={(r) => r.key} getLabel={(r) => r.label} selectionMode="multiple" />`,
   },
   {
+    name: `ListView as a grid, ${ITEM_COUNT.toLocaleString()} cells`,
+    note: "Cells wrap to the width; Left and Right move by cell, Up and Down by row",
+    render: () => (
+      <div className="gallery-scroll-box">
+        <ListView
+          label="Cards"
+          items={rows}
+          getKey={(row) => row.key}
+          getLabel={(row) => row.label}
+          itemWidth={120}
+          itemHeight={80}
+          selectionMode="multiple"
+        />
+      </div>
+    ),
+    snippet: `<ListView items={devices} itemWidth={150} itemHeight={180} renderItem={(d) => <DeviceCard device={d} />} ... />`,
+  },
+  {
     name: `TreeView, ${ITEM_COUNT.toLocaleString()} leaves`,
     note: "Right and Left expand and collapse; checkboxes cascade",
     render: () => (

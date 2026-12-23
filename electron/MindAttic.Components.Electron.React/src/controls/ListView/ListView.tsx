@@ -5,6 +5,7 @@ import { listNavigation, optionId, useTypeahead, type ListOption } from "../../p
 import { useVirtualRows } from "../../primitives/useVirtualRows.js";
 import { useSelection, type SelectionMode } from "../../primitives/selection.js";
 import { useRowDrag, type ItemsDrop } from "../../primitives/dragDrop.js";
+import { gridNavigation, useGridColumns } from "./listGrid.js";
 
 export interface ListRowState {
   readonly selected: boolean;
@@ -27,6 +28,13 @@ export interface ListViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
   readonly rowHeight?: number;
   /** Rows of differing height: each is measured after it renders. Default false. */
   readonly measureRows?: boolean;
+  /**
+   * Lays the items out as a wrapping grid of cells this many px wide, as many to a row as fit. `rowHeight` and
+   * `measureRows` don't apply then. Default undefined: one item per row, as wide as the list.
+   */
+  readonly itemWidth?: number;
+  /** Cell height in px when `itemWidth` is set. Default `itemWidth`, a square cell. */
+  readonly itemHeight?: number;
   /** Default "single". */
   readonly selectionMode?: SelectionMode;
   readonly selectedKeys?: ReadonlySet<string>;
@@ -51,6 +59,9 @@ export interface ListViewProps<T> extends Omit<ComponentPropsWithRef<"div">, "ch
  * Home/End, PageUp/PageDown and typeahead move the active row; Shift extends a range, Ctrl moves without selecting
  * and Ctrl+Space toggles, Ctrl+A selects all. Clicks select with Ctrl and Shift as in Explorer. Rows can be dragged
  * and dropped with a drop indicator. Give it a height (it scrolls itself).
+ *
+ * With `itemWidth` it is a wrapping grid of fixed-size cells, for card galleries, that renders only the rows of cells in
+ * view: Left and Right move by cell, Up and Down by row, and a drop lands before or after a cell. The rest is the same.
  */
 export function ListView<T>({
   items,
@@ -61,6 +72,8 @@ export function ListView<T>({
   isItemDisabled,
   rowHeight = 28,
   measureRows = false,
+  itemWidth,
+  itemHeight,
   selectionMode = "single",
   selectedKeys,
   defaultSelectedKeys,
@@ -86,7 +99,17 @@ export function ListView<T>({
   );
   const selection = useSelection({ keys, mode: selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange });
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
-  const virtual = useVirtualRows({ count: items.length, scrollRef: scroller, rowHeight, measure: measureRows });
+  const grid = itemWidth !== undefined;
+  const measure = measureRows && !grid;
+  const columns = useGridColumns(scroller, itemWidth);
+  const virtual = useVirtualRows({
+    count: Math.ceil(items.length / columns),
+    scrollRef: scroller,
+    rowHeight: grid ? (itemHeight ?? itemWidth) : rowHeight,
+    measure,
+    // A row of cells is many items, and tall: fewer spare ones do.
+    overscan: grid ? 2 : undefined,
+  });
   const typeahead = useTypeahead(options);
   const drag = useRowDrag<string>({
     enabled: draggableRows,
@@ -94,6 +117,7 @@ export function ListView<T>({
     keysFor: (key) => (selection.isSelected(key) ? keys.filter((k) => selection.isSelected(k)) : [key]),
     onDrop: onItemsDrop,
     scrollRef: scroller,
+    horizontal: grid,
   });
 
   const keyIndex = activeKey === undefined ? -1 : keys.indexOf(activeKey);
@@ -103,7 +127,7 @@ export function ListView<T>({
     const key = keys[index];
     if (key === undefined) return;
     setActiveKey(key);
-    virtual.scrollToIndex(index);
+    virtual.scrollToIndex(Math.floor(index / columns));
     const toggle = event.ctrlKey || event.metaKey;
     if (event.shiftKey && selectionMode === "multiple") selection.select(key, { range: true, toggle });
     else if (!toggle) selection.select(key);
@@ -114,7 +138,9 @@ export function ListView<T>({
     if (event.defaultPrevented || items.length === 0) return;
     const ctrl = event.ctrlKey || event.metaKey;
     const from = activeIndex < 0 ? keys.findIndex((k) => selection.isSelected(k)) : activeIndex;
-    const nav = listNavigation(options, from, event.key, virtual.pageSize);
+    const nav = grid
+      ? event.altKey ? undefined : gridNavigation(options, from, event.key, columns, virtual.pageSize)
+      : listNavigation(options, from, event.key, virtual.pageSize);
     if (nav !== undefined) {
       event.preventDefault();
       moveTo(nav, event);
@@ -176,7 +202,8 @@ export function ListView<T>({
         <div className="ma-listview__empty">{emptyText}</div>
       ) : (
         <div className="ma-listview__content" style={{ height: virtual.totalHeight }}>
-          {virtual.rows.map(({ index, start, size }) => {
+          {virtual.rows.flatMap(({ index: row, start, size }) => Array.from({ length: Math.min(columns, items.length - row * columns) }, (_, column) => {
+            const index = row * columns + column;
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- virtual rows are inside items; T itself may include undefined, so no guard.
             const item = items[index]!;
             const key = keys[index];
@@ -193,7 +220,7 @@ export function ListView<T>({
               <div
                 key={key}
                 {...rowDrag}
-                ref={measureRows ? virtual.measureRef(index) : undefined}
+                ref={measure ? virtual.measureRef(index) : undefined}
                 id={optionId(id, index, option.id)}
                 role="option"
                 aria-selected={selectionMode === "none" ? undefined : state.selected}
@@ -202,13 +229,18 @@ export function ListView<T>({
                 aria-posinset={index + 1}
                 className={cx(
                   "ma-listview__row",
+                  grid && "ma-listview__row--cell",
                   state.selected && "ma-listview__row--selected",
                   state.active && "ma-listview__row--active",
                   state.disabled && "ma-listview__row--disabled",
                   drag.dragging?.includes(key) && "ma-listview__row--dragging",
                   target && `ma-drop-${target}`,
                 )}
-                style={{ transform: `translateY(${String(start)}px)`, height: measureRows ? undefined : size }}
+                style={
+                  grid
+                    ? { transform: `translate(${String(column * itemWidth)}px, ${String(start)}px)`, width: itemWidth, height: size }
+                    : { transform: `translateY(${String(start)}px)`, height: measure ? undefined : size }
+                }
                 onPointerDown={(event) => {
                   if (event.shiftKey) event.preventDefault();
                   rowDrag.onPointerDown(event);
@@ -219,7 +251,7 @@ export function ListView<T>({
                 {renderItem ? renderItem(item, state) : <span className="ma-listview__label">{option.label}</span>}
               </div>
             );
-          })}
+          }))}
         </div>
       )}
     </div>

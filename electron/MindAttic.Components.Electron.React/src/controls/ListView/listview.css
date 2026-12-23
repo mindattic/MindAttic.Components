@@ -53,6 +53,40 @@
   color: var(--ma-disabled-text);
 }
 
+/* A grid's cell: its content stacks and wraps inside the fixed box, and an outline marks it selected, as a card. */
+.ma-listview__row--cell {
+  right: auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--ma-space-1);
+  padding: var(--ma-space-2);
+  overflow: hidden;
+  border-radius: var(--ma-radius-md);
+  text-align: center;
+  white-space: normal;
+}
+
+.ma-listview__row--cell.ma-listview__row--selected,
+.ma-listview__row--cell.ma-listview__row--selected:hover:not(.ma-listview__row--disabled) {
+  box-shadow: inset 0 0 0 2px var(--ma-accent);
+}
+
+.ma-listview__row--cell.ma-drop-before::after,
+.ma-listview__row--cell.ma-drop-after::after {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  height: auto;
+}
+
+.ma-listview__row--cell.ma-drop-after::after {
+  right: 0;
+  left: auto;
+}
+
 .ma-listview__row--dragging {
   opacity: 0.5;
 }

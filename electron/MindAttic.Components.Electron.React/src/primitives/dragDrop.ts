@@ -28,6 +28,11 @@ export function dropPositionAt(clientY: number, rect: DOMRect, inside = false): 
   return y < 0.25 ? "before" : y > 0.75 ? "after" : "inside";
 }
 
+/** Where a pointer at `clientX` over a grid cell with box `rect` drops: before it on its left half, after it on its right. */
+export function cellDropPositionAt(clientX: number, rect: DOMRect): DropPosition {
+  return clientX < rect.left + rect.width / 2 ? "before" : "after";
+}
+
 /** Puts `keys` on a drag as ITEMS_DRAG_TYPE (and as plain text, one per line). */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- public generic: callers name the key type.
 export function setDragKeys<K>(dataTransfer: DataTransfer, keys: readonly K[]): void {
@@ -79,6 +84,8 @@ export interface RowDragOptions<K> {
   /** Whether `keys` may drop at `target`; default anything but onto a dragged row itself. */
   readonly canDrop?: (drop: ItemsDrop<K>) => boolean;
   readonly onDrop?: (drop: ItemsDrop<K>) => void;
+  /** Rows sit side by side (a grid's cells), so the pointer's x decides before or after, never inside. Default false. */
+  readonly horizontal?: boolean;
   /** The scrolling element, scrolled while a drag nears its edges. */
   readonly scrollRef?: { readonly current: HTMLElement | null };
 }
@@ -146,7 +153,7 @@ function makeGhost(row: HTMLElement): HTMLElement {
  * from another control are accepted when they carry ITEMS_DRAG_TYPE.
  */
 export function useRowDrag<K>(options: RowDragOptions<K>): RowDrag<K> {
-  const { enabled, canDropInside, canDrop, onDrop } = options;
+  const { enabled, canDropInside, canDrop, onDrop, horizontal = false } = options;
   const [dropTarget, setDropTarget] = useState<DropTarget<K> | undefined>(undefined);
   const [dragging, setDragging] = useState<readonly K[] | undefined>(undefined);
   const draggingRef = useRef<readonly K[] | undefined>(undefined);
@@ -296,6 +303,11 @@ export function useRowDrag<K>(options: RowDragOptions<K>): RowDrag<K> {
     window.addEventListener("keydown", onKey, true);
   };
 
+  const positionAt = (event: { clientX: number; clientY: number; currentTarget: HTMLElement }, key: K) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return horizontal ? cellDropPositionAt(event.clientX, rect) : dropPositionAt(event.clientY, rect, canDropInside?.(key) ?? false);
+  };
+
   const getRowProps = (key: K): RowDragProps => ({
     onPointerDown: (event) => {
       if (!enabled || event.button !== 0 || gestureRef.current) return;
@@ -304,7 +316,7 @@ export function useRowDrag<K>(options: RowDragOptions<K>): RowDrag<K> {
     onPointerMove: (event) => {
       const keys = draggingRef.current;
       if (keys === undefined || !onDrop) return;
-      const position = dropPositionAt(event.clientY, event.currentTarget.getBoundingClientRect(), canDropInside?.(key) ?? false);
+      const position = positionAt(event, key);
       aim(allowed(keys, key, position) ? { key, position } : undefined);
     },
     onPointerLeave: () => {
@@ -313,7 +325,7 @@ export function useRowDrag<K>(options: RowDragOptions<K>): RowDrag<K> {
     onDragOver: (event) => {
       if (!onDrop || draggingRef.current !== undefined || !event.dataTransfer.types.includes(ITEMS_DRAG_TYPE)) return;
       if (latest.current.scrollRef?.current) autoScrollOnDrag(latest.current.scrollRef.current, event.clientY);
-      const position = dropPositionAt(event.clientY, event.currentTarget.getBoundingClientRect(), canDropInside?.(key) ?? false);
+      const position = positionAt(event, key);
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
       aim({ key, position });
