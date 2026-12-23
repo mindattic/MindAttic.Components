@@ -54,6 +54,8 @@ export class BackendSupervisor {
   #crashes: number[] = [];
   #stopping = false;
   #launching = false;
+  /** The launch in progress and how stop() ends it: until it settles, only spawnBackend knows its process. */
+  #pending: { readonly done: Promise<void>; readonly abort: AbortController } | undefined;
   #refreshing: Promise<void> | undefined;
 
   constructor(options: BackendOptions, log: BackendLog = consoleLog) {
@@ -90,7 +92,7 @@ export class BackendSupervisor {
     try {
       await this.#launch();
     } catch (error) {
-      this.#log("error", `The backend did not start: ${(error as Error).message}`);
+      this.#log(this.#isStopping() ? "info" : "error", `The backend did not start: ${(error as Error).message}`);
       this.#exited(`start failed: ${(error as Error).message}`);
       throw error;
     }
@@ -144,10 +146,18 @@ export class BackendSupervisor {
     this.#watchPid(found.discovery.pid);
   }
 
-  /** On quit: host.shutdown, then kill after the grace period; with outlivesUi, only lets go of it. */
+  /**
+   * On quit: host.shutdown, then kill after the grace period; one still starting is killed at once (M.COMP-T742). With
+   * outlivesUi, only lets go of it.
+   */
   async stop(): Promise<void> {
     this.#stopping = true;
     clearTimeout(this.#restartTimer);
+    if (!this.#options.outlivesUi && this.#pending) {
+      // Quit during startup: end the process that has no discovery file yet, or let a finished find be shut down below.
+      this.#pending.abort.abort(new Error("The app quit while the backend was starting."));
+      await this.#pending.done;
+    }
     clearInterval(this.#watch);
     const current = this.#current;
     const child = this.#child;
@@ -188,15 +198,24 @@ export class BackendSupervisor {
 
   async #launch(): Promise<void> {
     this.#launching = true;
+    const abort = new AbortController();
+    const finding = this.#find(abort.signal);
+    this.#pending = { done: finding.catch(() => undefined), abort };
     try {
-      await this.#find();
+      await finding;
     } finally {
       this.#launching = false;
+      this.#pending = undefined;
     }
     this.#setState("running");
   }
 
-  async #find(): Promise<void> {
+  /** stop() can run during any await, which the compiler does not see when it narrows #stopping. */
+  #isStopping(): boolean {
+    return this.#stopping;
+  }
+
+  async #find(signal: AbortSignal): Promise<void> {
     const live = await findLiveBackend(this.#options.appName, {
       folder: this.#options.discoveryFolder,
       role: this.#options.role,
@@ -206,6 +225,7 @@ export class BackendSupervisor {
       this.#log("info", `Reusing ${live.hello.host} ${live.hello.hostVersion} (pid ${String(live.discovery.pid)}).`);
       this.#adopt(live);
     } else {
+      signal.throwIfAborted();
       const exe = locateBackendExe(this.#options);
       this.#log("info", `Starting ${exe}.`);
       const spawned = await spawnBackend({
@@ -218,6 +238,7 @@ export class BackendSupervisor {
         outlivesUi: this.#options.outlivesUi,
         discoveryTimeoutMs: this.#options.discoveryTimeoutMs,
         folder: this.#options.discoveryFolder,
+        signal,
         onOutput: (stream: OutputStream, line: string) => { this.#log(stream === "stderr" ? "warn" : "info", line); },
       });
       addSecret(spawned.token);

@@ -28,6 +28,8 @@ export interface SpawnBackendOptions {
   readonly discoveryTimeoutMs?: number;
   /** The discovery folder, when it is not the app's default. */
   readonly folder?: string;
+  /** Aborting it while the backend is starting kills the backend and rejects with the signal's reason. */
+  readonly signal?: AbortSignal;
 }
 
 export interface SpawnedBackend {
@@ -38,8 +40,8 @@ export interface SpawnedBackend {
 
 /**
  * PROTOCOL.md 2.1: starts the backend detached with a fresh token in `MINDATTIC_UIHOST_TOKEN` (never an argument),
- * then waits for a discovery file naming its pid and the token's hash. Kills it and rejects if it exits first or the
- * file does not appear in time.
+ * then waits for a discovery file naming its pid and the token's hash. Kills it and rejects if it exits first, the
+ * file does not appear in time, or `signal` is aborted.
  */
 export async function spawnBackend(options: SpawnBackendOptions): Promise<SpawnedBackend> {
   const token = generateToken();
@@ -77,6 +79,7 @@ export async function spawnBackend(options: SpawnBackendOptions): Promise<Spawne
   const deadline = Date.now() + (options.discoveryTimeoutMs ?? 20_000);
   try {
     for (;;) {
+      options.signal?.throwIfAborted();
       if (child.pid !== undefined) {
         const found = await readDiscovery(options.appName, options.folder);
         if (found.ok && found.discovery.pid === child.pid && hashesEqual(found.discovery.tokenHash, hash)) {
