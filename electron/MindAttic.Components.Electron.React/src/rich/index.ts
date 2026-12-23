@@ -145,3 +145,14 @@ export {
   type ResolvedProperty,
   type PropertyCategory,
 } from "./PropertyGrid/propertySchema.js";
+export { TrimBar, type TrimBarProps } from "./TrimBar/TrimBar.js";
+export {
+  NO_TRIM,
+  keptRange,
+  moveTrimHandle,
+  markTrim,
+  formatTrimTime,
+  describeTrim,
+  type TrimRange,
+  type TrimHandle,
+} from "./TrimBar/trimRange.js";
