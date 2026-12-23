@@ -8,7 +8,7 @@ import type { BackendOptions } from "./backend/supervisor.js";
 import type { BrowserOptions } from "./browser/browserOptions.js";
 import { assertBrowsers } from "./browser/browserOptions.js";
 import type { ShortcutModel } from "./desktop/shortcuts.js";
-import type { LaunchMapping } from "./launch.js";
+import type { LaunchMapping, LaunchOptions } from "./launch.js";
 import type { MenuModel } from "./menus/menuModel.js";
 import type { CspAdditions } from "./security/csp.js";
 import type { ExternalLinkAllowList } from "./security/navigation.js";
@@ -145,8 +145,11 @@ export interface CreateAppOptions {
    * `window.mindattic.desktop.launchInfo()` and `onLaunch`. `--tour` is always read: it sets `launchInfo().tour`, gives
    * the backends `MINDATTIC_TOUR=1` and ignores the saved window state. Write a value that looks like a URL
    * (`usc:X`) as `--select=usc:X`: Chromium refuses to start with a switch after a bare one. Default: none.
+   *
+   * `{ commandLine: true, switches: { ticket: "--ticket" } }` also gives the renderer each launch's `argv`, for bare
+   * paths and arguments no mapping names, and its `workingDirectory`, to resolve relative paths against.
    */
-  readonly launch?: LaunchMapping;
+  readonly launch?: LaunchMapping | LaunchOptions;
   /**
    * Local folders the renderer may read by name, served read-only by Main on `app://<name>/media/<root>/<path>`
    * (`{ shots: "D:\\Shots" }` serves `D:\Shots\a\b.png` as `app://<name>/media/shots/a/b.png`): GET and HEAD only,

@@ -1,10 +1,10 @@
 import { IpcChannel } from "@mindattic/electron-bridge/main";
 import type { LaunchInfo } from "@mindattic/electron-bridge/preload";
 import { ipcMain, type BrowserWindow } from "electron";
+import { TOUR_SWITCH, userArgv } from "./userArgv.js";
 import { senderWindow } from "./windows/windowControls.js";
 
-/** The switch that starts an app as a tour. */
-export const TOUR_SWITCH = "--tour";
+export { TOUR_SWITCH };
 
 /** The environment variable a tour sets to `1` for the app's backends. */
 export const TOUR_ENV_VAR = "MINDATTIC_TOUR";
@@ -19,6 +19,20 @@ export interface LaunchSwitch {
 
 /** The app's launch arguments by name: a switch (`--ticket`, a value switch) or a LaunchSwitch. */
 export type LaunchMapping = Readonly<Record<string, string | LaunchSwitch>>;
+
+/** `launch` with the opt-in: launch info also carries the user's own arguments and the launch's working directory. */
+export interface LaunchOptions {
+  /** Adds `argv` and `workingDirectory` to `launchInfo()` and `onLaunch`, on the first and every second launch. */
+  readonly commandLine: true;
+  /** The app's launch switches by name. Default: none. */
+  readonly switches?: LaunchMapping;
+}
+
+/** Splits `createApp({ launch })` into its mapping and the opt-in. A mapping's own `commandLine` is never `true`. */
+export function resolveLaunch(launch: LaunchMapping | LaunchOptions = {}): { mapping: LaunchMapping; commandLine: boolean } {
+  if (launch.commandLine === true) return { mapping: (launch as LaunchOptions).switches ?? {}, commandLine: true };
+  return { mapping: launch as LaunchMapping, commandLine: false };
+}
 
 const SWITCH_PATTERN = /^--[a-z0-9][a-z0-9-]*$/;
 const RESERVED_SWITCHES = new Set([TOUR_SWITCH, "--remote-debugging-port"]);
@@ -69,6 +83,8 @@ export function parseLaunchArgs(argv: readonly string[], mapping: LaunchMapping 
 
 export interface LaunchHostOptions {
   readonly mapping: LaunchMapping;
+  /** Whether launch info carries `argv` and `workingDirectory`. */
+  readonly commandLine: boolean;
   /** The renderer's origin: only its main frames may read the launch info. */
   readonly origin: string;
   readonly getWindow: () => BrowserWindow | undefined;
@@ -80,12 +96,14 @@ export interface LaunchHostOptions {
  */
 export class LaunchHost {
   #info: LaunchInfo;
+  #read = false;
 
   constructor(private readonly options: LaunchHostOptions) {
     assertLaunchMapping(options.mapping);
-    this.#info = parseLaunchArgs(process.argv, options.mapping);
+    this.#info = this.#parse(process.argv, process.cwd());
     ipcMain.handle(IpcChannel.launchInfo, (event): LaunchInfo => {
       senderWindow(event, options.origin);
+      this.#read = true;
       return this.#info;
     });
   }
@@ -94,12 +112,22 @@ export class LaunchHost {
     return this.#info;
   }
 
-  /** Takes a second launch's command line. */
-  relay(argv: readonly string[]): void {
-    this.#info = { args: parseLaunchArgs(argv, this.options.mapping).args, tour: this.#info.tour };
+  /** Takes a second launch's command line and working directory. */
+  relay(argv: readonly string[], workingDirectory: string): void {
+    this.#info = { ...this.#parse(argv, workingDirectory), tour: this.#info.tour };
     const window = this.options.getWindow();
-    if (window && !window.isDestroyed() && !window.webContents.isLoading()) {
+    if (!window || window.isDestroyed()) return;
+    // A loading page gets this launch from launchInfo(), unless it already asked: then only the event can tell it.
+    if (!window.webContents.isLoading() || (this.options.commandLine && this.#read)) {
       window.webContents.send(IpcChannel.launch, this.#info);
     }
+  }
+
+  #parse(argv: readonly string[], workingDirectory: string): LaunchInfo {
+    const { mapping, commandLine } = this.options;
+    const info = parseLaunchArgs(argv, mapping);
+    if (!commandLine) return info;
+    const own = new Set(Object.values(mapping).map((spec) => launchSwitch(spec).switch));
+    return { ...info, argv: userArgv(argv, process.defaultApp, own), workingDirectory };
   }
 }

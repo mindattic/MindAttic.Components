@@ -174,6 +174,14 @@ export interface LaunchInfo {
   /** By the mapping's names: a value switch's value, or true for a flag. Switches not on the command line are absent. */
   readonly args: Readonly<Record<string, string | true>>;
   readonly tour: boolean;
+  /**
+   * The user's own arguments in the order typed, bare paths and mapped switches included; without the exe, an unpacked
+   * start's app path, `--tour` and Chromium's, Electron's and Node's switches. Only with
+   * `createApp({ launch: { commandLine: true } })`.
+   */
+  readonly argv?: readonly string[];
+  /** The folder this launch was started in, which relative paths in `argv` start from. Present when `argv` is. */
+  readonly workingDirectory?: string;
 }
 
 export interface MindatticDesktopApi {

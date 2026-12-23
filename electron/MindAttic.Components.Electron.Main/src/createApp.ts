@@ -10,7 +10,7 @@ import { enableCrashDumps, logChildProcessCrashes } from "./crash.js";
 import { DeepLinkRouter, registerDeepLinkProtocol } from "./desktop/deepLinks.js";
 import { NotificationHost } from "./desktop/notifications.js";
 import { ShortcutHost } from "./desktop/shortcuts.js";
-import { LaunchHost, TOUR_ENV_VAR } from "./launch.js";
+import { LaunchHost, resolveLaunch, TOUR_ENV_VAR } from "./launch.js";
 import { MindAtticLogger } from "./log/logger.js";
 import { forwardRendererConsole } from "./log/rendererConsole.js";
 import { MenuHost } from "./menus/menuHost.js";
@@ -94,13 +94,13 @@ export async function createApp(options: CreateAppOptions): Promise<MindAtticApp
   let deepLinks: DeepLinkRouter | undefined;
   const onSecondInstance = (argv: readonly string[], workingDirectory: string): void => {
     deepLinks?.routeArgv(argv);
-    launch.relay(argv);
+    launch.relay(argv, workingDirectory);
     resolved.onSecondInstance?.(argv, workingDirectory);
   };
   if (!acquireSingleInstance(() => mainWindow, onSecondInstance, mode.showOnSecondInstance)) return undefined;
 
   const origin = resolved.devServerUrl ? new URL(resolved.devServerUrl).origin : appOrigin(resolved.name);
-  const launch = new LaunchHost({ mapping: resolved.launch ?? {}, origin, getWindow: () => mainWindow });
+  const launch = new LaunchHost({ ...resolveLaunch(resolved.launch), origin, getWindow: () => mainWindow });
   const tour = launch.info.tour;
   if (resolved.protocol) {
     deepLinks = new DeepLinkRouter({ scheme: resolved.protocol, origin, getWindow: () => mainWindow });
