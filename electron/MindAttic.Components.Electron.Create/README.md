@@ -50,7 +50,7 @@ With `--dotnet`, beside the app:
 
 ```text
 <App>.UiHost/
-  <App>.UiHost.csproj   Microsoft.NET.Sdk.Web, net10.0, MindAttic.Components.Electron.Host 4.0.0; before each build
+  <App>.UiHost.csproj   Microsoft.NET.Sdk.Web, net10.0, MindAttic.Components.Electron.Host 6.0.0; before each build
                         the GenerateContract target runs the app's mindattic-contract on contract.ts into Contract/
                         (<Contract>.Contract.g.cs, <Contract>.Methods.g.cs, contract.schema.json) and compiles them
   Program.cs            builder.AddElectronHost(); builder.AddContract<I<Contract>Methods, AppMethods>();
@@ -58,8 +58,9 @@ With `--dotnet`, beside the app:
   AppMethods.cs         implements I<Contract>Methods
 ```
 
-`<Contract>` is `<App>` without its dots. Run `npm install` in the app before `dotnet build`: the generator is the
-app's own `@mindattic/electron-bridge`.
+`<Contract>` is `<App>` without its dots. The generator is the app's own `@mindattic/electron-bridge`, so when
+`node_modules` is missing (a fresh checkout) `dotnet build` runs `npm ci` in the app first. That needs the app's
+`package-lock.json`: run `npm install` once in a new app and commit the lockfile (and `kit/`, when it has one).
 
 ## Template placeholders
 
