@@ -1,4 +1,4 @@
-// mindattic.com: centered wordmark + three equal-width link buttons whose combined width equals the wordmark's,
+// mindattic.com: centered wordmark + four equal-width link buttons whose combined width equals the wordmark's,
 // no scrollbar at any size/aspect ratio, a fixed footer, and tap-anywhere-spawns-a-Cyberspace-effect.
 import { test, expect } from '@playwright/test';
 import { SITES } from '../../lib/paths.mjs';
@@ -7,11 +7,14 @@ import { openSite, loadSite } from '../../lib/site-session.mjs';
 const site = SITES['mindattic.com'];
 const VIEWPORTS = [[320, 568], [390, 844], [568, 320], [768, 1024], [1366, 768], [1920, 1080], [3440, 1440], [1920, 300], [400, 1920], [120, 600]]
   .map(([width, height]) => ({ width, height }));
+// Projects is a page of this site and opens in the same window; the other three open their site in a new one.
 const LINKS = [
+  { text: 'Projects', href: '/projects/', sameSite: true },
   { text: 'Résumé', href: 'https://ryandebraal.com' },
   { text: 'GitHub', href: 'https://github.com/mindattic' },
   { text: 'MindAttic Cares', href: 'https://mindatticcares.com' },
 ];
+const WHITE = 'rgb(255, 255, 255)';
 
 const measure = () => {
   const btns = [...document.querySelectorAll('.link-btn')].map((b) => b.getBoundingClientRect());
@@ -44,13 +47,17 @@ test.describe('mindattic.com — structure', () => {
     } finally { await s.context.close(); }
   });
 
-  test('the three links: correct labels, hrefs, target=_blank and rel=noopener', async ({ browser }) => {
+  test('the four links: correct labels and hrefs; the external ones have target=_blank and rel=noopener', async ({ browser }) => {
     const s = await openSite(browser, site);
     try {
       await loadSite(s, { settleMs: 300 });
       const links = await s.page.evaluate(() => [...document.querySelectorAll('.link-btn')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel') })));
       expect(links.map((l) => l.text)).toEqual(LINKS.map((l) => l.text));
-      links.forEach((l, i) => { expect(l.href).toBe(LINKS[i].href); expect(l.target).toBe('_blank'); expect(l.rel).toMatch(/noopener/); });
+      links.forEach((l, i) => {
+        expect(l.href).toBe(LINKS[i].href);
+        if (LINKS[i].sameSite) { expect(l.target, `${l.text} stays in this window`).toBeNull(); return; }
+        expect(l.target).toBe('_blank'); expect(l.rel).toMatch(/noopener/);
+      });
     } finally { await s.context.close(); }
   });
 
@@ -89,7 +96,7 @@ test.describe('mindattic.com — layout is exact at every size and aspect ratio'
       await s.page.evaluate(() => document.fonts.ready);
       await s.page.waitForTimeout(200);
       const m = await s.page.evaluate(measure);
-      expect(m.n, 'three link buttons').toBe(3);
+      expect(m.n, 'link buttons').toBe(LINKS.length);
       // equal-width buttons
       expect(Math.max(...m.widths) - Math.min(...m.widths), `button widths ${m.widths.map((x) => x.toFixed(2))}`).toBeLessThanOrEqual(0.5);
       // combined width == wordmark text width
@@ -114,11 +121,11 @@ test.describe('mindattic.com — layout is exact at every size and aspect ratio'
     const fam = await s.page.evaluate(() => ({ word: getComputedStyle(document.getElementById('site-name')).fontFamily, btn: getComputedStyle(document.querySelector('.link-btn')).fontFamily, colors: [...document.querySelectorAll('.link-btn')].map((b) => getComputedStyle(b).color) }));
     expect(fam.word).toMatch(/^"?Attic"?/);
     expect(fam.btn).toMatch(/^"?Outfit"?/);
-    expect(fam.colors).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
-    for (let i = 0; i < 3; i++) {
+    expect(fam.colors).toEqual(LINKS.map(() => WHITE));
+    for (let i = 0; i < LINKS.length; i++) {
       await s.page.locator('.link-btn').nth(i).hover();
       await s.page.waitForTimeout(350); // let the hover transition finish
-      expect(await s.page.locator('.link-btn').nth(i).evaluate((e) => getComputedStyle(e).color), `hover colour of link ${i}`).toBe('rgb(255, 255, 255)');
+      expect(await s.page.locator('.link-btn').nth(i).evaluate((e) => getComputedStyle(e).color), `hover colour of link ${i}`).toBe(WHITE);
     }
   });
 });
@@ -223,13 +230,22 @@ test.describe('mindattic.com — Cyberspace', () => {
     } finally { await s.context.close(); }
   });
 
-  test('tapping a link opens that site in a new window and spawns no effect and no sparks', async ({ browser }) => {
+  test('tapping a link opens it (external ones in a new window) and spawns no effect and no sparks', async ({ browser }) => {
     const s = await openSite(browser, site, { viewport: { width: 1000, height: 700 } });
     try {
       await loadSite(s);
       await watchHost(s.page);
       await untilQuiet(s.page);
+      // The projects pages are generated when the site is deployed, so they are not in the repo: answer with a stub.
+      const projects = `${s.origin}/projects/`;
+      await s.context.route(projects, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>projects stub</title>' }));
       for (let i = 0; i < LINKS.length; i++) {
+        if (LINKS[i].sameSite) {
+          // held on the page for this tap, so what it spawned can still be counted below
+          await s.page.evaluate(() => addEventListener('click', (e) => e.preventDefault(), { once: true }));
+          await s.page.locator('.link-btn').nth(i).click();
+          continue;
+        }
         const [popup] = await Promise.all([s.context.waitForEvent('page'), s.page.locator('.link-btn').nth(i).click()]);
         await popup.waitForLoadState('domcontentloaded');
         expect(popup.url().replace(/\/$/, ''), `link ${i} (${LINKS[i].text})`).toBe(LINKS[i].href);
@@ -238,7 +254,10 @@ test.describe('mindattic.com — Cyberspace', () => {
       await s.page.waitForTimeout(500);
       expect(await s.page.evaluate(() => window.__added), 'link taps must not spawn effects').toBe(0);
       expect(await s.page.evaluate(() => window.consoleBg._demo.sparkStats().frames), 'link taps must not spark').toBe(0);
-      expect(s.rec.navigations.map((u) => u.replace(/\/$/, '')).sort(), 'every external navigation was intercepted').toEqual(LINKS.map((l) => l.href).sort());
+      expect(s.rec.navigations.map((u) => u.replace(/\/$/, '')).sort(), 'every external navigation was intercepted').toEqual(LINKS.filter((l) => !l.sameSite).map((l) => l.href).sort());
+      await s.page.locator('.link-btn', { hasText: 'Projects' }).click();
+      await s.page.waitForURL(projects);
+      expect(s.context.pages().length, 'Projects opens in the same window').toBe(1);
     } finally { await s.context.close(); }
   });
 

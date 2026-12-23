@@ -77,12 +77,12 @@ horizontal scrollbar from 320 to 1920 px; comments make no "one file / no extern
 
 Site-specific:
 
-* **`mindattic.spec`** — at ten viewports (320×568 … 3440×1440, 1920×300, 400×1920, 120×600): three equal-width buttons whose
+* **`mindattic.spec`** — at ten viewports (320×568 … 3440×1440, 1920×300, 400×1920, 120×600): four equal-width buttons whose
   combined width equals the wordmark width (±0.5 px), lockup fully on-screen and centered (±1 px), no scrollbars, footer
   fixed to the bottom; fonts/colours (Attic wordmark, Outfit buttons, white text at rest and hover); links have the right
   `href`/`target`/`rel`; engine scripts are `defer`red, textures + fonts preloaded; the engine exposes every effect the tap
   handler uses; **tap-anywhere spawns an effect** (≥ 12 of 15 taps, auto-spawner off), tapping a link spawns nothing (no
-  effect, no sparks) and opens the right site in a new window (external navigations are stubbed, so the test never leaves
+  effect, no sparks) and opens the right site in a new window, or Projects in the same one (these navigations are stubbed, so the test never leaves
   the sandbox). **Origins**: at 1600×1000 a tap clear of the keepout buffer zone starts an effect within 30px of the tap
   (measured the moment it lands); each of the 13 spawn functions (READER included) called with an origin returns `true` and starts there;
   an origin in a corner stays on screen and one beside the lockup never overlaps it; taps on the wordmark, the motto
@@ -111,7 +111,7 @@ folds the window and removes its DOM; `ttl` and `closeAll()` work; reduced motio
 library `show()` returns null. **Hyperspace page** (the Hyperspace repo, opened as a local file, skipped
 if absent): it pins the library to a whole-number tag whose file exists here, and its explorers draw and its
 gallery boots to Ready both from the pinned CDN URL (answered from this tree) and from the
-`../../MindAttic.Components/web/` fallback (CDN answering 404). three.js is fetched from its real CDN for the gallery; Google Fonts are blocked.
+`../../MindAttic.Components/web/` fallback (CDN answering 404). Babylon.js, which draws the page, is fetched from its real CDN; Google Fonts are blocked.
 
 `tag.spec` covers the Tag component's script (`components/Tag/tag.js`) on a scratch page: the tip is built from the
 page's content on first hover and only once (no content, no tip), sits centred above the tag and flips below near the
@@ -156,7 +156,8 @@ never change bytes, and every image is recorded. After adding or *deliberately* 
 
 `.github/workflows/ci.yml` at the MindAttic.Components root runs this suite in local mode on every push to `main`, with the
 four site repos checked out beside this one. `ci.workflow.example.yml` (not active) also shows `test:live` + `test:cdn` on a
-schedule and after a release. Local-mode runs need no network beyond installing npm packages.
+schedule and after a release. Local-mode runs need no network beyond installing npm packages
+and the Hyperspace page's Babylon.js.
 
 ## Layout of this folder
 

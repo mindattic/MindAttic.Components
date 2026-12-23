@@ -3,8 +3,8 @@
 //
 // The page lives in the Hyperspace repo (SITES_ROOT/Hyperspace) and is opened as a local file, the way
 // its README says it must keep working. Its pinned jsDelivr URL for hyperspace.js is answered from this working
-// tree (so the test passes before the tag is published); three.js is fetched from its CDN because the gallery
-// needs it and the Hyperspace repo does not carry a copy; Google Fonts are blocked (the page falls back to system fonts).
+// tree (so the test passes before the tag is published); Babylon.js is fetched from its CDN because the page
+// draws with it and the Hyperspace repo does not carry a copy; Google Fonts are blocked (the page falls back to system fonts).
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ const PAGE_DIR = path.join(SITES_ROOT, 'Hyperspace');
 const PAGE = path.join(PAGE_DIR, 'index.htm');
 const COUNT = 159;   // shapes in the library; update when exhibits are added
 
-// The gallery is WebGL; make sure headless Chrome has a software GL to give it.
+// The page's canvases and gallery are WebGL 2; make sure headless Chrome has a software GL to give it.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } });
 
 function trackErrors(page) {
@@ -281,7 +281,7 @@ test.describe('Hyperspace page', () => {
         if (cdn && fs.existsSync(abs)) return route.fulfill({ status: 200, body: fs.readFileSync(abs), headers: { 'content-type': 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' } });
         return route.fulfill({ status: 404, body: 'not published' });
       }
-      if (url.host === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/three@')) return route.continue();
+      if (url.host === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/babylonjs@')) return route.continue();
       return route.abort('blockedbyclient');
     });
     const page = await ctx.newPage();
@@ -309,13 +309,19 @@ test.describe('Hyperspace page', () => {
       const { ctx, page, errors } = await openPage(browser, { cdn });
       expect(await page.evaluate(() => [window.Hyperspace && window.Hyperspace.count, typeof window.HyperGallery])).toEqual([COUNT, 'object']);
 
-      // the field-guide canvases draw
+      // the field-guide canvases draw. Each starts when it scrolls near and is WebGL, so its picture only exists
+      // inside a frame: copy it right after the page's own draw and count the bright (wireframe, not sky) pixels.
       for (const id of ['heroCanvas', 'sliceCanvas', 'projCanvas', 'ladder2']) {
-        const lit = await page.evaluate((id) => {
-          const cv = document.getElementById(id), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-          let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n;
-        }, id);
-        expect(lit, id).toBeGreaterThan(50);
+        await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+        await expect.poll(() => page.evaluate((id) => new Promise((done) => requestAnimationFrame(() => {
+          const cv = document.getElementById(id), copy = document.createElement('canvas');
+          copy.width = cv.width; copy.height = cv.height;
+          const g = copy.getContext('2d'); g.drawImage(cv, 0, 0);
+          const d = g.getImageData(0, 0, copy.width, copy.height).data;
+          let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 100) n++;
+          done(n);
+        })), id), { message: `${id} draws its shape`, timeout: 30_000 }).toBeGreaterThan(1000);
+        await expect(page.locator(`#${id}`)).not.toHaveClass(/no-gl/);
       }
       expect(await page.locator('#pVtx').textContent()).toBe('32');
 

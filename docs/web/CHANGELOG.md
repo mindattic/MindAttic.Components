@@ -6,6 +6,8 @@ Entries below the first are history from MindAttic.Web.Shared (tags `V12` onward
 that, the MindAttic.UiUx repo; their paths and URLs are as they were then.
 
 ## Next tag (not yet published)
+- The Hyperspace demo page (`components/Hyperspace/index.htm`) draws its grid a few cells per frame, as many as the
+  machine keeps up with, instead of every visible shape every frame, and holds still with reduced motion.
 - **Tag places its own tip.** `components/Tag/tag.js` (`MindAtticTag.init({ tip, tipClass, onShow })`), moved from
   ryandebraal.com's skill tooltips: builds the tip on first hover, flips it below near the top, keeps it on screen at
   the left/right edges and sets `--tt-arrow-x` so the arrow still points at the tag. The page supplies only the tip's

@@ -64,17 +64,29 @@
   }, { rootMargin: '120px' });
   grid.querySelectorAll('canvas').forEach(function (cv) { io.observe(cv); });
 
-  var t0 = performance.now();
-  function tick() {
-    var t = (performance.now() - t0) / 1000;
-    live.forEach(function (cv) {
-      var ctx = cv.getContext('2d');
-      ctx.clearRect(0, 0, 110, 110);
-      H.draw(ctx, cv.dataset.id, t, { size: 110 });
+  // The visible cells take turns: each frame draws the next few, more while frames come quickly and half as many
+  // after a slow one, so a machine without a GPU still answers clicks and runs a reader. With reduced motion a
+  // cell is drawn once when it scrolls in and then holds still.
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var t0 = performance.now(), last = t0, perFrame = 1;
+  function draw(cv, t) {
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 110, 110);
+    H.draw(ctx, cv.dataset.id, t, { size: 110 });
+  }
+  function tick(now) {
+    var gap = now - last; last = now;
+    if (gap > 40) perFrame = Math.max(1, perFrame >> 1);
+    else if (gap < 25) perFrame = Math.min(H.count, perFrame + 1);
+    var turn = Array.from(live).slice(0, perFrame);
+    turn.forEach(function (cv) {
+      draw(cv, still ? 0 : (now - t0) / 1000);
+      live.delete(cv);
+      if (!still) live.add(cv);          // to the back of the queue
     });
     requestAnimationFrame(tick);
   }
-  tick();
+  requestAnimationFrame(tick);
 
   function opts(extra) {
     var o = { reducedMotion: document.getElementById('reduced').checked || undefined };
