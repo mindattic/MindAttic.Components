@@ -100,7 +100,7 @@
   align-items: center;
   border-bottom: 1px solid var(--ma-chrome-border);
   cursor: default;
-  user-select: none;
+  user-select: text;
 }
 
 .ma-datagrid__row:hover {

@@ -1,7 +1,8 @@
-import { memo, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Textbox } from "../../controls/Textbox/Textbox.js";
 import { cx } from "../../cx.js";
 import { mergeRefs } from "../../mergeRefs.js";
+import { pastDragThreshold } from "../../primitives/dragDrop.js";
 import { useSelection, type SelectionMode } from "../../primitives/selection.js";
 import { useVirtualRows } from "../../primitives/useVirtualRows.js";
 import { useControllableState } from "../../useControllableState.js";
@@ -9,6 +10,7 @@ import { CellEditor } from "./cellEditors.js";
 import { useColumnReorder } from "./columnReorder.js";
 import { RESIZE_STEP, startColumnResize } from "./columnResize.js";
 import { cellValue, columnAlign, columnType, DEFAULT_MIN_COLUMN_WIDTH, formatCell, isEditable, type DataGridColumn } from "./columns.js";
+import { cellsInRange, rowsToText, spanToText } from "./copyText.js";
 import { nextSort, sortFilterRows, type DataGridFilters, type DataGridSort } from "./sortFilter.js";
 import { useGridLayout } from "./useGridLayout.js";
 
@@ -56,6 +58,9 @@ export interface DataGridProps<R> extends Omit<ComponentPropsWithRef<"div">, "ch
 
 /** Segoe Fluent Icons ChevronUpSmall and ChevronDownSmall. */
 const SORT_ICONS = { asc: "", desc: "" } as const;
+
+/** A press on a cell that moves this far in px is a drag over its text, not a click on its row. */
+const TEXT_DRAG_THRESHOLD = 4;
 
 interface RowViewProps<R> {
   readonly row: R;
@@ -122,7 +127,9 @@ const RowView = memo(function RowView<R>({ row, index, start, height, columns, t
  * sorts (ascending, descending, off), a box under each header filters (substring, or "<", ">=" and the like on
  * numbers and dates). It is an ARIA grid with one active cell: arrows move it, Home/End go to the row's first or
  * last cell (Ctrl for the first or last row), PageUp/PageDown move a page; moving selects the row (Shift extends,
- * Ctrl moves without selecting), Space toggles it, Ctrl+A selects all and Enter activates. Give it a height.
+ * Ctrl moves without selecting), Space toggles it, Ctrl+A selects all and Enter activates. Dragging over
+ * cells selects their text without changing the selected rows; Ctrl+C copies that text, or with none the selected rows
+ * as tab-separated lines (as each column's `format` shows them, not its `render`). Give it a height.
  */
 export function DataGrid<R>({
   rows,
@@ -174,10 +181,48 @@ export function DataGrid<R>({
   const activeColumn = active === undefined ? -1 : Math.min(active.column, columns.length - 1);
   const cellId = useMemo(() => (row: number, column: number) => `${id}-r${row}-c${column}`, [id]);
 
+  const press = useRef({ x: 0, y: 0 });
+
+  const clearTextSelection = () => {
+    const text = grid.current?.ownerDocument.getSelection();
+    if (text && !text.isCollapsed && grid.current?.contains(text.anchorNode)) text.removeAllRanges();
+  };
+
+  const onCopy = (event: ClipboardEvent) => {
+    const root = grid.current;
+    // A filter box, an editor or a control inside a cell copies its own text.
+    if (!root || event.defaultPrevented || !event.clipboardData || root.ownerDocument.activeElement !== root) return;
+    const shown = order.map((i) => rows[i]!);
+    const text = root.ownerDocument.getSelection();
+    const cells = text && !text.isCollapsed && text.rangeCount > 0 ? cellsInRange(root, text.getRangeAt(0)) : [];
+    if (cells.length === 1) return;
+    let copied: string;
+    if (cells.length > 1) copied = spanToText(shown, columns, cells[0]!, cells[cells.length - 1]!);
+    else {
+      let picked = shown.filter((_, i) => selection.isSelected(keys[i]!));
+      if (picked.length === 0 && activeRow >= 0) picked = [shown[activeRow]!];
+      if (picked.length === 0) return;
+      copied = rowsToText(picked, columns);
+    }
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", copied);
+  };
+  const latestCopy = useRef(onCopy);
+  latestCopy.current = onCopy;
+  // On the document: with no text selected Chromium sends "copy" to the body, not to the focused grid. The event also
+  // needs no clipboard permission, which the kit's apps deny by default.
+  useEffect(() => {
+    const doc = grid.current?.ownerDocument;
+    const listener = (event: ClipboardEvent) => latestCopy.current(event);
+    doc?.addEventListener("copy", listener);
+    return () => doc?.removeEventListener("copy", listener);
+  }, []);
+
   const moveTo = (row: number, column: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
     const key = keys[row];
     if (key === undefined) return;
     const rowChanged = key !== active?.key;
+    clearTextSelection();
     setActive({ key, column });
     virtual.scrollToIndex(row);
     const cell = scroller.current?.querySelector<HTMLElement>(`[data-index="${row}"] [data-column="${column}"]`);
@@ -250,11 +295,13 @@ export function DataGrid<R>({
     }
     if (ctrl && event.key.toLowerCase() === "a" && selectionMode === "multiple") {
       event.preventDefault();
+      clearTextSelection();
       selection.selectAll();
       return;
     }
     if (event.key === " " && activeRow >= 0) {
       event.preventDefault();
+      clearTextSelection();
       selection.select(keys[activeRow]!, { toggle: ctrl && selectionMode === "multiple", range: event.shiftKey && selectionMode === "multiple" });
       return;
     }
@@ -271,7 +318,18 @@ export function DataGrid<R>({
     return [row ? Number(row.dataset["index"]) : -1, cell ? Number(cell.dataset["column"]) : 0];
   };
 
+  const onBodyMouseDown = (event: MouseEvent<HTMLElement>) => {
+    press.current = { x: event.clientX, y: event.clientY };
+    if (!event.shiftKey || (event.target as HTMLElement).closest(".ma-datagrid__editor")) return;
+    // Shift+click selects a range of rows, so keep the browser from extending a text selection to it.
+    event.preventDefault();
+    clearTextSelection();
+    grid.current?.focus({ preventScroll: true });
+  };
+
   const onBodyClick = (event: MouseEvent<HTMLElement>) => {
+    const text = event.currentTarget.ownerDocument.getSelection();
+    if (text && !text.isCollapsed && pastDragThreshold(press.current.x, press.current.y, event.clientX, event.clientY, TEXT_DRAG_THRESHOLD)) return;
     const [row, column] = cellAt(event);
     const key = keys[row];
     if (key === undefined) return;
@@ -408,7 +466,7 @@ export function DataGrid<R>({
             role="rowgroup"
             className="ma-datagrid__body"
             style={{ height: virtual.totalHeight, width: totalWidth }}
-            onPointerDown={(event) => event.shiftKey && event.preventDefault()}
+            onMouseDown={onBodyMouseDown}
             onClick={onBodyClick}
             onDoubleClick={onBodyDoubleClick}
           >
