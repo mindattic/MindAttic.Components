@@ -1,4 +1,4 @@
-import { LoaderUtils, LoadingManager, TextureLoader, type AnimationClip, type Object3D } from "three";
+import { LoaderUtils, LoadingManager, TextureLoader, type AnimationClip, type Material, type Object3D, type Texture } from "three";
 import { GLTFLoader, type GLTFLoaderPlugin, type GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
@@ -10,6 +10,11 @@ export interface LoadModelOptions {
   /** The file's format. Default: by its extension (.gltf and .glb, or .obj). */
   readonly kind?: ModelKind;
   readonly signal?: AbortSignal;
+  /**
+   * Called once for every glTF material in use, before the model is handed over; its `extras` are in `material.userData`.
+   * `texture` loads one of the file's textures by index, for an app whose extras name some: whoever keeps it disposes it.
+   */
+  readonly onMaterial?: (material: Material, texture: (index: number) => Promise<Texture>) => void | Promise<void>;
 }
 
 export interface LoadedModel {
@@ -52,9 +57,18 @@ function embeddedData(parser: GLTFParser): GLTFLoaderPlugin {
   return { name: "MINDATTIC_embedded_data" };
 }
 
-async function loadGltf(url: string, base: string, signal: AbortSignal | undefined): Promise<LoadedModel> {
+async function loadGltf(url: string, base: string, { signal, onMaterial }: LoadModelOptions): Promise<LoadedModel> {
   const data = await (await read(url, signal)).arrayBuffer();
   const gltf = await new GLTFLoader().register(embeddedData).parseAsync(data, base);
+  if (onMaterial) {
+    const materials = new Set<Material>();
+    gltf.scene.traverse((node) => {
+      const { material } = node as { material?: Material | Material[] };
+      for (const one of [material ?? []].flat()) materials.add(one);
+    });
+    const texture = (index: number) => gltf.parser.getDependency("texture", index) as Promise<Texture>;
+    await Promise.all([...materials].map(async (material) => { await onMaterial(material, texture); }));
+  }
   return { object: gltf.scene, animations: gltf.animations };
 }
 
@@ -94,10 +108,11 @@ async function loadObj(url: string, base: string, signal: AbortSignal | undefine
  * in `createApp({ media })` and passes `app://<name>/media/<root>/<path>`. Rejects when the file can't be read or
  * parsed. Draco, meshopt and KTX2 compression need decoders the kit doesn't carry; such a file rejects too.
  */
-export async function loadModel(url: string, { kind = modelKind(url), signal }: LoadModelOptions = {}): Promise<LoadedModel> {
+export async function loadModel(url: string, options: LoadModelOptions = {}): Promise<LoadedModel> {
+  const { kind = modelKind(url), signal } = options;
   if (kind === undefined) throw new Error(`Not a glTF, GLB or OBJ file: ${url}`);
   const base = LoaderUtils.extractUrlBase(url);
-  const model = await (kind === "gltf" ? loadGltf(url, base, signal) : loadObj(url, base, signal));
+  const model = await (kind === "gltf" ? loadGltf(url, base, options) : loadObj(url, base, signal));
   signal?.throwIfAborted();
   return model;
 }

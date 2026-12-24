@@ -151,6 +151,7 @@ function Lineup() {
   const [selected, setSelected] = useState<THREE.Object3D>();
   const [controls, setControls] = useState<ViewportControls>("orbit");
   const [spin, setSpin] = useState(false);
+  const [wpf, setWpf] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -201,6 +202,7 @@ function Lineup() {
       <div className="gallery-viewport__bar">
         <Checkbox checked={controls === "fly"} onCheckedChange={(on) => { setControls(on ? "fly" : "orbit"); }}>Fly</Checkbox>
         <Checkbox checked={spin} onCheckedChange={setSpin}>Spin</Checkbox>
+        <Checkbox checked={wpf} onCheckedChange={setWpf}>WPF look</Checkbox>
         <output>{error ?? selected?.name ?? "Nothing selected"}</output>
       </div>
       <Viewport3D
@@ -212,6 +214,7 @@ function Lineup() {
         overlay={box}
         labels={labels}
         controls={controls}
+        materialMode={wpf ? "wpf" : "standard"}
         flyFloor={0.05}
         zoomToPointer
         onTap={(pointer) => { setSelected(owner(pointer)); }}
@@ -271,7 +274,7 @@ const editorStates: readonly ControlState[] = [
   },
   {
     name: "side by side",
-    note: "Buffers, a glTF and an OBJ. Click selects, double-click frames; Fly takes W A S D, Q and E, and right-drag",
+    note: "Buffers, a glTF and an OBJ. Click selects, double-click frames; Fly takes W A S D, Q and E, and right-drag; WPF look lights them as WPF's 3D views do",
     render: () => <Lineup />,
     snippet: `const { object } = await loadModel("app://viewer/media/models/crate.obj");
 lineUp([ship, object]);

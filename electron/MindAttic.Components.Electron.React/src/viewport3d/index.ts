@@ -21,6 +21,7 @@ export type { PickOptions, PointerHandlers, ViewportDrag, ViewportPointer } from
 export type { HitRank } from "./pick.js";
 export { axisDrag, axisParameter, planeDrag, planeHit, type DragPath } from "./drag.js";
 export { DEFAULT_LIGHTS, createLights, type DirectionalLightSpec, type LightRig } from "./lights.js";
+export { setWpfSurface, wpfSurface, type MaterialMode, type WpfSurface } from "./wpfLook.js";
 export { axisTriad, type AxisSpec } from "./axes.js";
 export { arrowGeometry, fireConeGeometry, grid, type GridOptions } from "./shapes.js";
 export { geometryFromBuffers, wireframe, type MeshBuffers } from "./geometry.js";

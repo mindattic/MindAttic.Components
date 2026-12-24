@@ -28,6 +28,7 @@ import { FlyMotion, flyInput, flySpeed, isFlyKey, lookView, MAX_FLY_SPEED, MIN_F
 import { createLights, DEFAULT_LIGHTS, type LightRig } from "./lights.js";
 import { pickHits } from "./pick.js";
 import type { PickOptions } from "./pointer.js";
+import { WpfLook, type MaterialMode } from "./wpfLook.js";
 
 /** A point in the viewport, in CSS px from its top left corner. */
 export interface ViewportPoint {
@@ -104,6 +105,8 @@ export class ViewportCore {
   private readonly raycaster = new Raycaster();
   private readonly resizeObserver: ResizeObserver;
   private lights: Group[] = [];
+  private rig: LightRig = DEFAULT_LIGHTS;
+  private wpf: WpfLook | undefined;
   private inset: InsetSpec | undefined;
   private target = new Vector3();
   private fov = 40;
@@ -134,7 +137,11 @@ export class ViewportCore {
     this.insetScene.add(this.insetContent);
     this.camera.position.set(0, 3, 10);
     this.setLights(DEFAULT_LIGHTS);
-    this.canvas.addEventListener("webglcontextrestored", () => { this.requestRender(); });
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      // The new context clears to black until it is told otherwise.
+      this.renderer.setClearColor("#000000", 0);
+      this.requestRender();
+    });
     this.resizeObserver = new ResizeObserver(() => { this.resize(); });
     this.resizeObserver.observe(host);
     this.resize();
@@ -147,6 +154,7 @@ export class ViewportCore {
     this.content.clear();
     this.overlay.clear();
     this.insetContent.clear();
+    this.wpf?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.remove();
@@ -171,12 +179,21 @@ export class ViewportCore {
   }
 
   setLights(rig: LightRig): void {
+    this.rig = rig;
+    this.wpf?.setLights(rig);
     for (const lights of this.lights) lights.removeFromParent();
     this.lights = [this.scene, this.overlayScene, this.insetScene].map((scene) => {
       const lights = createLights(rig);
       scene.add(lights);
       return lights;
     });
+    this.requestRender();
+  }
+
+  setMaterialMode(mode: MaterialMode): void {
+    if ((mode === "wpf") === (this.wpf !== undefined)) return;
+    this.wpf?.dispose();
+    this.wpf = mode === "wpf" ? new WpfLook(this.rig) : undefined;
     this.requestRender();
   }
 
@@ -420,6 +437,12 @@ export class ViewportCore {
     this.camera.far = far;
     this.camera.updateProjectionMatrix();
 
+    if (this.wpf) this.wpf.draw(this.renderer, [this.scene, this.overlayScene, this.insetScene], () => { this.render(); });
+    else this.render();
+    this.onDrawn?.();
+  }
+
+  private render(): void {
     const { renderer } = this;
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, this.width, this.height);
@@ -430,7 +453,6 @@ export class ViewportCore {
       renderer.render(this.overlayScene, this.camera);
     }
     if (this.inset) this.drawInset(this.inset);
-    this.onDrawn?.();
   }
 
   private drawInset({ size = 120, corner = "bottom-left", offset = 6, distance = 4.2 }: InsetSpec): void {

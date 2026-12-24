@@ -17,6 +17,7 @@ import { DEFAULT_LIGHTS, type LightRig } from "./lights.js";
 import { attachInput, viewKey } from "./input.js";
 import type { PickOptions, PointerHandlers } from "./pointer.js";
 import { ViewportCore, type InsetSpec, type MoveOptions, type ProjectedPoint, type ViewportControls, type ViewportPoint } from "./ViewportCore.js";
+import type { MaterialMode } from "./wpfLook.js";
 
 /** Text or controls that stay by a point of the scene at a readable size, e.g. a model's name under it. */
 export interface ViewportLabel {
@@ -58,6 +59,12 @@ export interface Viewport3DProps extends Omit<ComponentPropsWithRef<"div">, "chi
   readonly overlay?: readonly Object3D[];
   /** Default: a soft ambient, a warm key and a cool fill. */
   readonly lights?: LightRig;
+  /**
+   * `"standard"` (default) draws three.js's own materials. `"wpf"` lights and blends as WPF's 3D views do, with the numbers
+   * `setWpfSurface` gave a material or, without any, its own. Unlit materials and the app's own shaders look the same
+   * in both, and only `lights` lights a model: lights inside `objects` don't.
+   */
+  readonly materialMode?: MaterialMode;
   /** Any CSS background, tokens included. Default: the theme's surface. */
   readonly background?: string;
   /** The camera's angle of view in degrees. Default 40. */
@@ -100,6 +107,7 @@ export function Viewport3D({
   objects,
   overlay = nothing,
   lights = DEFAULT_LIGHTS,
+  materialMode = "standard",
   background,
   fov = 40,
   fovAxis = "vertical",
@@ -161,6 +169,7 @@ export function Viewport3D({
   useLayoutEffect(() => core.current?.setControls(controls), [controls]);
   useLayoutEffect(() => core.current?.setFlyFloor(flyFloor), [flyFloor]);
   useLayoutEffect(() => core.current?.setLights(lights), [lights]);
+  useLayoutEffect(() => core.current?.setMaterialMode(materialMode), [materialMode]);
   useLayoutEffect(() => core.current?.setObjects(objects), [objects]);
   useLayoutEffect(() => core.current?.setOverlay(overlay), [overlay]);
   useLayoutEffect(() => core.current?.setInset(inset), [inset]);

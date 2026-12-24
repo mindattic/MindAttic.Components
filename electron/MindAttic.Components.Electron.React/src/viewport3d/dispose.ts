@@ -1,4 +1,5 @@
 import type { Material, Object3D, Texture } from "three";
+import { wpfSurface } from "./wpfLook.js";
 
 /** Frees the GPU memory of an object and everything under it: geometry, materials and their textures. */
 export function disposeObject(root: Object3D): void {
@@ -9,6 +10,7 @@ export function disposeObject(root: Object3D): void {
       for (const value of Object.values(one) as unknown[]) {
         if ((value as Texture | null)?.isTexture) (value as Texture).dispose();
       }
+      wpfSurface(one)?.specularMap?.dispose();
       one.dispose();
     }
   });

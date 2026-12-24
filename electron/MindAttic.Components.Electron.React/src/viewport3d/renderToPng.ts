@@ -1,6 +1,7 @@
 import { Color, PerspectiveCamera, Scene, WebGLRenderer, type Box3, type ColorRepresentation, type Object3D } from "three";
 import { boundsOf, clipPlanes, frameBox, verticalFov, type FovAxis, type FrameOptions } from "./camera.js";
 import { createLights, DEFAULT_LIGHTS, type LightRig } from "./lights.js";
+import { WpfLook, type MaterialMode } from "./wpfLook.js";
 
 export interface RenderToPngOptions extends FrameOptions {
   /** In px. */
@@ -9,6 +10,8 @@ export interface RenderToPngOptions extends FrameOptions {
   /** Default: transparent. */
   readonly background?: ColorRepresentation;
   readonly lights?: LightRig;
+  /** Default "standard"; see `Viewport3D`. */
+  readonly materialMode?: MaterialMode;
   /** The camera's angle of view in degrees. Default 40. */
   readonly fov?: number;
   /** Which way `fov` is measured. Default "vertical". */
@@ -58,10 +61,14 @@ export async function renderToPng(objects: readonly Object3D[], options: RenderT
   const scene = new Scene().add(createLights(lights));
   // An object has one parent, so each is lent to this scene for the length of the draw.
   const parents = objects.map((object) => object.parent);
+  const look = options.materialMode === "wpf" ? new WpfLook(lights) : undefined;
+  const draw = () => { renderer.render(scene, camera); };
   try {
     for (const object of objects) scene.add(object);
-    renderer.render(scene, camera);
+    if (look) look.draw(renderer, [scene], draw);
+    else draw();
   } finally {
+    look?.dispose();
     objects.forEach((object, i) => {
       scene.remove(object);
       parents[i]?.add(object);
