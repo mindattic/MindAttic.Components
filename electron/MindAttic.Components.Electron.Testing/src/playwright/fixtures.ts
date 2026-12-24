@@ -11,7 +11,7 @@ export interface ElectronAppOptions {
 }
 
 export interface ElectronAppFixtures {
-  /** This test's isolated user-data, LOCALAPPDATA and roaming folders; removed after the test. */
+  /** This test's isolated user-data, profile and roaming folders; removed after the test. */
   readonly appFolders: AppFolders;
   /** Environment added to the launch. Override it to compute variables, or to set something up before launch. */
   readonly appEnv: Readonly<Record<string, string>>;

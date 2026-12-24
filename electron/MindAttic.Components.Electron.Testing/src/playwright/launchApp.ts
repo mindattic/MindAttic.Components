@@ -1,17 +1,22 @@
 import { _electron, type ElectronApplication, type Page } from '@playwright/test';
+import { realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { homedir, tmpdir, userInfo } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
  * One launch's own folders under the OS temp folder, so a test never touches the user's real profile, discovery files
- * or logs.
+ * or logs. The launch's whole user profile is `<root>\home` (see `appEnvironment`).
  */
 export interface AppFolders {
   readonly root: string;
   /** Electron's userData (`--user-data-dir`). */
   readonly userData: string;
-  /** `LOCALAPPDATA` (and `XDG_DATA_HOME`): Main reads discovery files from `<localAppData>\MindAttic\<App>`. */
+  /**
+   * `LOCALAPPDATA` (and `XDG_DATA_HOME`): Main reads discovery files from `<localAppData>\MindAttic\<App>`. Folders made
+   * by hand need `<root>\home\AppData\Local` here: .NET ignores `LOCALAPPDATA` and goes by the profile, so with any other
+   * folder Main and a .NET UiHost look for the discovery file in different places.
+   */
   readonly localAppData: string;
   /** `MINDATTIC_VAULT_ROAMING_ROOT`: logs go to `<roaming>\Logging\<App>`. */
   readonly roaming: string;
@@ -22,11 +27,22 @@ export async function createAppFolders(): Promise<AppFolders> {
   const folders = {
     root,
     userData: join(root, 'user-data'),
-    localAppData: join(root, 'local-app-data'),
+    localAppData: join(homeIn(root), 'AppData', 'Local'),
     roaming: join(root, 'roaming'),
   };
-  await Promise.all([folders.userData, folders.localAppData, folders.roaming].map((folder) => mkdir(folder)));
+  await makeAppFolders(folders);
   return folders;
+}
+
+const homeIn = (root: string): string => join(root, 'home');
+const tempIn = (root: string): string => join(homeIn(root), 'AppData', 'Local', 'Temp');
+
+/** Makes the folders and the profile's usual ones: Windows gives no path for a known folder that does not exist. */
+async function makeAppFolders(folders: AppFolders): Promise<void> {
+  const home = homeIn(folders.root);
+  const known = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos'].map((name) => join(home, name));
+  const all = [folders.userData, folders.localAppData, folders.roaming, join(home, 'AppData', 'Roaming'), tempIn(folders.root), ...known];
+  await Promise.all(all.map((folder) => mkdir(folder, { recursive: true })));
 }
 
 /** Removes the folders, retrying while a just-closed Electron still holds a file. */
@@ -34,18 +50,106 @@ export async function removeAppFolders(folders: AppFolders): Promise<void> {
   await rm(folders.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
-/** The isolated environment a launch runs with: the inherited one plus the folders' variables. */
+/**
+ * The isolated environment a launch runs with: the inherited one with the whole user profile moved to `<root>\home`, plus
+ * `env`, which wins. The profile's variables move together because .NET's `Environment.GetFolderPath` asks Windows, which
+ * goes by `USERPROFILE` and ignores `LOCALAPPDATA` and `APPDATA`.
+ *
+ * Throws when one of these folders is still inside the real profile, so nothing starts on the user's own data.
+ *
+ * Two kinds of folder no variable moves, so an app still gets the real one: .NET's `SpecialFolder.UserProfile`, which
+ * Windows takes from the signed-in account, and a known folder the user moved out of the profile (Documents on another
+ * drive or in OneDrive), which has a fixed path in the registry.
+ */
 export function appEnvironment(folders: AppFolders, env: Readonly<Record<string, string>> = {}): Record<string, string> {
-  const inherited = Object.fromEntries(
-    Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-  );
-  return {
-    ...inherited,
+  const home = homeIn(folders.root);
+  const temp = tempIn(folders.root);
+  const windows = process.platform === 'win32';
+  const environment: Record<string, string> = {};
+  const set = (variables: Readonly<Record<string, string | undefined>>) => {
+    for (const [name, value] of Object.entries(variables)) {
+      // Windows ignores the case of a name, so `Temp` here must replace `TEMP`, not sit beside it.
+      if (value !== undefined) environment[windows ? name.toUpperCase() : name] = value;
+    }
+  };
+  set(process.env);
+  set({
+    USERPROFILE: home,
+    HOME: home,
+    ...(windows ? { HOMEDRIVE: home.slice(0, 2), HOMEPATH: home.slice(2) } : {}),
+    APPDATA: join(home, 'AppData', 'Roaming'),
     LOCALAPPDATA: folders.localAppData,
     XDG_DATA_HOME: folders.localAppData,
+    XDG_CONFIG_HOME: join(home, '.config'),
+    TEMP: temp,
+    TMP: temp,
+    TMPDIR: temp,
     MINDATTIC_VAULT_ROAMING_ROOT: folders.roaming,
-    ...env,
-  };
+  });
+  set(env);
+  refuseRealProfile({
+    ...Object.fromEntries(PROFILE_VARIABLES.map((name) => [name, environment[name] ?? ''])),
+    ...(windows ? { 'HOMEDRIVE and HOMEPATH': `${environment.HOMEDRIVE ?? ''}${environment.HOMEPATH ?? ''}` } : {}),
+    'folders.userData': folders.userData,
+  });
+  return environment;
+}
+
+const PROFILE_VARIABLES = [
+  'USERPROFILE',
+  'HOME',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'XDG_DATA_HOME',
+  'XDG_CONFIG_HOME',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'MINDATTIC_VAULT_ROAMING_ROOT',
+];
+
+/** Throws, naming each one, when a folder is empty or in the real profile. Folders below the OS temp folder are fine. */
+function refuseRealProfile(launchFolders: Readonly<Record<string, string>>): void {
+  const temp = realPath(tmpdir());
+  const real = [homedir(), accountHome(), process.env.LOCALAPPDATA, process.env.APPDATA]
+    .filter((path): path is string => path !== undefined && path !== '')
+    .map(realPath);
+  const exposed = Object.entries(launchFolders).filter(([, folder]) => {
+    if (!folder) return true;
+    const path = realPath(folder);
+    if (isInside(temp, path)) return relative(temp, path) === '';
+    return real.some((profile) => isInside(profile, path));
+  });
+  if (exposed.length === 0) return;
+  const list = exposed.map(([name, folder]) => `${name} (${folder || 'empty'})`).join(', ');
+  throw new Error(
+    `The app was not launched, because it could use the real user profile or temp folder through ${list}. Use folders from createAppFolders().`,
+  );
+}
+
+/** The account's own home, also when this process runs with a moved profile. */
+function accountHome(): string | undefined {
+  try {
+    return userInfo().homedir;
+  } catch {
+    return undefined; // The account has no entry, as in some containers.
+  }
+}
+
+/** The path with links and Windows short names resolved, as far as it exists. */
+function realPath(path: string): string {
+  const full = resolve(path);
+  try {
+    return realpathSync.native(full);
+  } catch {
+    const parent = dirname(full);
+    return parent === full ? full : join(realPath(parent), basename(full));
+  }
+}
+
+function isInside(parent: string, path: string): boolean {
+  const rest = relative(parent, path);
+  return rest !== '..' && !rest.startsWith(`..${sep}`) && !isAbsolute(rest);
 }
 
 export interface LaunchAppOptions {
@@ -53,7 +157,7 @@ export interface LaunchAppOptions {
   readonly appPath: string;
   /** More command-line arguments for the app. */
   readonly args?: readonly string[];
-  /** More environment variables; they win over the isolation variables. */
+  /** More environment variables; they win over the isolation variables, but may not point into the real profile. */
   readonly env?: Readonly<Record<string, string>>;
   readonly cwd?: string;
   /** The Electron binary. Default: Playwright's, the `electron` package resolved from the working folder. */
@@ -86,9 +190,11 @@ export async function launchApp(options: LaunchAppOptions): Promise<LaunchedApp>
   const rendererConsole: string[] = [];
   let app: ElectronApplication;
   try {
+    const env = appEnvironment(folders, options.env);
+    await makeAppFolders(folders);
     app = await _electron.launch({
       args: [resolve(options.appPath), `--user-data-dir=${folders.userData}`, ...(options.args ?? [])],
-      env: appEnvironment(folders, options.env),
+      env,
       timeout,
       ...(options.cwd ? { cwd: options.cwd } : {}),
       ...(options.executablePath ? { executablePath: options.executablePath } : {}),

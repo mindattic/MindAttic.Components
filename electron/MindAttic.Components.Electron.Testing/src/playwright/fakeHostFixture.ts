@@ -15,7 +15,7 @@ import type { AppFolders } from './launchApp.js';
 
 /**
  * The discovery folder Main reads inside the isolated folders: `<LOCALAPPDATA>\MindAttic\<App>` on Windows,
- * `$XDG_DATA_HOME/MindAttic/<App>` on Linux. (On macOS Main reads the real home folder, which a launch cannot isolate.)
+ * `$XDG_DATA_HOME/MindAttic/<App>` on Linux. (On macOS Main reads `~/Library/Application Support` in the moved home instead.)
  */
 export function discoveryFolderIn(folders: AppFolders, appName: string): string {
   return join(folders.localAppData, 'MindAttic', appName);

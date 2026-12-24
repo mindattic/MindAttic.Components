@@ -110,6 +110,13 @@ lower-case; the folder and product name keep the `MindAttic.Components.Electron.
 - **Extensible:** contributions (pages, commands, menus, panels, settings, status items), theme tokens, control
   `variant` registries, and a versioned protocol with capability flags so an old Electron can talk to a newer host
   and the reverse.
+- **Test launches:** `launchApp` and the fixtures in `@mindattic/electron-testing/playwright` give the app a user profile
+  of its own, `<root>\home`: `USERPROFILE`, `HOME`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` move together, because .NET
+  finds its folders by `USERPROFILE` and ignores `LOCALAPPDATA`. A spec sets none of them itself. A launch with one of
+  them still in the real profile is refused. Two kinds of folder stay the real ones, so a spec must not let the app write
+  there: .NET's `SpecialFolder.UserProfile` (Windows takes it from the account; a UiHost that reads the `USERPROFILE`
+  variable instead gets the moved one) and a known folder moved out of the profile (Documents on another drive or in
+  OneDrive).
 - **Versioning:** the kit publishes whole-number versions like the rest of the portfolio. Apps pin a major.
 - **Security baseline:** contextIsolation on, sandbox on, nodeIntegration off, a CSP with no remote script, IPC
   surface limited to the preload's typed API, loopback-only sockets with a per-launch token.
