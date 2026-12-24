@@ -42,14 +42,15 @@ internal sealed class ParamsBindingException(IReadOnlyList<string> fields, strin
 /// <summary>Turns a .NET method into a <see cref="HostMethodHandler"/> with System.Text.Json binding.</summary>
 internal static class MethodBinder
 {
-    private static readonly NullabilityInfoContext Nullability = new();
-
     public static HostMethodHandler Bind(MethodInfo method, Func<IServiceProvider, object?> target, IServiceProvider root)
     {
         var isService = root.GetService<IServiceProviderIsService>();
         var parameters = method.GetParameters();
         var kinds = parameters.Select(p => KindOf(p, isService)).ToArray();
         var values = parameters.Where((_, i) => kinds[i] == Kind.Value).ToArray();
+        // Worked out here, once: NullabilityInfoContext isn't thread-safe, and calls run at the same time.
+        var nullability = new NullabilityInfoContext();
+        var nullable = parameters.Select(p => IsNullable(p, nullability)).ToArray();
         var wholeObject = values.Length == 1 && IsObjectType(values[0].ParameterType);
 
         return async (context, json) =>
@@ -66,7 +67,7 @@ internal static class MethodBinder
                     Kind.Session => context.Session,
                     Kind.Service => context.Services.GetRequiredService(parameter.ParameterType),
                     _ when wholeObject => BindObject(json, parameter.ParameterType, problems),
-                    _ => BindNamed(json, parameter, problems),
+                    _ => BindNamed(json, parameter, nullable[i], problems),
                 };
             }
 
@@ -177,10 +178,9 @@ internal static class MethodBinder
         }
     }
 
-    private static object? BindNamed(JsonObject json, ParameterInfo parameter, List<(string, string)> problems)
+    private static object? BindNamed(JsonObject json, ParameterInfo parameter, bool nullable, List<(string, string)> problems)
     {
         var name = JsonNamingPolicy.CamelCase.ConvertName(parameter.Name!);
-        var nullable = IsNullable(parameter);
         if (!json.TryGetPropertyValue(name, out var value))
         {
             if (parameter.HasDefaultValue)
@@ -249,10 +249,10 @@ internal static class MethodBinder
         return names;
     }
 
-    private static bool IsNullable(ParameterInfo parameter) =>
+    private static bool IsNullable(ParameterInfo parameter, NullabilityInfoContext nullability) =>
         parameter.ParameterType.IsValueType
             ? Nullable.GetUnderlyingType(parameter.ParameterType) is not null
-            : Nullability.Create(parameter).WriteState != NullabilityState.NotNull;
+            : nullability.Create(parameter).WriteState != NullabilityState.NotNull;
 
     private static string FieldOf(string? path) =>
         string.IsNullOrEmpty(path) ? "params" : path.TrimStart('$', '.').Split('.', '[')[0];
