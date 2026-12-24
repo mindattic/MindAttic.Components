@@ -23,6 +23,7 @@ export interface BackendOptions extends LocateExeOptions {
   readonly crashLoop?: { readonly maxRestarts: number; readonly windowMs: number };
   /** How long quit waits after host.shutdown before killing it. Default 5 s. */
   readonly shutdownGraceMs?: number;
+  /** How long a started backend that is alive may take to write its discovery file. Default 3 minutes. */
   readonly discoveryTimeoutMs?: number;
   readonly discoveryFolder?: string;
   /** The role Main's own connections (the reuse probe, host.shutdown) send in hello. Default: none. */

@@ -5,13 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** What the connection banner shows. */
 export type BannerState =
   | { readonly kind: "hidden" }
-  | { readonly kind: "connecting" }
+  | {
+      readonly kind: "connecting";
+      /** The connect has waited SLOW_CONNECT_MS: Main holds it until the backend it started is ready. */ readonly slow: boolean;
+    }
   | {
       readonly kind: "reconnecting";
       readonly attempt: number;
       /** Whole seconds to the next retry. */ readonly seconds: number;
     }
   | { readonly kind: "down"; readonly message?: string };
+
+/** How long a connect waits, in ms, before the banner says the app is still starting. */
+export const SLOW_CONNECT_MS = 5000;
 
 export interface BannerOptions {
   /** The backend whose connection it shows, by its BridgeProvider name. Default: the nearest. */
@@ -24,11 +30,14 @@ export interface BannerOptions {
   readonly toastOnReconnect?: boolean;
 }
 
-/** The banner for a status at time `now`: connecting only after the grace period, reconnecting with its countdown. */
+/**
+ * The banner for a status at time `now`: connecting only after the grace period and slow after SLOW_CONNECT_MS,
+ * reconnecting with its countdown.
+ */
 export function bannerFor(status: ConnectionStatus, now: number, graceMs = 1000): BannerState {
   switch (status.state) {
     case "connecting":
-      return now - status.since >= graceMs ? { kind: "connecting" } : { kind: "hidden" };
+      return now - status.since >= graceMs ? { kind: "connecting", slow: now - status.since >= SLOW_CONNECT_MS } : { kind: "hidden" };
     case "reconnecting":
       return {
         kind: "reconnecting",
@@ -43,8 +52,8 @@ export function bannerFor(status: ConnectionStatus, now: number, graceMs = 1000)
 }
 
 /**
- * The connection banner's state from useConnectionState, re-evaluated each second while a countdown or the grace
- * period runs, with retry() (the connection's retry-now) and a "Reconnected" toast when it opens again.
+ * The connection banner's state from useConnectionState, re-evaluated while a countdown, the grace period or the wait
+ * before a slow connect runs, with retry() (the connection's retry-now) and a "Reconnected" toast when it opens again.
  */
 export function useBannerState({
   backend,
@@ -59,7 +68,7 @@ export function useBannerState({
   const [now, setNow] = useState(() => Date.now());
   const lost = useRef(false);
 
-  const ticking = status.state === "reconnecting" || (status.state === "connecting" && now - status.since < graceMs);
+  const ticking = status.state === "reconnecting" || (status.state === "connecting" && now - status.since < Math.max(graceMs, SLOW_CONNECT_MS));
   useEffect(() => {
     setNow(Date.now());
     if (!ticking) return;

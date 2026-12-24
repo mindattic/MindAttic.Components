@@ -8,7 +8,8 @@ function Banner(props: ConnectionBannerProps) {
   const banner = useBannerState(props);
   const { label } = props;
   let text = "";
-  if (banner.kind === "connecting") text = `Connecting to ${label ?? "the backend"}…`;
+  if (banner.kind === "connecting" && banner.slow) text = `${label ?? "The app"} is still starting…`;
+  else if (banner.kind === "connecting") text = `Connecting to ${label ?? "the backend"}…`;
   else if (banner.kind === "reconnecting") {
     text = `${label ? `${label}: r` : "R"}econnecting (attempt ${String(banner.attempt)}, next in ${String(banner.seconds)} s)`;
   } else if (banner.kind === "down") text = label ? `${label} is down.` : "The backend is down.";
@@ -37,11 +38,11 @@ function Banner(props: ConnectionBannerProps) {
 }
 
 /**
- * A strip under the title bar while the Bridge is not open: connecting (only after a 1 s grace), reconnecting with
- * the attempt and a countdown and Retry now, or down with Retry. Clears when the connection opens, with a
- * "Reconnected" toast. Announced politely; nothing renders without a Bridge. With several backends (and no
- * `backend` given) it shows one line per backend that is not open, named by its label, so one backend down leaves
- * the others' lines clear.
+ * A strip under the title bar while the Bridge is not open: connecting (only after a 1 s grace; after 5 s it says
+ * the app is still starting), reconnecting with the attempt and a countdown and Retry now, or down with Retry. Clears
+ * when the connection opens, with a "Reconnected" toast. Announced politely; nothing renders without a Bridge. With
+ * several backends (and no `backend` given) it shows one line per backend that is not open, named by its label, so one
+ * backend down leaves the others' lines clear.
  */
 export function ConnectionBanner(props: ConnectionBannerProps) {
   const nearest = useContext(BridgeContext);

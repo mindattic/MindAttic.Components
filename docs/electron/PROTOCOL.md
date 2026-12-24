@@ -81,8 +81,10 @@ No token ever reaches the renderer, a log, a command line or the discovery file.
    as an argument, because arguments are visible to every process.
 3. The host reads the variable, removes it from its own environment so child processes do not inherit it, binds,
    then writes the discovery file and the token file (2.3).
-4. Main waits (default 20 s) for a discovery file whose `pid` is the child's pid and whose `tokenHash` is the hash
-   of its token, then connects and sends `session.hello`.
+4. Main waits for a discovery file whose `pid` is the child's pid and whose `tokenHash` is the hash of its token, then
+   connects and sends `session.hello`. While the process runs it waits up to `discoveryTimeoutMs` (default 3 minutes),
+   and the window says the app is still starting. A process that exits first is a failed start at once. One that misses
+   the limit is killed, and the next is started only when it is gone.
 
 A host started without `MINDATTIC_UIHOST_TOKEN` (run by hand, by a service, by another tool) generates its own token
 the same way and writes the same files.

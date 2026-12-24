@@ -9,6 +9,12 @@ export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+/**
+ * How long a backend that is alive may take to write its discovery file. Long, because a busy disk can hold up a cold
+ * start for a minute or more, and killing it only makes the next one start over; one that exits fails at once.
+ */
+export const DEFAULT_DISCOVERY_TIMEOUT_MS = 180_000;
+
 export type OutputStream = "stdout" | "stderr";
 
 export interface SpawnBackendOptions {
@@ -24,7 +30,7 @@ export interface SpawnBackendOptions {
   readonly outlivesUi?: boolean;
   /** Each line the backend writes (not called when it outlives the UI). */
   readonly onOutput?: (stream: OutputStream, line: string) => void;
-  /** How long to wait for its discovery file. Default 20 s. */
+  /** How long to wait for its discovery file while it runs. Default 3 minutes. */
   readonly discoveryTimeoutMs?: number;
   /** The discovery folder, when it is not the app's default. */
   readonly folder?: string;
@@ -40,8 +46,9 @@ export interface SpawnedBackend {
 
 /**
  * PROTOCOL.md 2.1: starts the backend detached with a fresh token in `MINDATTIC_UIHOST_TOKEN` (never an argument),
- * then waits for a discovery file naming its pid and the token's hash. Kills it and rejects if it exits first, the
- * file does not appear in time, or `signal` is aborted.
+ * then waits for a discovery file naming its pid and the token's hash. Rejects at once if it exits first. Kills it and
+ * rejects if `signal` is aborted or the file does not appear in time; after a miss it rejects only once the process is
+ * gone, so the caller's next try never runs beside it.
  */
 export async function spawnBackend(options: SpawnBackendOptions): Promise<SpawnedBackend> {
   const token = generateToken();
@@ -76,21 +83,48 @@ export async function spawnBackend(options: SpawnBackendOptions): Promise<Spawne
   });
   exited.catch(() => undefined);
 
-  const deadline = Date.now() + (options.discoveryTimeoutMs ?? 20_000);
+  const timeoutMs = options.discoveryTimeoutMs ?? DEFAULT_DISCOVERY_TIMEOUT_MS;
+  const deadline = Date.now() + timeoutMs;
   try {
     for (;;) {
       options.signal?.throwIfAborted();
+      // Taken before the read, so a file written just as the limit passes is still found.
+      const late = Date.now() >= deadline;
       if (child.pid !== undefined) {
         const found = await readDiscovery(options.appName, options.folder);
         if (found.ok && found.discovery.pid === child.pid && hashesEqual(found.discovery.tokenHash, hash)) {
           return { child, token, discovery: found.discovery };
         }
       }
-      if (Date.now() >= deadline) throw new Error("The backend did not write its discovery file in time.");
+      if (late) {
+        if (hasExited(child)) await exited;
+        await killAndWait(child, options.signal);
+        throw new Error(`The backend did not write its discovery file within ${String(timeoutMs / 1000)} s.`);
+      }
       await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 200))]);
     }
   } catch (error) {
-    if (child.exitCode === null && child.signalCode === null) child.kill();
+    if (!hasExited(child)) child.kill();
     throw error;
   }
+}
+
+function hasExited(child: ChildProcess): boolean {
+  return child.exitCode !== null || child.signalCode !== null;
+}
+
+/** Kills a stuck backend and resolves once it is gone, or as soon as `signal` is aborted: quitting does not wait. */
+async function killAndWait(child: ChildProcess, signal: AbortSignal | undefined): Promise<void> {
+  if (child.pid === undefined || hasExited(child)) return;
+  await new Promise<void>((resolve) => {
+    const done = (): void => {
+      child.removeListener("exit", done);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    child.once("exit", done);
+    signal?.addEventListener("abort", done, { once: true });
+    child.kill("SIGKILL");
+    if (signal?.aborted) done();
+  });
 }
