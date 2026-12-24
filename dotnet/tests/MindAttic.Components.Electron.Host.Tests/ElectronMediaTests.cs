@@ -51,8 +51,18 @@ public sealed class ElectronMediaTests
         Assert.That((long)again["params"]!["revision"]!, Is.EqualTo(revision));
     }
 
+    /// <summary>
+    /// Connects as Main and waits until every Connected handler has run: that is when the last list is sent again, and
+    /// on a slow machine it could otherwise land between a test's own requests.
+    /// </summary>
     private static async Task<WebSocket> ConnectMainAsync(ElectronTestHost host)
     {
+        host.Service<IElectronMedia>(); // subscribes to Connected, so its handler runs before the one below
+        var electronMain = host.Service<IElectronMain>();
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnConnected(object? sender, EventArgs e) => connected.TrySetResult();
+        electronMain.Connected += OnConnected;
+
         var socket = await host.ConnectAsync();
         await ElectronTestHost.SendAsync(socket, new JsonObject
         {
@@ -69,6 +79,8 @@ public sealed class ElectronMediaTests
             },
         }.ToJsonString());
         await ReceiveAsync(socket);
+        await connected.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        electronMain.Connected -= OnConnected;
         return socket;
     }
 
