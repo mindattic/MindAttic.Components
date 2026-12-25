@@ -80,6 +80,7 @@ internal sealed class JsonRpcDispatcher
     private readonly HostSession _session;
     private readonly MethodRegistry _registry;
     private readonly IServiceScopeFactory _scopes;
+    private readonly ElectronHostOptions _options;
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _slots;
     private readonly Dictionary<string, CancellationTokenSource> _pending = new(StringComparer.Ordinal);
@@ -90,8 +91,35 @@ internal sealed class JsonRpcDispatcher
         _session = session;
         _registry = registry;
         _scopes = scopes;
+        _options = options;
         _logger = logger;
         _slots = new SemaphoreSlim(Math.Max(1, options.MaxConcurrentCallsPerSession));
+    }
+
+    /// <summary>
+    /// The host's capability flags without those whose methods this session may not call, decided once, at hello.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> AllowedCapabilitiesAsync(CancellationToken cancellationToken)
+    {
+        // state.resume subscribes too, so it is not offered to a session that may not subscribe.
+        var state = await IsAllowedAsync("state.subscribe");
+        var resume = state && await IsAllowedAsync("state.resume");
+        var events = await IsAllowedAsync(HostProtocol.EventsMethod);
+        var shutdown = await IsAllowedAsync(HostCallAccess.Shutdown);
+        return [.. HostProtocol.Capabilities.Where(capability => capability switch
+        {
+            "state" or "state.patch" => state,
+            "state.resume" => resume,
+            "events" => events,
+            "shutdown" => shutdown,
+            _ => true,
+        })];
+
+        async Task<bool> IsAllowedAsync(string method)
+        {
+            await using var scope = _scopes.CreateAsyncScope();
+            return await HostCallAccess.IsAllowedAsync(CreateContext(method, scope, cancellationToken), _options, _logger);
+        }
     }
 
     public void Dispatch(JsonObject message, string method)
@@ -114,9 +142,10 @@ internal sealed class JsonRpcDispatcher
             return;
         }
 
-        if (!_registry.TryGet(method, out var handler))
+        // With a hook, an unknown name is answered after it too, so a refused caller cannot probe which methods exist.
+        if (!_registry.TryGet(method, out var handler) && _options.AuthorizeCall is null)
         {
-            Reply(JsonRpcFrames.Error(id, JsonRpcErrorCodes.MethodNotFound, $"Unknown method {method}.", new JsonObject { ["method"] = method }));
+            Reply(UnknownMethod(id, method));
             return;
         }
 
@@ -142,7 +171,7 @@ internal sealed class JsonRpcDispatcher
         _ = Task.Run(() => RunAsync(id.DeepClone(), key, method, handler, parameterObject, cancellation));
     }
 
-    private async Task RunAsync(JsonNode id, string key, string method, HostMethodHandler handler, JsonObject parameters, CancellationTokenSource cancellation)
+    private async Task RunAsync(JsonNode id, string key, string method, HostMethodHandler? handler, JsonObject parameters, CancellationTokenSource cancellation)
     {
         var token = cancellation.Token;
         try
@@ -151,11 +180,21 @@ internal sealed class JsonRpcDispatcher
             try
             {
                 await using var scope = _scopes.CreateAsyncScope();
-                var context = new HostCallContext(_session, method, scope.ServiceProvider, token);
-                if (scope.ServiceProvider.GetService<HostCallContextAccessor>() is { } accessor)
+                var context = CreateContext(method, scope, token);
+                if (!await HostCallAccess.IsAllowedAsync(context, _options, _logger))
                 {
-                    accessor.Context = context;
+                    _logger.LogInformation("Refused {Method} for session {SessionId} ({TokenKind} token)", method, _session.Id, _session.TokenKind);
+                    Reply(JsonRpcFrames.Error(
+                        id, JsonRpcErrorCodes.Forbidden, $"{method} is not allowed for this session.", new JsonObject { ["method"] = method }));
+                    return;
                 }
+
+                if (handler is null)
+                {
+                    Reply(UnknownMethod(id, method));
+                    return;
+                }
+
                 var result = await handler(context, parameters);
                 Reply(JsonRpcFrames.Result(id, result));
                 context.RunAfterResponse();
@@ -199,6 +238,20 @@ internal sealed class JsonRpcDispatcher
             cancellation.Dispose();
         }
     }
+
+    private HostCallContext CreateContext(string method, AsyncServiceScope scope, CancellationToken cancellationToken)
+    {
+        var context = new HostCallContext(_session, method, scope.ServiceProvider, cancellationToken);
+        if (scope.ServiceProvider.GetService<HostCallContextAccessor>() is { } accessor)
+        {
+            accessor.Context = context;
+        }
+
+        return context;
+    }
+
+    private static JsonObject UnknownMethod(JsonNode id, string method) =>
+        JsonRpcFrames.Error(id, JsonRpcErrorCodes.MethodNotFound, $"Unknown method {method}.", new JsonObject { ["method"] = method });
 
     private void Cancel(JsonNode target)
     {

@@ -15,7 +15,15 @@ public static class HostProtocol
     /// </summary>
     public const string MainRequests = "main.requests";
 
-    /// <summary>Every capability flag the host supports for any client.</summary>
+    /// <summary>
+    /// The method name <see cref="ElectronHostOptions.AuthorizeCall"/> is asked about, once at hello, to decide whether
+    /// a session gets the <c>events</c> capability and so every <c>event.*</c> notification. No client can call it.
+    /// </summary>
+    public const string EventsMethod = "event.*";
+
+    /// <summary>
+    /// Every capability flag the host supports. A session is offered fewer when it may not call a flag's methods.
+    /// </summary>
     public static IReadOnlyList<string> Capabilities { get; } =
         ["cancel", "state", "state.patch", "state.resume", "events", "shutdown"];
 }

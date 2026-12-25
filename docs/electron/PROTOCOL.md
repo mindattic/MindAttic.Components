@@ -177,6 +177,8 @@ The page's own ASP.NET host (the same process as the Bridge host) issues a sessi
   missing `Origin` gets 403 and an unauthorized caller 401. `TokenLifetime` sets `expiresInSeconds`. A gateway in front
   of the Host issues tokens for a user through `IBridgeSessionIssuer.Issue(user)` (with `MapEndpoint = false` it is the
   only issuer), and the socket then also accepts the page's own origin.
+- A browser session may not call `host.shutdown` (1006) and is not offered `shutdown`, unless the app sets
+  `BrowserSessions.AllowShutdown`. Section 4.3 is how an app limits its other calls.
 
 <!-- fixture:browser-session-token -->
 Fixture `fixtures/browser-session-token.json`:
@@ -224,7 +226,8 @@ version is outside that range the host closes with **4426** and the close reason
 its own fails the connection with a version error. Additive changes never bump the version: they add a capability.
 
 **Capabilities.** A feature is used only when both sides list it; the effective set is the intersection. Unknown
-names are ignored by both sides, so an old app and a newer host (and the reverse) interoperate.
+names are ignored by both sides, so an old app and a newer host (and the reverse) interoperate. The host leaves out
+a flag whose methods the session may not call (section 4.3).
 
 | Flag | When both list it |
 |---|---|
@@ -416,6 +419,37 @@ the whole list of local folders (with everything below them) and single files th
 In .NET this is `IElectronMedia.ApproveAsync(folders, files)`, which numbers the lists and sends the last one again each
 time Main connects.
 
+### 4.3 Which calls a session may make
+
+The .NET Host asks the app before it runs any method: `ElectronHostOptions.AuthorizeCall` (Electron.Host 10 or later)
+gets the `HostCallContext` and answers whether the call may run. Without one every call is allowed, except
+`host.shutdown` from a browser session (section 2.5).
+
+```csharp
+builder.AddElectronHost(options =>
+{
+    options.BrowserSessions.Enabled = true;
+    options.AuthorizeCall = call => ValueTask.FromResult(
+        call.Session.TokenKind == HostTokenKind.Launch || call.Method is "app.info");
+});
+```
+
+- **What it covers.** Every request after hello: the app's methods, `host.info`, `host.shutdown`, `state.*`, and names no
+  handler has, which a refused caller therefore cannot tell from real ones. Listing what is allowed and answering `false`
+  for the rest refuses a method added later until it is listed.
+- **What it sees.** `call.Method`, `call.Session` with `TokenKind` (`Launch` or `Browser`, from the token the host itself
+  checked) and `User`, and the call's `Services`. `Role` is whatever the client said, so it is no basis for security.
+- **A refusal** answers `1006` with `data.method`, and nothing runs. A hook that throws refuses the call; the host logs why.
+- **Capabilities.** At hello the host asks the hook about `state.subscribe`, `state.resume`, `host.shutdown` and `event.*`,
+  and leaves out `state` with `state.patch`, `state.resume`, `shutdown` or `events` when the answer is no. `event.*` is not
+  a method: it stands for receiving the section 7 events, which arrive without a call. `state.resume` subscribes, so it
+  needs `state.subscribe` allowed too.
+- **Changing rights.** The flags are fixed at hello, and a subscription or a running call outlives a later refusal. When
+  a session's rights change, close it (`HostSession.Close`) so it reconnects.
+- **Not asked about:** `session.hello`, which the token decides; `$/cancel`, which reaches only the session's own calls;
+  any other notification, which the host drops; batches and binary frames, which it never runs; and section 4.1's
+  requests, which the host itself sends to Main.
+
 ## 5. State: subscribe, snapshot, patch
 
 The host publishes named **state paths**. A path is one or more segments of `[A-Za-z0-9_-]+` joined by `.`
@@ -556,7 +590,7 @@ S-> {"jsonrpc":"2.0","method":"event.focus","params":{"itemId":"i-1"}}
 
 ## 8. Shutdown
 
-- **`host.shutdown {reason?: string}`** → `{}`. Requires `shutdown`. The host answers, sends
+- **`host.shutdown {reason?: string}`** → `{}`. Requires `shutdown`; a browser session gets 1006 (section 2.5). The host answers, sends
   `host.shuttingDown {reason, restart: false}` to every other session, closes every socket with **1001**, deletes its
   discovery and token files and exits. Main calls it on quit unless the backend outlives the UI by design.
 - **`host.shuttingDown {reason, restart}`** notification: the host is stopping on its own. It is followed by a close
@@ -631,7 +665,7 @@ S-> close 4429 "send queue full"
 | 1003 | conflict | the target changed since the client's seq; `data` carries the current value |
 | 1004 | refused | a rule refused it; `message` is shown as is |
 | 1005 | busy | the target is mid-operation |
-| 1006 | forbidden | the caller is not authenticated, or its hello `role` may not call the method; `data.role` and `data.allowed` name them |
+| 1006 | forbidden | the caller is not authenticated, or its hello `role` may not call the method (`data.role` and `data.allowed` name them), or the host refused the call (section 4.3; `data.method` names it) |
 
 Apps may define their own codes from 2000 up; -32000 to -32099 are reserved for this protocol.
 

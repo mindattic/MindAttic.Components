@@ -102,6 +102,26 @@ public sealed class ElectronHostOptions
     /// </summary>
     public BrowserSessionOptions BrowserSessions { get; } = new();
 
+    /// <summary>
+    /// Asked before every method a client calls, the kit's own <c>host.*</c> and <c>state.*</c> and unknown names
+    /// included; false, or an exception, answers <see cref="JsonRpcErrorCodes.Forbidden"/> and runs nothing. Null (the
+    /// default) allows every call. List what is allowed and answer false for the rest, so a method added later is
+    /// refused until it is listed:
+    /// <code>
+    /// options.AuthorizeCall = call => ValueTask.FromResult(
+    ///     call.Session.TokenKind == HostTokenKind.Launch || call.Method is "app.info");
+    /// </code>
+    /// <para>
+    /// Judge by <see cref="HostSession.TokenKind"/> and <see cref="HostSession.User"/>; the client picks its own
+    /// <see cref="HostSession.Role"/>. Also asked at hello for <c>state.subscribe</c>, <c>state.resume</c>,
+    /// <c>host.shutdown</c> and <see cref="HostProtocol.EventsMethod"/>, to offer only the capabilities the session may
+    /// use; those stay as they are until it reconnects, and so do its state subscriptions. Calls run at the same time,
+    /// so it must be thread-safe, and quick, since hello waits for it. It can only refuse: it does not open
+    /// <c>host.shutdown</c> to a browser session (<see cref="BrowserSessionOptions.AllowShutdown"/>).
+    /// </para>
+    /// </summary>
+    public Func<HostCallContext, ValueTask<bool>>? AuthorizeCall { get; set; }
+
     /// <summary>How long requests to Electron's main process (<see cref="IElectronMain"/>) may take.</summary>
     public ElectronMainOptions Main { get; } = new();
 }
@@ -138,6 +158,12 @@ public sealed class BrowserSessionOptions
     /// issuing to a gateway that calls <see cref="IBridgeSessionIssuer"/>.
     /// </summary>
     public bool MapEndpoint { get; set; } = true;
+
+    /// <summary>
+    /// Whether a browser session may call <c>host.shutdown</c> and so stop the host for everyone. Off by default; when
+    /// on, <see cref="ElectronHostOptions.AuthorizeCall"/> still decides.
+    /// </summary>
+    public bool AllowShutdown { get; set; }
 
     /// <summary>The endpoint's path. Defaults to <see cref="ElectronHostOptions.Path"/> plus <c>/session</c>.</summary>
     public string Path { get; set; } = "";

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
@@ -87,11 +88,11 @@ public sealed class MethodRegistry(IServiceProvider services)
 
     internal void MapBuiltIn(string name, HostMethodHandler handler) => Add(name, handler);
 
-    internal bool TryGet(string name, out HostMethodHandler handler)
+    internal bool TryGet(string name, [NotNullWhen(true)] out HostMethodHandler? handler)
     {
         lock (_gate)
         {
-            return _handlers.TryGetValue(name, out handler!);
+            return _handlers.TryGetValue(name, out handler);
         }
     }
 

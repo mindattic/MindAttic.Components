@@ -50,7 +50,7 @@ With `--dotnet`, beside the app:
 
 ```text
 <App>.UiHost/
-  <App>.UiHost.csproj   Microsoft.NET.Sdk.Web, net10.0, MindAttic.Components.Electron.Host 9.0.0; before each build
+  <App>.UiHost.csproj   Microsoft.NET.Sdk.Web, net10.0, MindAttic.Components.Electron.Host 10.0.0; before each build
                         the GenerateContract target runs the app's mindattic-contract on contract.ts into Contract/
                         (<Contract>.Contract.g.cs, <Contract>.Methods.g.cs, contract.schema.json) and compiles them
   Program.cs            builder.AddElectronHost(); builder.AddContract<I<Contract>Methods, AppMethods>();

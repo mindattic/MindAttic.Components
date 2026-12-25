@@ -72,6 +72,11 @@ public sealed class HostSession
     /// </summary>
     public string User { get; private set; } = "";
 
+    /// <summary>
+    /// Whether the session came in by the launch token or a browser token; <see cref="HostTokenKind.None"/> before hello.
+    /// </summary>
+    public HostTokenKind TokenKind { get; private set; }
+
     /// <summary>The effective capabilities: the flags both the client and the host list. Empty before hello.</summary>
     public IReadOnlySet<string> Capabilities { get; private set; } = new HashSet<string>();
 
@@ -80,7 +85,8 @@ public sealed class HostSession
 
     /// <summary>
     /// The role the client declared in hello (<c>role</c>, e.g. <c>electron</c>, <c>chathost</c>, <c>test</c>), or ""
-    /// when it declared none. Self-declared by a client that passed the token check.
+    /// when it declared none. Self-declared by a client that passed the token check, so not a basis for security: use
+    /// <see cref="TokenKind"/> and <see cref="User"/> for that.
     /// </summary>
     public string Role { get; private set; } = "";
 
@@ -289,6 +295,7 @@ public sealed class HostSession
             return false;
         }
 
+        TokenKind = hasLaunchToken ? HostTokenKind.Launch : HostTokenKind.Browser;
         if (version < HostProtocol.MinVersion || version > HostProtocol.Version)
         {
             _logger.LogWarning("Session {SessionId} refused: client protocol {Version}", Id, version);
@@ -299,13 +306,14 @@ public sealed class HostSession
         }
 
         var offered = capabilities.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null);
-        // Main's relay strips this flag from a renderer's hello, and a browser token never earns it.
-        string[] supported = hasLaunchToken && Main is not null && offered.Contains(HostProtocol.MainRequests)
-            ? [.. HostProtocol.Capabilities, HostProtocol.MainRequests]
-            : [.. HostProtocol.Capabilities];
-        Capabilities = supported.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
         Client = $"{(string?)parameters["client"]} {(string?)parameters["clientVersion"]}".Trim();
         Role = parameters["role"] is JsonValue roleValue && roleValue.TryGetValue<string>(out var role) ? role.Trim() : "";
+        var allowed = await _dispatcher.AllowedCapabilitiesAsync(cancellationToken);
+        // Main's relay strips this flag from a renderer's hello, and a browser token never earns it.
+        string[] supported = hasLaunchToken && Main is not null && offered.Contains(HostProtocol.MainRequests)
+            ? [.. allowed, HostProtocol.MainRequests]
+            : [.. allowed];
+        Capabilities = supported.Where(offered.Contains).ToHashSet(StringComparer.Ordinal);
 
         Send(JsonRpcFrames.Result(hello["id"], new JsonObject
         {
@@ -517,7 +525,7 @@ public static class JsonRpcErrorCodes
     /// <summary>The target is mid-operation.</summary>
     public const int Busy = 1005;
 
-    /// <summary>The caller is not authenticated, or its role may not call the method.</summary>
+    /// <summary>The caller is not authenticated, or its role may not call the method, or the app refused the call.</summary>
     public const int Forbidden = 1006;
 }
 
